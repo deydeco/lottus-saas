@@ -18,74 +18,99 @@ class MybetsController extends Controller
     public function getMyBets(Request $request): JsonResponse
     {
         $userId = Auth::id();
+        if (isset($request->type) && $request->type != 'bc') {
+            // Obtener Bets del usuario (sin la columna 'bets.combination' ni 'bets.position' que no existen)
+            $bets = Bets::query()
+                ->leftJoin('lotteries', 'bets.lotto_id', '=', 'lotteries.id')
+                ->where('bets.user_id', $userId)
+                ->orderBy('bets.date_bet', 'desc')
+                ->orderBy('bets.hour_bet', 'desc')
+                ->select([
+                    'bets.serial',
+                    'bets.lotto_id',
+                    'lotteries.name as lottery_name',
+                    // 'bets.combination',
+                    'bets.amount',
+                    'bets.date_bet',
+                    'bets.hour_bet',
+                    'bets.user_id',
+                    // 'bets.position',
+                    'bets.paid',
+                    'bets.award',
+                    'bets.prize',
+                    'bets.draw',
+                ])
+                ->limit(1000)
+                ->get();
 
-        // Obtener Bets del usuario (sin la columna 'bets.combination' ni 'bets.position' que no existen)
-        $bets = Bets::query()
-            ->leftJoin('lotteries', 'bets.lotto_id', '=', 'lotteries.id')
-            ->where('bets.user_id', $userId)
-            ->orderBy('bets.date_bet', 'desc')
-            ->orderBy('bets.hour_bet', 'desc')
-            ->select([
-                'bets.serial',
-                'bets.lotto_id',
-                'lotteries.name as lottery_name',
-                // 'bets.combination', // Esta línea da error porque no existe en la tabla
-                'bets.amount',
-                'bets.date_bet',
-                'bets.hour_bet',
-                'bets.user_id',
-                // 'bets.position', // Esta línea da error porque no existe en la tabla
-                'bets.paid',
-                'bets.award',
-                'bets.prize',
-                'bets.draw',
-            ])
-            ->limit(1000)
-            ->get();
+            // Agrupar las apuestas por serial para evitar duplicidad/redundancia y sumar el award
+            $betsGrouped = [];
+            foreach ($bets as $bet) {
+                $serial = $bet->serial;
+                if (!isset($betsGrouped[$serial])) {
+                    $betsGrouped[$serial] = [
+                        'type'        => 'Bet',
+                        'serial'      => $bet->serial,
+                        'lotto_id'    => $bet->lotto_id,
+                        'lottery'     => [$bet->lottery_name ?? 'Little animals'],
+                        'lottery_name'=> $bet->lottery_name,
+                        'combination' => null,
+                        'amount'      => 0,
+                        'date_bet'    => $bet->date_bet,
+                        'hour_bet'    => $bet->hour_bet,
+                        'user_id'     => $bet->user_id,
+                        'position'    => null,
+                        'paid'        => $bet->paid,
+                        'award'       => floatval($bet->award), // inicializar award como float
+                        'prize'       => $bet->prize,
+                        'draw'        => [],
+                    ];
+                } else {
+                    // Si algún registro con el mismo serial tiene paid o prize igual a 1, se asigna 1 al grupo
+                    if ($bet->paid == 1) {
+                        $betsGrouped[$serial]['paid'] = 1;
+                    }
+                    if ($bet->prize == 1) {
+                        $betsGrouped[$serial]['prize'] = 1;
+                    }
+                    // Sumar award si pertenece al mismo serial
+                    $betsGrouped[$serial]['award'] += floatval($bet->award);
+                }
 
-        // Agrupar las apuestas por serial para evitar duplicidad/redundancia
-        $betsGrouped = [];
-        foreach ($bets as $bet) {
-            $serial = $bet->serial;
-            if (!isset($betsGrouped[$serial])) {
-                $betsGrouped[$serial] = [
-                    'type'        => 'Bet',
-                    'serial'      => $bet->serial,
-                    'lotto_id'    => $bet->lotto_id,
-                    'lottery'     => [],
-                    'lottery_name'     => $bet->lottery_name,
-                    'combination' => null,
-                    'amount'      => 0,
-                    'date_bet'    => $bet->date_bet,
-                    'hour_bet'    => $bet->hour_bet,
-                    'user_id'     => $bet->user_id,
-                    'position'    => null,
-                    'paid'        => $bet->paid,
-                    'award'       => $bet->award,
-                    'prize'       => $bet->prize,
-                    'draw'        => [],
-                ];
-            }
+                // Añadir la lotería si no está
+                if (
+                    ($bet->lottery_name && !in_array($bet->lottery_name, $betsGrouped[$serial]['lottery']))
+                ) {
+                    $betsGrouped[$serial]['lottery'][] = $bet->lottery_name;
+                }
 
-            // Añadir la lotería si no está
-            if ($bet->lottery && !in_array($bet->lottery, $betsGrouped[$serial]['lottery'])) {
-                $betsGrouped[$serial]['lottery'][] = $bet->lottery;
+                // Añadir draw si no está
+                if ($bet->draw !== null && $bet->draw !== '' && !in_array($bet->draw, $betsGrouped[$serial]['draw'])) {
+                    $betsGrouped[$serial]['draw'][] = $bet->draw;
+                }
+
+                // Acumular amount
+                $betsGrouped[$serial]['amount'] += floatval($bet->amount);
+
+                // Ajustar lottery_name solo si el serial está asociado realmente a varias loterías
+                if (count(array_unique($betsGrouped[$serial]['lottery'])) > 1) {
+                    $betsGrouped[$serial]['lottery_name'] = "Multiple plays | Little animals";
+                } else {
+                    // Si solo hay una lotería asociada, poner el nombre de esa lotería
+                    $betsGrouped[$serial]['lottery_name'] = $betsGrouped[$serial]['lottery'][0] ?? $bet->lottery_name;
+                }
             }
-            // Añadir draw si no está
-            if ($bet->draw !== null && $bet->draw !== '' && !in_array($bet->draw, $betsGrouped[$serial]['draw'])) {
-                $betsGrouped[$serial]['draw'][] = $bet->draw;
-            }
-            // Acumular amount
-            $betsGrouped[$serial]['amount'] += floatval($bet->amount);
+            // Normalizar el formato de amount y lotería (puede ser array si hay varios)
+            $betsGrouped = array_map(function($bet) {
+                $bet['amount'] = number_format($bet['amount'], 2, '.', '');
+                return $bet;
+            }, array_values($betsGrouped));
+        } else {
+            $betsGrouped = [];
         }
-        // Normalizar el formato de amount y lotería (puede ser array si hay varios)
-        $betsGrouped = array_map(function($bet) {
-            $bet['amount'] = number_format($bet['amount'], 2, '.', '');
-            return $bet;
-        }, array_values($betsGrouped));
-
-        // Obtener BetsCombination del usuario (no suele haber agrupación por serial)
-        $combinations = BetsCombination::query()
+        if (isset($request->type) && $request->type != 'bs') {
+            // Obtener BetsCombination del usuario (no suele haber agrupación por serial)
+            $combinations = BetsCombination::query()
             ->where('user_id', $userId)
             ->orderBy('date_bet', 'desc')
             ->orderBy('hour_bet', 'desc')
@@ -112,7 +137,10 @@ class MybetsController extends Controller
                 ];
             })->toArray();
 
-        // Unir ambos arrays y ordenar por fecha/hora
+        } else {
+            $combinations = [];
+        }
+            // Unir ambos arrays y ordenar por fecha/hora
         $allBets = array_merge($betsGrouped, $combinations);
 
         usort($allBets, function ($a, $b) {

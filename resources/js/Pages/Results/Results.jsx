@@ -17,7 +17,7 @@ export default function Results() {
     >
       <Head title={t("Game results")} />
 
-      <div className="py-12">
+      <div className="py-6">
         <div className="mx-auto max-w-screen-2xl sm:px-6 lg:px-8">
           <div className="overflow-hidden bg-white shadow-sm sm:rounded-lg">
             <div className="text-gray-900">

@@ -2,18 +2,14 @@ import React, { useState, useEffect } from 'react';
 import PropTypes from 'prop-types';
 import Tooltip from '@/Components/Tooltip/Tooltip';
 import Alert from '@/Components/Alert';
-import ModalCustom from '@/Components/ModalCustom';
 import Processing from '@/Components/Processing';
-import ChangeDrawTime from './Utils/ChangeDrawTime';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useTranslation } from '../../../../TranslationContext';
 import axios from 'axios';
 
 
-export default function BetsCombination({ onReloadCallBet, bets, draws }) {
+export default function BetsCombination({ onReloadCallBet, bets, draws, accountPlays, betsAmountMin, totalAmount }) {
   const { t } = useTranslation();
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [numberToChange, setNumberToChange] = useState([]);
   const [notify, setNotify] = useState({});
   const [error, setError] = useState(null);
   const [processing, setProcessing] = useState(false);
@@ -21,16 +17,9 @@ export default function BetsCombination({ onReloadCallBet, bets, draws }) {
   const [betActive, setBetActive] = useState(false);
   const [betActiveBtnAll, setBetActiveBtnAll] = useState(false);
 
-  // Helper function to open/close modal and set number to change
-  const openModalChangeHourDraw = (obj) => {
-    setIsModalOpen(true);
-    setNumberToChange(obj);
-  };
-  const closeModal = () => setIsModalOpen(false);
-
     // Mostrar solo los últimos 6 registros de draws
   const drawsToShow = Array.isArray(draws) ? draws.slice(-6) : [];
-  const closeBet = drawsToShow.some((draw) => draw.active === 0);
+  // const closeBet = drawsToShow.some((draw) => draw.active === 0);
 
   // Obtener el total de registros por lotto_id para cada lotería
   let countsByLottery = {};
@@ -49,8 +38,10 @@ export default function BetsCombination({ onReloadCallBet, bets, draws }) {
     });
   }
 
+
   const totalPlays = Object.keys(countsByLottery).length * drawsToShow.length;
-  const sumCurrentPlays = Object.values(countsByLottery).reduce((acc, obj) => acc + (obj.count || 0), 0);
+  const sumCurrentPlays = Object.keys(accountPlays).length;
+  // const sumCurrentPlays = Object.values(countsByLottery).reduce((acc, obj) => acc + (obj.count || 0), 0);
 
   useEffect(() => {
     setBetActiveBtnAll(sumCurrentPlays === totalPlays);
@@ -270,7 +261,7 @@ export default function BetsCombination({ onReloadCallBet, bets, draws }) {
                   </span>
 
                   {/* Hora del Sorteo */}
-                  <span className='text-xs text-gray-600 flex items-center' onClick={() => openModalChangeHourDraw(betItem)} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter') openModalChangeHourDraw(betItem); }}>
+                  <span className='text-xs text-gray-600 flex items-center' role="button">
                     <FontAwesomeIcon icon="clock-rotate-left" className='pe-1 text-blue-500' />
                     {betItem.draw}
                   </span>
@@ -292,10 +283,12 @@ export default function BetsCombination({ onReloadCallBet, bets, draws }) {
                 <span className='ps-2 font-bold '>Nº</span>
                 <span className='font-bold text-blue-600'>{ betItems.length }</span>
               </div>
+              {/* {sumCurrentPlays}-
+              {drawsToShow.length} */}
               <button
-                disabled={(countsByLottery[betItems[0].lotto_id].count < drawsToShow.length)}
+                disabled={(sumCurrentPlays < drawsToShow.length) || (totalAmount < betsAmountMin)}
                 onClick={() => saveBets(betItems[0].lotto_id)}
-                className={`float-end ${(countsByLottery[betItems[0].lotto_id].count < drawsToShow.length) ? 'bg-gray-400' : 'bg-green-800'} rounded-lg px-2 text-green-100`}>
+                className={`float-end ${(sumCurrentPlays < drawsToShow.length) || (totalAmount < betsAmountMin) ? 'bg-gray-400' : 'bg-green-800'} rounded-lg px-2 text-green-100`}>
                 <FontAwesomeIcon icon="plus-circle" /> {t('Bet')}
               </button>
             </div>
@@ -314,23 +307,7 @@ export default function BetsCombination({ onReloadCallBet, bets, draws }) {
 
   return (
     <div className="p-4">
-      <ModalCustom
-        className="!p-2 !m-0"
-        dialogClassName="sm:!px-4 !px-0"
-        titleClassName="!px-4"
-        open={isModalOpen}
-        onClose={closeModal}
-        maxWidth='2xl'
-        id="modalHourDraw"
-        iconTitle="refresh"
-        titleModal={t(`Change the draw time`)}
-        showBtnClose="true">
-        <ChangeDrawTime
-          changeNumber={numberToChange}
-          onClose={closeModal}
-          onSuccess={onReloadCallBet}
-        />
-      </ModalCustom>
+
       {notify.status && (
         <Alert className="mb-4 fixed z-50 top-[5%] right-[5%] shadow-lg shadow-gray-400" typeTitle={notify.type} title={notify.title}>
           {t(notify.message)}
@@ -357,16 +334,16 @@ export default function BetsCombination({ onReloadCallBet, bets, draws }) {
                       <span className='ms-1 text-[12px] text-nowrap'>{t("Remove All")}</span>
                     </button>
                     <button
-                      disabled={!betActiveBtnAll || !betActive}
+                      disabled={!betActiveBtnAll || !betActive || (totalAmount < betsAmountMin)}
                       onClick={() => saveBets()}
-                      className={`flex items-center justify-between ${!betActiveBtnAll || !betActive ? 'bg-gray-400' : 'bg-green-800'}  text-green-100 rounded-md px-2 py-0.5 w-[auto] hover:opacity-80`}>
+                      className={`flex items-center justify-between ${!betActiveBtnAll || !betActive || (totalAmount < betsAmountMin) ? 'bg-gray-400' : 'bg-green-800'}  text-green-100 rounded-md px-2 py-0.5 w-[auto] hover:opacity-80`}>
                       <FontAwesomeIcon icon="plus-circle" className='text-[16px]' />
                       <span className='ms-1 text-[12px]'>{t("Bet it all")}</span>
                     </button>
                   </div>
                 </div>
               </h2>
-              <div className='overflow-x-hidden overflow-y-auto min-h-[58.5vh]'>
+              <div className='overflow-x-hidden overflow-y-auto min-h-[54vh] max-h-[56vh]'>
                 <div className="grid grid-cols-1 gap-2 min-h-[92.5%] lg:px-auto px-auto content-start">
                   {Array.isArray(bets) && bets.length > 0 ? (
                     betsContent
@@ -399,5 +376,11 @@ BetsCombination.propTypes = {
   ),
   draws: PropTypes.arrayOf(
     PropTypes.array
-  )
+  ),
+  accountPlays: PropTypes.oneOfType([
+    PropTypes.array,
+    PropTypes.object,
+  ]),
+  betsAmountMin: PropTypes.number,
+  totalAmount: PropTypes.number,
 };

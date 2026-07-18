@@ -18,7 +18,7 @@ export default function SectionForm({
           {title}
         </div>
       )}
-      <div className={`flex-auto bg-opacity-90 min-w-[320px] px-8 pb-16 pt-8 rounded-md ${title ? 'rounded-ss-none rounded-se-none' : ''} items-center ms:items-center justify-center shadow-blue-100 shadow-inner bg-white`}>
+      <div className={`flex-auto bg-opacity-90 min-w-[280px] px-8 pb-16 pt-8 rounded-md ${title ? 'rounded-ss-none rounded-se-none' : ''} items-center ms:items-center justify-center shadow-blue-100 shadow-inner bg-white`}>
         {value ? value : children}
       </div>
     </div>

@@ -28,9 +28,14 @@ export default function Register() {
     logo = '../img/logo_lottus.png';
   }
 
-  const GOOGLE_AUTH_URL = 'http://localhost:8000/auth/google/redirect';
-  const MICROSOFT_AUTH_URL = 'http://localhost:8000/auth/microsoft/redirect';
-  const FACEBOOK_AUTH_URL = 'http://localhost:8000/auth/facebook/redirect';
+  let APP_URL = import.meta.env.VITE_ASSET_URL
+    || import.meta.env.APP_URL
+    || (typeof window !== "undefined" && window.APP_URL)
+    || 'http://localhost:8000';
+
+  const GOOGLE_AUTH_URL = `${APP_URL}/auth/google/redirect`;
+  const MICROSOFT_AUTH_URL = `${APP_URL}/auth/microsoft/redirect`;
+  const FACEBOOK_AUTH_URL = `${APP_URL}/auth/facebook/redirect`;
 
   const handleGoogleLogin = () => {
     window.location.href = GOOGLE_AUTH_URL;

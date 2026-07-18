@@ -9,6 +9,7 @@ import { Head } from '@inertiajs/react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useTranslation } from '../../TranslationContext';
 import { defColorStatus } from '../../Utils/Definitions';
+import { formatAmount } from "@/Utils/Formats";
 import DataTable from 'react-data-table-component';
 import * as XLSX from 'xlsx';
 import axios from "axios";
@@ -108,8 +109,8 @@ export default function Withdrawal() {
       )
     },
     { name: t('Operation'), selector: row => t(row.type_operation), sortable: true },
-    { name: t('Amount'), selector: row => row.amount, sortable: true },
-    { name: t('Coin'), selector: row => row.coin },
+    { name: t('Amount'), selector: row => formatAmount(row.amount, language), sortable: true },
+    // { name: t('Coin'), selector: row => row.coin },
     {
       name: t('Date of deposit'),
       selector: row => row.date_deposit,
@@ -260,7 +261,7 @@ export default function Withdrawal() {
           onClose={closeModalDeposit}
         />
       </ModalCustom>
-      <div className="py-12">
+      <div className="py-6">
         <div className="mx-auto max-w-full sm:px-6 lg:px-8">
           <div className="overflow-hidden bg-white shadow-sm sm:rounded-lg">
             {sectionInfo === 'history' && (

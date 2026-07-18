@@ -3,6 +3,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import axios from 'axios';
 import { useTranslation } from '../../TranslationContext';
 import Alert from "@/Components/Alert";
+import { formatAmount } from "@/Utils/Formats";
 
 const AddWithdrawal = () => {
   let logo;
@@ -12,7 +13,7 @@ const AddWithdrawal = () => {
     logo = '/img/account/';
     console.error(e);
   }
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const [accounts, setAccounts] = useState([]);
   const [loadAccount, setLoadAccount] = useState({});
   const [notify, setNotify] = useState({});
@@ -161,7 +162,7 @@ const AddWithdrawal = () => {
 
               <div className={`font-semibold`}>
                 <div className="relative w-full my-4">
-                  <span className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 font-bold text-lg select-none">$</span>
+                  <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 font-bold text-lg select-none">{ formatAmount('', language) } </span>
                   <input
                     ref={amountInputRef}
                     className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition-all"
@@ -169,9 +170,9 @@ const AddWithdrawal = () => {
                     placeholder={t("Amount to withdraw")}
                     value={formData.amount}
                     type='number'
-                    min="1"
-                    max="500"
-                    step="0.01"
+                    min="100"
+                    max="250000"
+                    step="0.10"
                     required
                     disabled={!loadAccount.id}
                     onChange={handleInputChange}

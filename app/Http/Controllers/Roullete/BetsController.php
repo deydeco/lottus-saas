@@ -5,6 +5,7 @@ use App\Http\Requests\StoreUpdateBetsRequest;
 use App\Services\BetBalancerService;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Wallet\WalletController;
+use App\Http\Controllers\Notification\NotificationsController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
@@ -24,7 +25,7 @@ use App\Models\Configuration;
 class BetsController extends Controller
 {
     use UtilsTrait;
-    protected $config;
+    protected $configuration;
 
     public function __construct()
     {
@@ -33,7 +34,7 @@ class BetsController extends Controller
         ])->get();
 
         foreach ($configRows as $row) {
-            $this->config[$row->action] = $row->value_numeric;
+            $this->configuration[$row->action] = $row->value_numeric;
         }
     }
 
@@ -175,10 +176,9 @@ class BetsController extends Controller
     public function addBetTemp(Request $request, BetBalancerService $balancer) : JsonResponse
     {
         $data = json_decode(json_encode($request->input()));
+        $notAcceptedNumbers = [];
         try {
-
-            DB::transaction(function () use ($data, $balancer) {
-
+            DB::transaction(function () use ($data, $balancer, &$notAcceptedNumbers) {
                 $now = Carbon::now('America/Caracas');
                 foreach ($data->drawBet as $value) {
                     $draw = Draw::find($value);
@@ -199,52 +199,47 @@ class BetsController extends Controller
                             $numbers->number,
                             floatVal($data->amountBet)
                         );
-                        // if (!$validation['allowed']) {
-                        //     return response()->json([
-                        //         'success' => false,
-                        //         'status' => 'error',
-                        //         'message' => $validation['message']
-                        //     ]);
-                        // }
-                        /*Fin Balanceador*/
 
-                        if($validation['allowed']) {
-                            $register = [
-                                'lotto_id' => $data->idLotteryBet,
-                                'draw_id' => $draw->id,
-                                'draw' => $draw->description,
-                                'hour_draw' => $draw->hours,
+                        if (!$validation['allowed']) {
+                            $notAcceptedNumbers[] = [
                                 'number' => $numbers->number,
                                 'name' => $numbers->name,
-                                'amount' => $data->amountBet,
-                                'date_bet' => $now->toDateString(),
-                                'hour_bet' => $now->toTimeString(),
-                                'user_id' => Auth::user()->id
+                                'message' => $validation['message'],
+                                'draw' => $draw->description
                             ];
+                            // No agregar la apuesta pero continuar con los demás números/sorteos
+                            continue;
+                        }
 
-                            $bets = BetsTemp::where('number', $ani)
+                        $register = [
+                            'lotto_id' => $data->idLotteryBet,
+                            'draw_id' => $draw->id,
+                            'draw' => $draw->description,
+                            'hour_draw' => $draw->hours,
+                            'number' => $numbers->number,
+                            'name' => $numbers->name,
+                            'amount' => $data->amountBet,
+                            'date_bet' => $now->toDateString(),
+                            'hour_bet' => $now->toTimeString(),
+                            'user_id' => Auth::user()->id
+                        ];
+
+                        $bets = BetsTemp::where('number', $ani)
                             ->where('lotto_id', $data->idLotteryBet)
                             ->where('draw_id', $draw->id)->first();
-                            if($bets) {
-                                $bets->update([
-                                    'amount' => $bets->amount + $data->amountBet,
-                                ]);
-                            } else {
-                                BetsTemp::create($register);
-                            }
-                        } else {
-                            return response()->json([
-                                'success' => false,
-                                'status' => 'error',
-                                'message' => $validation['message']
+
+                        if($bets) {
+                            $bets->update([
+                                'amount' => $bets->amount + $data->amountBet,
                             ]);
+                        } else {
+                            BetsTemp::create($register);
                         }
                     }
                 }
-
             });
 
-            return response()->json(['success' => true]);
+            return response()->json(['success' => true, 'notAcceptedNumbers' => $notAcceptedNumbers]);
 
         } catch (\Exception $error) {
             return response()->json(['success' => false, 'error' => $error->getMessage()]);
@@ -302,7 +297,17 @@ class BetsController extends Controller
                         'ticket' => $ticket]);
                         if($discount) {
                             BetsTemp::where('user_id', $userId)->delete();
-                            return response()->json(['success' => true, 'bet' => $lastBet, 'message' => 'Your bet has been successfully generated, under ticket number ' . $serial]);
+                            $notify = [
+                                'user_id' => $userId,
+                                'type' => 'success',
+                                'title' => 'Bet generated',
+                                'description' => 'Your bet has been successfully generated, under ticket number #' . $serial,
+                                'image_url' => '',
+                                'action_url' => '',
+                            ];
+                            $notification = new NotificationsController;
+                            $notification->createNotification($notify);
+                            return response()->json(['success' => true, 'bet' => $lastBet, 'message' => 'Your bet has been successfully generated, under ticket number #' . $serial]);
                         }
                         return response()->json(['success' => false, 'bet' => $lastBet, 'message' =>'Error trying to place the bet, you may not have enough funds.']);
                     });
@@ -406,6 +411,13 @@ class BetsController extends Controller
             DB::transaction(function () use ($data, $valueBet) {
 
                 $now = Carbon::now('America/Caracas');
+                /**Eliminamos las apuestas temporales del sorteo anterior*/
+                $removeBetsCombination = BetsCombinationTemp::where('lotto_id', $data->idLotteryBet)
+                                ->where('draw_id', $data->drawBet[0]);
+                if($removeBetsCombination) {
+                    $removeBetsCombination->delete();
+                }
+                /**Fin eliminación de apuestas temporales del sorteo anterior*/
                 foreach ($data->drawBet as $value) {
                     $draw = Draw::find($value);
 
@@ -439,7 +451,11 @@ class BetsController extends Controller
                                 'amount' => $bets->amount + $valueBet,
                             ]);
                         } else {
-                            BetsCombinationTemp::create($register);
+                            if($removeBetsCombination) {
+                                BetsCombinationTemp::create($register);
+                            } else {
+                                return response()->json(['success' => false, 'message' => 'The number ('.$ani.' - '.$numbers->name.') is already in the bet.']);
+                            }
                         }
                     }
                 }
@@ -494,6 +510,7 @@ class BetsController extends Controller
                 'L.active AS lottery_active',
                 'L.folder AS lottery_folder',
             )
+            ->orderBy('draw_id', 'ASC')
             ->get();
 
         // Elimina duplicados basados en el id de la tabla principal
@@ -549,7 +566,37 @@ class BetsController extends Controller
         }
         unset($bets);
 
-        return response()->json($listsByLottery);
+
+        // Aplanamos todas las loterías en una sola colección y calculamos los conteos
+        $counts = collect($listsByLottery)
+            ->collapse()
+            ->groupBy(function ($bet) {
+                return $bet['lotto_id'] . '-' . $bet['draw_id'];
+            })
+            ->map(function ($group) {
+                return $group->count();
+            })
+            ->toArray();
+
+        $baseAmount = $betsAmount = $this->configuration['AMOUNT_BETS_COMBINATION'];
+        $factorTotal = array_reduce($counts, function ($carry, $item) {
+            return $carry * $item;
+        }, 1);
+
+        $listLottery = BetsCombination::select('lotto_id')->distinct()->get();
+        foreach ($listLottery as $key => $value) {
+            $listsByLotteryResponse['accumulated_prize'][$value->lotto_id] = (float)$this->accumulatedPrize($value->lotto_id);
+        }
+        $rateBCV = $this->rateBcv();
+        $listsByLotteryResponse['list_lottery'] = $listLottery;
+        $listsByLotteryResponse['accumulated_counts'] = $counts;
+        $listsByLotteryResponse['factor'] = $factorTotal;
+        $listsByLotteryResponse['base_amount'] = (float) $baseAmount;
+        $listsByLotteryResponse['total_bets'] = ($baseAmount * $factorTotal) ?? 0;
+        $listsByLotteryResponse['plays'] = $listsByLottery;
+        $listsByLotteryResponse['bets_amount_min'] = (float) floor($this->config(['AMOUNT_MIN_COMBINATION_BET'])->value_numeric * $rateBCV);
+
+        return response()->json($listsByLotteryResponse);
     }
 
     public function removeNumberCombination(Request $request): JsonResponse {
@@ -610,29 +657,31 @@ class BetsController extends Controller
                 $bets = BetsCombinationTemp::where('user_id', $userId)->get();
             }
 
-            $betsAmount = $this->config['AMOUNT_BETS_COMBINATION'];
+            $betsAmount = $this->configuration['AMOUNT_BETS_COMBINATION'];
             $wallet = new WalletController;
 
-            // Usamos verifyBalance sin multiplicar por el número de loterías aún (solo 1 combination)
-            $verifyBalance = $wallet->verifyBalance(['amount' => $betsAmount]);
-            $verifyData = $verifyBalance->getData();
-
-            // Agrupar los bets temp por lotto_id (lotería)
+            // Agrupar los bets temp por lotto_id y luego por draw_id para aplicar el factor producto
             $groupedByLotto = [];
+            $totalRequiredAmount = 0;
+
             foreach ($bets as $bet) {
-                $key = $bet->lotto_id;
-                if (!isset($groupedByLotto[$key])) {
-                    $groupedByLotto[$key] = [
-                        'combination' => [],
+                $lottoKey = $bet->lotto_id;
+                $drawKey = $bet->draw_id;
+
+                if (!isset($groupedByLotto[$lottoKey])) {
+                    $groupedByLotto[$lottoKey] = [
+                        'draws' => [],
                         'lotto_id' => $bet->lotto_id,
                         'lottery' => $bet->lottery ?? 'Quiniela-animalitos',
-                        'amount' => 0,
                         'date_bet' => $bet->date_bet,
                         'hour_bet' => $bet->hour_bet,
                         'user_id' => $userId,
                     ];
                 }
-                $groupedByLotto[$key]['combination'][] = [
+                if (!isset($groupedByLotto[$lottoKey]['draws'][$drawKey])) {
+                    $groupedByLotto[$lottoKey]['draws'][$drawKey] = [];
+                }
+                $groupedByLotto[$lottoKey]['draws'][$drawKey][] = [
                     'draw_id'   => $bet->draw_id,
                     'name'      => $bet->name,
                     'number'    => $bet->number,
@@ -641,7 +690,37 @@ class BetsController extends Controller
                 ];
             }
 
-            $lotteryCount = count($groupedByLotto);
+            // Ahora, para cada lotto_id, calcular el producto de la cantidad de registros en cada draw_id
+            $finalGroupedBets = [];
+            foreach ($groupedByLotto as $lottoKey => $lottoData) {
+                // Calcular el producto de las cantidades por draw_id
+                $draws = $lottoData['draws'];
+                $factorProducto = 1;
+                $combinationAll = [];
+
+                foreach ($draws as $drawGroup) {
+                    $count = count($drawGroup);
+                    $factorProducto *= $count > 0 ? $count : 1;
+                    foreach ($drawGroup as $comb) {
+                        $combinationAll[] = $comb;
+                    }
+                }
+                $amountToSave = $factorProducto * $this->config(['AMOUNT_BETS_COMBINATION'])->value_numeric;
+
+                $finalGroupedBets[$lottoKey] = [
+                    'combination' => $combinationAll,
+                    'lotto_id'    => $lottoKey,
+                    'lottery'     => $lottoData['lottery'],
+                    'amount'      => $amountToSave,
+                    'date_bet'    => $lottoData['date_bet'],
+                    'hour_bet'    => $lottoData['hour_bet'],
+                    'user_id'     => $userId,
+                ];
+
+                $totalRequiredAmount += $amountToSave;
+            }
+
+            $lotteryCount = count($finalGroupedBets);
 
             if ($lotteryCount === 0) {
                 return response()->json([
@@ -650,12 +729,11 @@ class BetsController extends Controller
                 ]);
             }
 
-            // Ahora calculamos el total requerido según cantidad de loterías
-            $totalAmount = $betsAmount * $lotteryCount;
+            // Validación de saldo total calculado correctamente
+            $verifyBalance = $wallet->verifyBalance(['amount' => $totalRequiredAmount]);
+            $verifyData = $verifyBalance->getData();
 
-            // Revisar la lógica correcta del saldo:
             if (!$verifyData->success) {
-                // Error en consulta de saldo, mostrar mensaje detallado
                 return response()->json([
                     'success' => false,
                     'message' => $verifyData->message ?? 'Error verifying balance.',
@@ -664,29 +742,26 @@ class BetsController extends Controller
                 ]);
             }
 
-            if ($verifyData->balanceCurrent < $totalAmount) {
-                // No tiene suficiente saldo sumando todas las loterías
+            if ($verifyData->balanceCurrent < $totalRequiredAmount) {
                 return response()->json([
                     'success' => false,
-                    'message' =>  'Your balance is insufficient. Total required for this bet: '.number_format($totalAmount, 2, '.', '').'. Available: '.number_format($verifyData->discount, 2, '.', ''),
+                    'message' =>  'Your balance is insufficient. Total required for this bet: '.number_format($totalRequiredAmount, 2, '.', '').'. Available: '.number_format($verifyData->discount, 2, '.', ''),
                     'bet' => $bets,
                     'amountBet' => $verifyData->discount ?? 0,
                 ]);
             }
 
             // Si pasa todas las validaciones anteriores, se permite apostar
-            return \DB::transaction(function () use ($groupedByLotto, $userId, $wallet, $betsAmount, $lottoId, $table) {
+            return \DB::transaction(function () use ($finalGroupedBets, $userId, $wallet, $totalRequiredAmount, $lottoId, $table) {
                 $lastBets = [];
                 $serials = [];
                 $tickets = [];
 
-                // Generar base del serial para todas las jugadas de este grupo
                 $rawSerialBase = $this->serial($table);
                 $serialBase = 'CB-' . $rawSerialBase;
 
                 $i = 1;
-                foreach ($groupedByLotto as $lotto) {
-                    // Serial: CB-xxxxx (si solo una), CB-xxxxx-1, CB-xxxxx-2, ...
+                foreach ($finalGroupedBets as $lotto) {
                     $serial = $serialBase . ($i > 1 ? '-' . $i : '-1');
                     $ticket = $this->ticket($table);
 
@@ -694,7 +769,7 @@ class BetsController extends Controller
                         'lotto_id'    => $lotto['lotto_id'],
                         'lottery'     => $lotto['lottery'],
                         'combination' => json_encode($lotto['combination']),
-                        'amount'      => $betsAmount,
+                        'amount'      => $lotto['amount'],
                         'date_bet'    => $lotto['date_bet'],
                         'hour_bet'    => $lotto['hour_bet'],
                         'user_id'     => $userId,
@@ -708,12 +783,11 @@ class BetsController extends Controller
                     $i++;
                 }
 
-                // Descontar el saldo total solo si la creación fue exitosa
                 $globalSerial = implode('-', $serials);
                 $globalTicket = implode('-', $tickets);
 
                 $discount = $wallet->discount([
-                    'amount'         => $betsAmount * count($groupedByLotto),
+                    'amount'         => $totalRequiredAmount,
                     'coin'           => 'USD',
                     'concept'        => 'Debit for bet (combination - multi-lottery)',
                     'reference'      =>  $globalSerial,
@@ -737,6 +811,16 @@ class BetsController extends Controller
                     } else {
                         BetsCombinationTemp::where('user_id', $userId)->delete();
                     }
+                    $notify = [
+                        'user_id' => $userId,
+                        'type' => 'success',
+                        'title' => 'Bet generated',
+                        'description' => 'Your combination bets have been successfully generated #' . $serial,
+                        'image_url' => '',
+                        'action_url' => '',
+                    ];
+                    $notification = new NotificationsController;
+                    $notification->createNotification($notify);
                     return response()->json([
                         'success' => true,
                         'bet' => $lastBets,

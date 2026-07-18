@@ -1,4 +1,4 @@
-import React, { useReducer, useEffect, useCallback } from 'react';
+import React, { useReducer, useEffect, useCallback, useState } from 'react';
 import axios from 'axios';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, Link } from '@inertiajs/react';
@@ -6,6 +6,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import Animal from '@/Pages/Room/Roulette/Animal/Animal';
 import Draws from '@/Pages/Room/Roulette/Animal/Draws';
 import Bets from '@/Pages/Room/Roulette/Animal/Bets';
+import HistoryBets from '@/Pages/Plays/HistoryBets';
 import Section from '@/Components/Section';
 import { useDrawsSelection } from './Actions/useDrawsSelection';
 import { useTranslation } from '../../TranslationContext';
@@ -42,6 +43,8 @@ export default function Room() {
   const { t } = useTranslation();
   const [state, dispatch] = useReducer(reducerFn, initialState);
   const { bets, draws, lottery, folder, idLotto, lotteries, loading, error } = state;
+  const [ minMaxAmount, setMinMaxAmount] = useState([]);
+
   const {
     checkedDraws,
     allChecked,
@@ -50,6 +53,7 @@ export default function Room() {
     handleCheckboxChange,
     setCheckedDraws,
   } = useDrawsSelection(draws);
+  const [tabActive, setTabActive] = useState('plays');
 
   // Mutable ref for timeDraws (to avoid closure bugs)
   const timeDrawsRef = React.useRef();
@@ -61,8 +65,13 @@ export default function Room() {
       const lottoId = response.data[0]?.id;
       const folderImg = response.data[0]?.folder;
       const lottoName = response.data[0]?.name;
+      setMinMaxAmount(response.data);
+
+
+      console.log(minMaxAmount);
       dispatch({ type: 'SET_FOLDER', payload: folderImg });
       dispatch({ type: 'SET_LOTTERIES', payload: response.data });
+
       if (lottoId && lottoName) {
         fetchDraws(lottoId, lottoName);
         fetchBets();
@@ -92,6 +101,7 @@ export default function Room() {
         handleCheckAll();
         setCheckedDraws([]);
         dispatch({ type: 'SET_DRAWS', payload: [] });
+                setTabActive('plays');
       }
 
       dispatch({ type: 'SET_DRAWS', payload: response.data[0] || [] });
@@ -136,7 +146,6 @@ export default function Room() {
         });
         return [lotteryName, uniqueBetItems];
       });
-
       dispatch({ type: 'SET_BETS', payload: cleanedData });
 
     } catch (e) {
@@ -155,6 +164,7 @@ export default function Room() {
     fetchLotteries();
     return () => {
       if (timeDrawsRef.current) clearTimeout(timeDrawsRef.current);
+              setTabActive('plays');
     };
   }, []);
 
@@ -213,11 +223,11 @@ export default function Room() {
     >
       <Head title="Game room" />
 
-      <div className="py-4">
+      <div className="py-6">
         <div className="mx-auto max-w-full sm:px-6 lg:px-8">
           <div className="overflow-hidden bg-white shadow-sm sm:rounded-lg">
             <Section
-              title={<> <span className='pe-4'>{t("Agency")}</span> {listLotteries} </>}
+              title={<> <span className='pe-4'>{t("Agency")}</span> {listLotteries} <a href="resources/img/ruleta_lotto_activo.jpg" target="blank_"><FontAwesomeIcon icon="image" className='float-end pr-4 pt-2 items-center' /></a></>}
               className='!shadow-none'
               classTitle='!bg-blue-100 !text-blue-800 !text-left ps-8'
             >
@@ -242,14 +252,48 @@ export default function Room() {
                     idLotto={idLotto}
                     finalSelection={finalSelection}
                     onReloadCallBet={fetchBets}
+                    minMaxAmount={minMaxAmount}
                   />
                 </div>
-                <div className='col-span-3'>
-                  <Bets
-                    onReloadCallBet={fetchBets}
-                    bets={bets}
-                  />
+                <div className='col-span-3 border-[1px] mx-2 bg-gray-50 rounded-[10px] mb-2'>
+                  {/* Tabs control for BetsCombination ("Jugada") and HistoryBets ("Histórico") */}
+                  <div className="flex justify-between mx-0 bg-blue-100 border-[1px] rounded-t-lg">
+                    <button
+                      className={`w-[50%] text-center py-2 rounded-tl-lg font-bold transition-colors ${
+                        tabActive === 'plays'
+                          ? 'bg-white text-green-900 border-b-2 border-green-700'
+                          : 'bg-gray-100 text-gray-600 !font-normal'
+                      }`}
+                      onClick={() => setTabActive('plays')}
+                    >
+                      <FontAwesomeIcon icon="list" /> {t("Plays")}
+                    </button>
+                    <button
+                      className={`w-[50%] text-center py-2 rounded-tr-lg font-bold transition-colors ${
+                        tabActive === 'history'
+                          ? 'bg-white text-orange-900 border-b-2 border-yellow-400'
+                          : 'bg-gray-100 text-gray-600 !font-normal'
+                      }`}
+                      onClick={() => setTabActive('history')}
+                    >
+                      <FontAwesomeIcon icon="history" /> {t("History")}
+                    </button>
+                  </div>
+
+                  <div className="">
+                    {tabActive === 'plays' && (
+                      <Bets
+                        onReloadCallBet={fetchBets}
+                        bets={bets}
+                      />
+                    )}
+                    {tabActive === 'history' && (
+                      <HistoryBets type="bs" nreg="9" />
+                    )}
+                  </div>
+
                 </div>
+
               </div>
             </Section>
           </div>

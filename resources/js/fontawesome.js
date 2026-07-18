@@ -69,7 +69,13 @@ import {
   faBellSlash,
   faBell,
   faDownload,
-
+  faCheck,
+  faUnlock,
+  faUnlockAlt,
+  faUnlockKeyhole,
+  faCommentSlash,
+  faComment,
+  faPrint,
 } from '@fortawesome/free-solid-svg-icons';
 import { faTwitter, faGithub } from '@fortawesome/free-brands-svg-icons';
 
@@ -123,6 +129,7 @@ library.add(
   faMinusCircle,
   faTimesCircle,
   faLock,
+  faUnlock,
   faExchangeAlt,
   faHistory,
   faEye,
@@ -140,7 +147,13 @@ library.add(
   faBellConcierge,
   faBellSlash,
   faBell,
-  faDownload
+  faDownload,
+  faCheck,
+  faUnlockAlt,
+  faUnlockKeyhole,
+  faCommentSlash,
+  faComment,
+  faPrint
 );
 
 export default library;

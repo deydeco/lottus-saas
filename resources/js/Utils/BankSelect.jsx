@@ -3,13 +3,13 @@ import { useTranslation } from "../TranslationContext"; // Ajusta la ruta a tu c
 
 // Los datos viven aquí adentro para que no tengas que importar nada más
 const BANK_DATA = [
-    {
-        group: "Digital wallets",
-        banks: [
-            { value: "Paypal", label: "Paypal" },
-            { value: "Binance", label: "Binance" },
-        ],
-    },
+    // {
+    //     group: "Digital wallets",
+    //     banks: [
+    //         { value: "Paypal", label: "Paypal" },
+    //         { value: "Binance", label: "Binance" },
+    //     ],
+    // },
     {
         group: "National banks",
         banks: [

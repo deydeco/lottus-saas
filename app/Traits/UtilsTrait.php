@@ -1,6 +1,7 @@
 <?php
 namespace App\Traits;
 use App\Models\Configuration;
+use Carbon\Carbon;
 
 trait UtilsTrait {
     public function fixNumber($value): string {
@@ -39,5 +40,56 @@ trait UtilsTrait {
         }
 
         return $result;
+    }
+
+    public function rateBcv() {
+        $rateBcv = $this->config();
+        $rateBcvArray = is_array($rateBcv) ? $rateBcv : (array)json_decode($rateBcv, true);
+
+        $usdValue = null;
+        if (
+            isset($rateBcvArray['RATE_BCV']['value_string']) &&
+            !empty($rateBcvArray['RATE_BCV']['value_string'])
+        ) {
+            $valueStringDecoded = json_decode($rateBcvArray['RATE_BCV']['value_string'], true);
+
+            if (is_array($valueStringDecoded) && isset($valueStringDecoded[0]['tableChange']['bcv']['usd'])) {
+                $usdValue = $valueStringDecoded[0]['tableChange']['bcv']['usd'];
+            }
+        }
+        return $usdValue;
+    }
+
+    public function accumulatedPrize($lottoId) {
+        $now = Carbon::now('America/Caracas');
+        $currentDate = $now->format('Y-m-d');
+        $awardArray = Configuration::whereIn('action', [
+            'AMOUNT_AWARD_COMBINATION_BASE',
+            'RATE_BCV'
+        ])->get()->keyBy('action');
+
+        $usdValue = null;
+        $baseAwardCombination = (float)($awardArray['AMOUNT_AWARD_COMBINATION_BASE']->value_numeric ?? 0);
+
+        if (
+            isset($awardArray['RATE_BCV']->value_string) &&
+            !empty($awardArray['RATE_BCV']->value_string)
+        ) {
+            $valueStringDecoded = json_decode($awardArray['RATE_BCV']->value_string, true);
+
+            if (is_array($valueStringDecoded) && isset($valueStringDecoded[0]['tableChange']['bcv']['usd'])) {
+                $usdValue = $valueStringDecoded[0]['tableChange']['bcv']['usd'];
+            }
+        }
+
+
+        $awardCombination = $baseAwardCombination * $usdValue;
+
+        $playedAmount = \App\Models\BetsCombination::whereDate('date_bet', $currentDate)->where('lotto_id', $lottoId)
+            ->sum('amount');
+
+        $totalToDistribute = $playedAmount > $awardCombination ? $playedAmount : $awardCombination;
+
+        return $totalToDistribute;
     }
 }

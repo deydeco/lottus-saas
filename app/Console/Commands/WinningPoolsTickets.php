@@ -44,14 +44,23 @@ class WinningPoolsTickets extends Command
         $winners = WinningNumber::where('date_draw', $dateCurrent)
             ->orderBy('lotto_id', 'ASC')
             ->orderBy('draw_id', 'DESC')
-            ->get();
+            ->get()
+            ->map(function($winner) {
+                // Cambia el draw_id del modelo en memoria al id de la tabla draws SI existe el modelo Draw, buscando por draw_id
+                $draw = \App\Models\Draw::where('lotto_id', $winner->lotto_id)->where('number_draws', $winner->draw_id)->first();
+                if ($draw) {
+                    $winner->draw_id_original = $winner->draw_id;
+                    $winner->draw_id = $draw->id;
+                }
+                return $winner;
+            });
 
         $winnerMap = [];
         // Solo trabajar con los últimos 6 sorteos de cada lotería
         $winnerMap = [];
         $lottosGrouped = $winners->groupBy('lotto_id');
-
         foreach ($lottosGrouped as $lottoId => $lottoWinners) {
+
             // Tomar solo los últimos 6 sorteos de cada lotería
             $last6Winners = $lottoWinners->take(6);
             foreach ($last6Winners as $winner) {
@@ -82,7 +91,7 @@ class WinningPoolsTickets extends Command
                 $stringComb = (string) $this->fixNumber($val['number']) . '-' . $val['draw_id'] . '-' . $lottoId;
 
                 foreach ($winnerMap as $key1 => $value1) {
-                    $stringWinner = (string) $value1['number'] . '-' . $value1['draw_id'] . '-' . $value1['lotto_id'];
+                    $stringWinner = (string) $this->fixNumber($value1['number']) . '-' . $value1['draw_id'] . '-' . $value1['lotto_id'];
                     if ($stringComb == $stringWinner) {
                         $winComb = $combination;
                         $winCount++;
@@ -96,31 +105,40 @@ class WinningPoolsTickets extends Command
 
             if ($winCount > 0) {
                 $myTicket[$userId][$serial] = $winCount;
+                $myTicketLotto[$userId][$serial] = $lottoId;
                 $myTicketComb[$userId][$serial] = $winComb;
             }
         }
 
         $dataToProcess = [];
+        $win1 = 0;
+        $win2 = 0;
+        $win3 = 0;
         $win4 = 0;
         $win5 = 0;
         $win6 = 0;
         foreach ($myTicket as $userId => $tickets) {
             foreach ($tickets as $serial => $total_combinations) {
-                if ($total_combinations >= 4) {
+                if ($total_combinations >= 5) {
                     $dataToProcess[] = [
                         'serial'             => $serial,
                         'user_id'            => $userId,
+                        'lotto_id'            => $myTicketLotto[$userId][$serial],
                         'total_combinations' => $total_combinations,
-                        'date_bet'           => $dateNow,
+                        'date_bet'           => $dateCurrent,
                         'correct'            => json_encode($myTicketComb[$userId][$serial]),
                         'created_at'         => now(),
                         'updated_at'         => now(),
                     ];
-                    if ($total_combinations == 4) $win4++;
+
                     if ($total_combinations == 5) $win5++;
                     if ($total_combinations == 6) $win6++;
-
                 }
+                if ($total_combinations == 1) $win1++;
+                if ($total_combinations == 2) $win2++;
+                if ($total_combinations == 3) $win3++;
+                if ($total_combinations == 4) $win4++;
+
             }
         }
 
@@ -131,19 +149,40 @@ class WinningPoolsTickets extends Command
             WinnerBetsCombination::upsert(
                 $chunk,
                 ['serial'], // Columna única para identificar el registro
-                ['user_id', 'total_combinations', 'date_bet', 'correct', 'updated_at'] // Qué actualizar
+                ['user_id', 'total_combinations', 'correct', 'updated_at'] // Qué actualizar
             );
         }
         $this->info('Total de tickets generados ' . $ticketPlays);
         $this->info('Total de registros leidos ' . $contGlobal);
         $this->info('Total de aciertos ganadores ' . $contGlobalWin);
         $this->info('Ganadores ' . json_encode($myTicket, JSON_PRETTY_PRINT));
-        $awardBase = $this->config();
+        $ticketsByLottery = [];
+        foreach ($myTicket as $key => $value) {
 
+            foreach ($value as $k => $val) {
+                if($val >= 5) {
+                    $ticketsByLottery[] = $k;
+                    $this->info('Ticket Ganador ' . $k);
+                }
+            }
+        }
+        // $this->info('Ticket Ganadores por loteria: ' . dd($ticketsByLottery));
+        $infoLottery = BetsCombination::select('lotto_id')->distinct()->whereIn('serial', $ticketsByLottery)->get();
+
+        foreach ($infoLottery as $key => $value) {
+            $this->info('|----------------'.$value->lotto_id.'---------------|');
+            $awardByLottery[$value->lotto_id] =  (float)$this->reportAward($dateCurrent, $value->lotto_id);
+        }
+
+
+    }
+
+    function reportAward($dateCurrent, $lottoId) {
+        $awardBase = $this->config();
         $awardArray = is_array($awardBase) ? $awardBase : (array)json_decode($awardBase, true);
 
         $usdValue = null;
-        $baseAwardCombination = (float)$awardArray['AMOUNT_AWARD_COMBINATION_BASE']['value_numeric'] ?? 0;
+        $baseAwardCombination = (float)($awardArray['AMOUNT_AWARD_COMBINATION_BASE']['value_numeric'] ?? 0);
         if (
             isset($awardArray['RATE_BCV']['value_string']) &&
             !empty($awardArray['RATE_BCV']['value_string'])
@@ -159,33 +198,44 @@ class WinningPoolsTickets extends Command
 
         $this->info('Premio Base: ' . $awardCombination);
 
-
         /* Generar monto de apuesta */
-        $betAccumulated = BetsCombination::where('date_bet', $dateCurrent)->sum('amount');
-        $totalToDistribute = ($betAccumulated + $awardCombination);
-        $this->info('PMonto jugado: ' .  $betAccumulated);
+        $win6 = WinnerBetsCombination::where('date_bet', $dateCurrent)
+            ->where('lotto_id', $lottoId)
+            ->where('total_combinations', 6)
+            ->count();
+
+        $win5 = WinnerBetsCombination::where('date_bet', $dateCurrent)
+            ->where('lotto_id', $lottoId)
+            ->where('total_combinations', 5)
+            ->count();
+
+        $ticketBetwinner = [
+            'win6' => $win6,
+            'win5' => $win5
+        ];
+
+        $betAccumulated = BetsCombination::where('date_bet', $dateCurrent)->where('lotto_id', $lottoId)->sum('amount');
+        $totalToDistribute = $betAccumulated > $awardCombination ? $betAccumulated : $awardCombination;
+        $this->info('Monto jugado: ' .  $betAccumulated);
 
         // Distribuciones originales
-        $ark     = $totalToDistribute * 0.30;
-        $prize6  = $totalToDistribute * 0.40;
+        $ark     = $totalToDistribute * 0.20;
+        $prize6  = $totalToDistribute * 0.60;
         $prize5  = $totalToDistribute * 0.20;
-        $prize4  = $totalToDistribute * 0.10;
 
-        $winners6 = $win6;
-        $winners5 = $win5;
-        $winners4 = $win4;
+        $winners6 = $ticketBetwinner['win6'];
+        $winners5 = $ticketBetwinner['win5'];
 
         // Nueva lógica: si no hay ganadores en un grupo, su premio se suma al siguiente grupo más alto con ganadores
         $pool6 = $prize6;
         $pool5 = $prize5;
-        $pool4 = $prize4;
 
         // Genera un array con cantidad de ganadores y pools disponibles
         $levels = [
             [
                 'winners' => $winners6,
                 'pool'    => &$pool6,
-                'percent' => 0.40,
+                'percent' => 0.60,
                 'name'    => '6',
             ],
             [
@@ -193,12 +243,6 @@ class WinningPoolsTickets extends Command
                 'pool'    => &$pool5,
                 'percent' => 0.20,
                 'name'    => '5',
-            ],
-            [
-                'winners' => $winners4,
-                'pool'    => &$pool4,
-                'percent' => 0.10,
-                'name'    => '4',
             ],
         ];
 
@@ -217,12 +261,12 @@ class WinningPoolsTickets extends Command
         }
         unset($level);
 
-        // Si solo un grupo tiene ganadores (los demás tienen 0), distribuye el 70% entre esos ganadores
-        $totalWinners = ($winners6 > 0 ? 1 : 0) + ($winners5 > 0 ? 1 : 0) + ($winners4 > 0 ? 1 : 0);
+        // Si solo un grupo tiene ganadores (los demás tienen 0), distribuye el 80% entre esos ganadores
+        $totalWinners = ($winners6 > 0 ? 1 : 0) + ($winners5 > 0 ? 1 : 0);
         if ($totalWinners == 1) {
             foreach ($levels as &$level) {
                 if ($level['winners'] > 0) {
-                    $totalPrize = $totalToDistribute * 0.70;
+                    $totalPrize = $totalToDistribute * 0.80;
                     $level['pool'] = $totalPrize;
                 } else {
                     $level['pool'] = 0;
@@ -234,17 +278,22 @@ class WinningPoolsTickets extends Command
         // Calcular el premio por ganador para cada categoría
         $awardPerWin6 = $levels[0]['winners'] > 0 ? $levels[0]['pool'] / $levels[0]['winners'] : 0;
         $awardPerWin5 = $levels[1]['winners'] > 0 ? $levels[1]['pool'] / $levels[1]['winners'] : 0;
-        $awardPerWin4 = $levels[2]['winners'] > 0 ? $levels[2]['pool'] / $levels[2]['winners'] : 0;
 
-        $this->info('Premio para cada ganador con 6 aciertos: ' . $awardPerWin6);
-        $this->info('Premio para cada ganador con 5 aciertos: ' . $awardPerWin5);
-        $this->info('Premio para cada ganador con 4 aciertos: ' . $awardPerWin4);
+        $this->info('Premio para cada ganador con 6 aciertos: ' . $awardPerWin6 . ' - Nº de ganadores: ' . $winners6);
+        $this->info('Premio para cada ganador con 5 aciertos: ' . $awardPerWin5 . ' - Nº de ganadores: ' . $winners5);
         $this->info('Premio 100%: ' . $totalToDistribute);
-        $this->info('Premio 30% ARCA: ' . $ark);
-        $this->info('Premio 4 aciertos: ' . $pool4);
+        $this->info('Premio 20% ARCA: ' . $ark);
         $this->info('Premio 5 aciertos: ' . $pool5);
         $this->info('Premio 6 aciertos: ' . $pool6);
 
-        dd($betAccumulated + $awardCombination, 'win-4: ' . $win4, 'win-5: ' . $win5, 'win-6: ' . $win6);
+        // Devuelve los premios individuales por si se quieren usar en otras partes
+        return [
+            'awardPerWin5' => $awardPerWin5,
+            'awardPerWin6' => $awardPerWin6,
+            'pool5' => $pool5,
+            'pool6' => $pool6,
+            'ark'   => $ark,
+            'totalToDistribute' => $totalToDistribute,
+        ];
     }
 }

@@ -7,6 +7,7 @@ import { useTranslation } from '../../TranslationContext';
 import DataTable from 'react-data-table-component';
 import ModalCustom from '@/Components/ModalCustom';
 import html2canvas from 'html2canvas';
+import { formatAmount } from "@/Utils/Formats";
 
 export default function Plays() {
   const [data, setData] = useState([]);
@@ -50,7 +51,7 @@ export default function Plays() {
   const fetchMyBets = async () => {
     try {
       setLoading(true);
-      const apiUrl = '/roullete/my-bets';
+      const apiUrl = '/roullete/my-bets?type=all';
       const response = await axios.get(apiUrl);
       const responseData = response?.data;
 
@@ -81,18 +82,29 @@ export default function Plays() {
       name: t('Lottery'),
       selector: row => row.lottery,
       sortable: true,
-      cell: row => (
-        <span style={{ display: 'block', minWidth: 120, maxWidth: 180, whiteSpace: 'normal', overflow: 'auto' }}>
-          {(Array.isArray(row.lottery) ? row.lottery : [row.lottery]).map((lot, idx) => (
+      cell: row => {
+        // Si hay mas de una loteria asociada mostrar "Multiples jugadas", sino mostrar la loteria real
+        const hasMultiple = Array.isArray(row.lottery) && row.lottery.length > 1;
+        const label = hasMultiple ? t(row.lottery_name) : t(Array.isArray(row.lottery) && row.lottery.length ? `${ row.lottery_name } | ${row.lottery[0] }` : row.lottery_name);
+        return (
+          <span
+            style={{
+              display: 'block',
+              minWidth: 120,
+              maxWidth: 180,
+              whiteSpace: 'normal',
+              overflow: 'auto'
+            }}
+          >
             <span
-              key={lot + idx}
               className="inline-block bg-green-50 text-green-800 rounded-lg text-xs font-semibold px-2 py-2 mr-1 mb-1"
+              onClick={() => viewTicket(row.serial)}
             >
-              {row.lottery_name} - {t(lot)}
+              {label}
             </span>
-          ))}
-        </span>
-      ),
+          </span>
+        );
+      },
       width: '220px',
     },
     {
@@ -100,7 +112,7 @@ export default function Plays() {
       selector: row => row.draw,
       sortable: true,
       cell: row => (
-        <span style={{ display: 'block', minWidth: 150 /* ajusta el valor segun tu necesidad */, maxWidth: 220, whiteSpace: 'normal', overflow: 'auto' }}>
+        <span style={{ display: 'block', minWidth: 150 /* ajusta el valor segun tu necesidad */, maxWidth: 220, whiteSpace: 'normal', overflow: 'auto' }} onClick={() => viewTicket(row.serial)}>
           {row.draw.map((draw, idx) => (
             <span
               key={draw + idx}
@@ -109,11 +121,12 @@ export default function Plays() {
               {draw}
             </span>
           ))}
+          {row.draw.length === 0 ? '-' : ''}
         </span>
       ),
       width: '280px',
     },
-    { name: t('Amount'), selector: row => row.amount, sortable: true },
+    { name: t('Amount'), selector: row => formatAmount(row.amount, language), sortable: true },
     {
       name: t('Date Bet'),
       selector: row => row.date_bet,
@@ -145,7 +158,7 @@ export default function Plays() {
       sortFunction: (a, b) => (b.prize - a.prize), // ordena primero los ganadores (1), despues los perdedores (0)
       cell: row => statusTicket(row.prize)
     },
-    { name: t('Award'), selector: row => row.award, sortable: true },
+    { name: t('Award'), selector: row => formatAmount(row.award, language), sortable: true },
     {
       name: t('Paid'),
       selector: row => row.paid, // Usar "paid" como base de ordenamiento verdadero
@@ -287,7 +300,7 @@ export default function Plays() {
 
       </ModalCustom>
 
-      <div className="py-12">
+      <div className="py-6">
         <div className="mx-auto max-w-full sm:px-6 lg:px-8">
           <div className="overflow-hidden bg-white shadow-sm sm:rounded-lg">
             <div className="p-6 text-gray-900">
