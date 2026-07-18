@@ -1,0 +1,400 @@
+{
+    "1": {
+        "name": "Mon",
+        "total": 0,
+        "active": 3,
+        "wins": 0,
+        "losses": 0,
+        "date": "2026-07-06"
+    },
+    "2": {
+        "name": "Tue",
+        "total": 0,
+        "active": 0,
+        "wins": 0,
+        "losses": 0,
+        "date": "2026-07-07"
+    },
+    "3": {
+        "name": "Wed",
+        "total": 0,
+        "active": 0,
+        "wins": 0,
+        "losses": 0,
+        "date": "2026-07-08"
+    },
+    "4": {
+        "name": "Thu",
+        "total": 0,
+        "active": 0,
+        "wins": 0,
+        "losses": 0,
+        "date": "2026-07-09"
+    },
+    "5": {
+        "name": "Fri",
+        "total": 2,
+        "active": 0,
+        "wins": 0,
+        "losses": 2,
+        "date": "2026-07-10"
+    },
+    "6": {
+        "name": "Sat",
+        "total": 0,
+        "active": 2,
+        "wins": 0,
+        "losses": 0,
+        "date": "2026-07-11"
+    },
+    "7": {
+        "name": "Sun",
+        "total": 0,
+        "active": 0,
+        "wins": 0,
+        "losses": 0,
+        "date": "2026-07-12"
+    }
+}{
+    "1": {
+        "name": "Mon",
+        "total": 0,
+        "active": 3,
+        "wins": 0,
+        "losses": 0,
+        "date": "2026-07-06"
+    },
+    "2": {
+        "name": "Tue",
+        "total": 0,
+        "active": 0,
+        "wins": 0,
+        "losses": 0,
+        "date": "2026-07-07"
+    },
+    "3": {
+        "name": "Wed",
+        "total": 0,
+        "active": 0,
+        "wins": 0,
+        "losses": 0,
+        "date": "2026-07-08"
+    },
+    "4": {
+        "name": "Thu",
+        "total": 0,
+        "active": 0,
+        "wins": 0,
+        "losses": 0,
+        "date": "2026-07-09"
+    },
+    "5": {
+        "name": "Fri",
+        "total": 2,
+        "active": 0,
+        "wins": 0,
+        "losses": 2,
+        "date": "2026-07-10"
+    },
+    "6": {
+        "name": "Sat",
+        "total": 0,
+        "active": 2,
+        "wins": 0,
+        "losses": 0,
+        "date": "2026-07-11"
+    },
+    "7": {
+        "name": "Sun",
+        "total": 0,
+        "active": 0,
+        "wins": 0,
+        "losses": 0,
+        "date": "2026-07-12"
+    }
+}{
+    "1": {
+        "name": "Mon",
+        "total": 0,
+        "active": 3,
+        "wins": 0,
+        "losses": 0,
+        "date": "2026-07-06"
+    },
+    "2": {
+        "name": "Tue",
+        "total": 0,
+        "active": 0,
+        "wins": 0,
+        "losses": 0,
+        "date": "2026-07-07"
+    },
+    "3": {
+        "name": "Wed",
+        "total": 0,
+        "active": 0,
+        "wins": 0,
+        "losses": 0,
+        "date": "2026-07-08"
+    },
+    "4": {
+        "name": "Thu",
+        "total": 0,
+        "active": 0,
+        "wins": 0,
+        "losses": 0,
+        "date": "2026-07-09"
+    },
+    "5": {
+        "name": "Fri",
+        "total": 2,
+        "active": 0,
+        "wins": 0,
+        "losses": 2,
+        "date": "2026-07-10"
+    },
+    "6": {
+        "name": "Sat",
+        "total": 0,
+        "active": 2,
+        "wins": 0,
+        "losses": 0,
+        "date": "2026-07-11"
+    },
+    "7": {
+        "name": "Sun",
+        "total": 0,
+        "active": 0,
+        "wins": 0,
+        "losses": 0,
+        "date": "2026-07-12"
+    }
+}{
+    "1": {
+        "name": "Mon",
+        "total": 8,
+        "active": 6,
+        "wins": 3,
+        "losses": 5,
+        "date": "2026-07-06"
+    },
+    "2": {
+        "name": "Tue",
+        "total": 0,
+        "active": 8,
+        "wins": 0,
+        "losses": 0,
+        "date": "2026-07-07"
+    },
+    "3": {
+        "name": "Wed",
+        "total": 3,
+        "active": 0,
+        "wins": 0,
+        "losses": 3,
+        "date": "2026-07-08"
+    },
+    "4": {
+        "name": "Thu",
+        "total": 0,
+        "active": 3,
+        "wins": 0,
+        "losses": 0,
+        "date": "2026-07-09"
+    },
+    "5": {
+        "name": "Fri",
+        "total": 0,
+        "active": 0,
+        "wins": 0,
+        "losses": 0,
+        "date": "2026-07-10"
+    },
+    "6": {
+        "name": "Sat",
+        "total": 5,
+        "active": 0,
+        "wins": 2,
+        "losses": 3,
+        "date": "2026-07-11"
+    },
+    "7": {
+        "name": "Sun",
+        "total": 0,
+        "active": 5,
+        "wins": 0,
+        "losses": 0,
+        "date": "2026-07-12"
+    }
+}{
+    "1": {
+        "name": "Mon",
+        "total": 8,
+        "active": 6,
+        "wins": 3,
+        "losses": 5,
+        "date": "2026-07-06"
+    },
+    "2": {
+        "name": "Tue",
+        "total": 0,
+        "active": 8,
+        "wins": 0,
+        "losses": 0,
+        "date": "2026-07-07"
+    },
+    "3": {
+        "name": "Wed",
+        "total": 3,
+        "active": 0,
+        "wins": 0,
+        "losses": 3,
+        "date": "2026-07-08"
+    },
+    "4": {
+        "name": "Thu",
+        "total": 0,
+        "active": 3,
+        "wins": 0,
+        "losses": 0,
+        "date": "2026-07-09"
+    },
+    "5": {
+        "name": "Fri",
+        "total": 0,
+        "active": 0,
+        "wins": 0,
+        "losses": 0,
+        "date": "2026-07-10"
+    },
+    "6": {
+        "name": "Sat",
+        "total": 5,
+        "active": 0,
+        "wins": 2,
+        "losses": 3,
+        "date": "2026-07-11"
+    },
+    "7": {
+        "name": "Sun",
+        "total": 0,
+        "active": 5,
+        "wins": 0,
+        "losses": 0,
+        "date": "2026-07-12"
+    }
+}{
+    "1": {
+        "name": "Mon",
+        "total": 8,
+        "active": 6,
+        "wins": 3,
+        "losses": 5,
+        "date": "2026-07-06"
+    },
+    "2": {
+        "name": "Tue",
+        "total": 0,
+        "active": 8,
+        "wins": 0,
+        "losses": 0,
+        "date": "2026-07-07"
+    },
+    "3": {
+        "name": "Wed",
+        "total": 3,
+        "active": 0,
+        "wins": 0,
+        "losses": 3,
+        "date": "2026-07-08"
+    },
+    "4": {
+        "name": "Thu",
+        "total": 0,
+        "active": 3,
+        "wins": 0,
+        "losses": 0,
+        "date": "2026-07-09"
+    },
+    "5": {
+        "name": "Fri",
+        "total": 0,
+        "active": 0,
+        "wins": 0,
+        "losses": 0,
+        "date": "2026-07-10"
+    },
+    "6": {
+        "name": "Sat",
+        "total": 5,
+        "active": 0,
+        "wins": 2,
+        "losses": 3,
+        "date": "2026-07-11"
+    },
+    "7": {
+        "name": "Sun",
+        "total": 0,
+        "active": 5,
+        "wins": 0,
+        "losses": 0,
+        "date": "2026-07-12"
+    }
+}{
+    "1": {
+        "name": "Mon",
+        "total": 8,
+        "active": 6,
+        "wins": 3,
+        "losses": 5,
+        "date": "2026-07-06"
+    },
+    "2": {
+        "name": "Tue",
+        "total": 0,
+        "active": 8,
+        "wins": 0,
+        "losses": 0,
+        "date": "2026-07-07"
+    },
+    "3": {
+        "name": "Wed",
+        "total": 3,
+        "active": 0,
+        "wins": 0,
+        "losses": 3,
+        "date": "2026-07-08"
+    },
+    "4": {
+        "name": "Thu",
+        "total": 0,
+        "active": 3,
+        "wins": 0,
+        "losses": 0,
+        "date": "2026-07-09"
+    },
+    "5": {
+        "name": "Fri",
+        "total": 0,
+        "active": 0,
+        "wins": 0,
+        "losses": 0,
+        "date": "2026-07-10"
+    },
+    "6": {
+        "name": "Sat",
+        "total": 5,
+        "active": 0,
+        "wins": 2,
+        "losses": 3,
+        "date": "2026-07-11"
+    },
+    "7": {
+        "name": "Sun",
+        "total": 0,
+        "active": 5,
+        "wins": 0,
+        "losses": 0,
+        "date": "2026-07-12"
+    }
+}

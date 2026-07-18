@@ -16,9 +16,12 @@ return new class extends Migration
             $table->foreignId('user_id')
                 ->constrained('users')
                 ->onDelete('cascade');
-            $table->string('serial')->unique()->index();
+            $table->foreignId('lotto_id')
+                ->constrained('lotteries')
+                ->onDelete('cascade');
+            $table->string('serial')->index()->unique();
             $table->integer('total_combinations');
-            $table->datetime('date_bet');
+            $table->dateTime('date_bet');
             $table->json('correct');
             $table->timestamps();
         });

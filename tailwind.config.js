@@ -26,6 +26,10 @@ export default {
         'xl': '6px 6px 12px rgba(0, 0, 0, 0.9)',
         'none': 'none',
       },
+      screens: {
+        '3xl': '1920px',
+        '4xl': '2040px',
+      }
     },
   },
 

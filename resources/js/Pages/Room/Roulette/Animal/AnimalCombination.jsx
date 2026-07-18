@@ -7,7 +7,7 @@ import Alert from '@/Components/Alert';
 import Processing from '@/Components/Processing';
 import { useTranslation } from '../../../../TranslationContext';
 
-export default function AnimalCombination({ lottery, folder, finalSelectionCombination, idLotto, onReloadCallBet, handleCheckAllCombination /*, setCheckedDraws*/ }) {
+export default function AnimalCombination({ lottery, folder, finalSelectionCombination, idLotto, onReloadCallBet, handleCheckAllCombination, betsTemp /*, setCheckedDraws*/ }) {
   const { t } = useTranslation();
   const drawsSelected = finalSelectionCombination || [];
   const [idLottoOld, setIdLottoOld] = useState(null);
@@ -34,6 +34,19 @@ export default function AnimalCombination({ lottery, folder, finalSelectionCombi
 
   let alertTimeout;
 
+  /**
+   * Update numberToSelect to always be an object mapping drawId to string[]
+   * Fixes: numberToSelect.includes is not a function
+   */
+  const numberBetsTemp = () => {
+    setNumberToSelect([]);
+    betsTemp.map((a) => {
+      if (a.lotto_id === parseInt(idLotto) && a.draw_id === parseInt(finalSelectionCombination[0])) {
+        selectAnimal(a.number);
+      }
+    });
+  };
+
   async function fetchAnimals() {
     setLoading(true);
     try {
@@ -59,8 +72,9 @@ export default function AnimalCombination({ lottery, folder, finalSelectionCombi
       fetchAnimals();
       setNumberToSelect([]);
     }
-  }, [finalSelectionCombination]);
+    numberBetsTemp();
 
+  }, [finalSelectionCombination]);
 
   async function fetchAddBet() {
     clearTimeout(alertTimeout);
@@ -113,13 +127,14 @@ export default function AnimalCombination({ lottery, folder, finalSelectionCombi
 
   function selectAnimal(value) {
     setNumberToSelect((prev) => {
-      if (prev.length === 1 && prev[0] === value) {
-        setBtnAddBet(true);
-        return [];
+      let newSelected;
+      if (prev.includes(value)) {
+        newSelected = prev.filter((n) => n !== value);
       } else {
-        setBtnAddBet(false);
-        return [value];
+        newSelected = [...prev, value];
       }
+      setBtnAddBet(newSelected.length === 0);
+      return newSelected;
     });
   }
 
@@ -141,6 +156,7 @@ export default function AnimalCombination({ lottery, folder, finalSelectionCombi
       </div>
     );
   }
+
 
   return (
     <div className="p-4">
@@ -177,7 +193,7 @@ export default function AnimalCombination({ lottery, folder, finalSelectionCombi
 
               <div className="overflow-x-hidden overflow-y-auto min-h-fit py-4 bg-green-100 rounded-lg">
                 <div className={`relative grid grid-cols-3 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-6 xl:grid-cols-9 place-items-center min-h-[100%] lg:px-6  gap-2`}>
-                  <div className={`${drawsSelected.length === 0 ? 'absolute top-0 left-0 w-[100%] h-[100%] bg-black/40 rounded-md items-center flex justify-center min-w-min' : 'hidden'}`}>
+                  <div className={`${drawsSelected.length === 0 ? 'absolute -top-[3%] left-0 w-[100%] h-[106%] bg-black/40 rounded-md items-center flex justify-center min-w-min' : 'hidden'}`}>
                     <p className=" text-shadow-sm text-white bg-gray-900 lg:p-4 lg:w-[auto] rounded-md p-2 text-center w-[90%]">
                       {t("You must select a draw before choosing a number to bet")}
                     </p>
@@ -186,8 +202,8 @@ export default function AnimalCombination({ lottery, folder, finalSelectionCombi
                   {animals.map((animal) => (
                     <div
                       key={animal.id}
-                      className={`${drawsSelected.length === 0 ? 'cursor-not-allowed' : 'cursor-pointer transition duration-300 hover:shadow-lg transform hover:scale-[1.1] hover:z-20'} p-1 w-[64px] h-[96px] bg-white rounded-xl shadow-md text-center
-              ${animal.color === 'red' ? 'border-red-200' : animal.color === 'black' ? 'border-gray-200' : 'border-green-200'} border-2`}
+                      className={`${drawsSelected.length === 0 ? 'cursor-not-allowed' : 'cursor-pointer transition duration-300 hover:shadow-lg transform hover:scale-[1.1] hover:z-20'} p-2 w-[64px] h-[98px] bg-white rounded-xl shadow-md text-center
+                      ${animal.color === 'red' ? 'border-red-200' : animal.color === 'black' ? 'border-gray-200' : 'border-green-200'} border-2`}
                       onClick={() => {
                         if (drawsSelected.length > 0) selectAnimal(animal.number);
                       }}
@@ -205,7 +221,7 @@ export default function AnimalCombination({ lottery, folder, finalSelectionCombi
                         src={`${baseUrl}/${String(animal.number).replace(/\s+/g, '')}.png`}
                         alt={animal.name || animal.number}
                       />
-                      <div className='flex justify-center items-center'>
+                      <div className='flex justify-center items-end'>
                         <span className='w-[20px] h-[20px] font-bold bg-gray-100 border-2 border-gray-200 p-[1px] rounded-full text-xs text-gray-800 '>{animal.number}</span>
                       </div>
                     </div>
@@ -227,6 +243,7 @@ AnimalCombination.propTypes = {
   onReloadCallBet: PropTypes.func,
   handleCheckAllCombination: PropTypes.func,
   folder: PropTypes.string,
+  betsTemp: PropTypes.array,
   // setCheckedDraws is defined but never used, comment for lint compliance
   // setCheckedDraws: PropTypes.func,
 };

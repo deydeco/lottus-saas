@@ -6,14 +6,13 @@ import LogoLottus from '@/Components/LogoLottus';
 import Dropdown from '@/Components/Dropdown';
 import NavLink from '@/Components/NavLink';
 import ResponsiveNavLink from '@/Components/ResponsiveNavLink';
-import Notification from '@/Components/Notification';
+import Notification from '@/Components/Notifications/Notification';
 import ImageUser from '@/Components/ImageUser';
 import { useTranslation } from '../../js/TranslationContext';
 import LanguageDropdown from '../Components/LanguageDropdown';
 // import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import OfficialRate from '@/Utils/OfficialRate';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-
+import ScrollToTopButton from "@/Components/ScrollToTopButton";
 export default function AuthenticatedLayout({ header, children }) {
   const { t, changeLanguage, language } = useTranslation();
   const [balance, setBalance] = useState([]);
@@ -56,7 +55,7 @@ export default function AuthenticatedLayout({ header, children }) {
               <div className="flex shrink-0 items-center">
                 <Link href="/">
                   {/* Logo visible en todas las pantallas */}
-                  <LogoLottus className="h-20 inline-flex justify-center items-center w-auto fill-current text-blue-400" />
+                  <LogoLottus className="ms-[-12px] h-16 inline-flex justify-center items-center w-auto fill-current text-blue-400" />
                 </Link>
 
 
@@ -73,7 +72,7 @@ export default function AuthenticatedLayout({ header, children }) {
                   <WalletDinamic
                     className="w-auto !h-6"
                     classTooltip="place-left"
-                    value={`$${balance}`}
+                    value={`${balance}`}
                     onClick={() => fetchBalance()} />
                 </div>
                 <div className="block lg:hidden me-64 w-auto absolute right-[0px]">
@@ -116,12 +115,12 @@ export default function AuthenticatedLayout({ header, children }) {
                   {t("Game room")}
                 </NavLink>
 
-                <NavLink
+                {/*<NavLink
                   href={route('parlay')}
                   active={route().current('parlay')}
                 >
                   {t("Parlay")}
-                </NavLink>
+                </NavLink> */}
 
                 <NavLink
                   href={route('results')}
@@ -144,12 +143,12 @@ export default function AuthenticatedLayout({ header, children }) {
                   {t("Notebook")}
                 </NavLink> */}
 
-                <NavLink
+                {/* <NavLink
                   href={route('alarms')}
                   active={route().current('alarms')}
                 >
                   {t("My alarms")}
-                </NavLink>
+                </NavLink> */}
 
                 <div className='flex !justify-center !items-center'>
                   <LanguageDropdown
@@ -161,7 +160,7 @@ export default function AuthenticatedLayout({ header, children }) {
                     language={language} />
                   <WalletDinamic
                     className="w-auto !h-6"
-                    value={`$${balance}`}
+                    value={`${balance}`}
                     onClick={() => fetchBalance()} />
                   <Notification className="" />
                 </div>
@@ -215,6 +214,13 @@ export default function AuthenticatedLayout({ header, children }) {
                       active={route().current('image-user')}
                     >
                       {t("Profile picture")}
+                    </ResponsiveNavLink>
+
+                    <ResponsiveNavLink
+                      href={route('notifications')}
+                      active={route().current('notifications')}
+                    >
+                      {t("Notifications")}
                     </ResponsiveNavLink>
 
                     <ResponsiveNavLink
@@ -325,12 +331,12 @@ export default function AuthenticatedLayout({ header, children }) {
               {t("Game room")}
             </ResponsiveNavLink>
 
-            <ResponsiveNavLink
+            {/*<ResponsiveNavLink
               href={route('parlay')}
               active={route().current('parlay')}
             >
               {t("Parlay")}
-            </ResponsiveNavLink>
+            </ResponsiveNavLink> */}
 
             <ResponsiveNavLink
               href={route('results')}
@@ -353,11 +359,18 @@ export default function AuthenticatedLayout({ header, children }) {
               {t("Notebook")}
             </ResponsiveNavLink> */}
 
-            <ResponsiveNavLink
+            {/*<ResponsiveNavLink
               href={route('alarms')}
               active={route().current('alarms')}
             >
               {t("My alarms")}
+            </ResponsiveNavLink>*/}
+
+            <ResponsiveNavLink
+              href={route('notifications')}
+              active={route().current('notifications')}
+            >
+              {t("My notifications")}
             </ResponsiveNavLink>
 
             <ResponsiveNavLink
@@ -417,6 +430,7 @@ export default function AuthenticatedLayout({ header, children }) {
     }
 
       <main>{children}</main>
+      <ScrollToTopButton />
     </div >
   );
 }

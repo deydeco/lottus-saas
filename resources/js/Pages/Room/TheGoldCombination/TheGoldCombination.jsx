@@ -6,6 +6,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import AnimalCombination from '@/Pages/Room/Roulette/Animal/AnimalCombination';
 import DrawsCombination from '@/Pages/Room/Roulette/Animal/DrawsCombination';
 import BetsCombination from '@/Pages/Room/Roulette/Animal/BetsCombination';
+import HistoryBets from '@/Pages/Plays/HistoryBets';
 import Section from '@/Components/Section';
 import { useDrawsSelection } from './../Actions/useDrawsSelection';
 import { useTranslation } from '../../../TranslationContext';
@@ -43,6 +44,13 @@ export default function TheGoldCombination() {
   const [state, dispatch] = useReducer(reducerFn, initialState);
   const { bets, draws, lottery, folder, idLotto, lotteries, loading, error } = state;
   const [listBets, setListBets] = useState([]);
+  const [factor, setFactor] = useState(0);
+  const [baseBet, setBaseBet] = useState(0);
+  const [totalAmount, setTotalAmount] = useState(0);
+  const [accountPlay, setAccountPlay] = useState([]);
+  const [accumulatedPrize, setAccumulatedPrize] = useState({});
+  const [betsAmountMin, setBetsAmountMin] = useState(0);
+  const [tabActive, setTabActive] = useState('plays');
   const {
     checkedDrawsCombination,
     allCheckedCombination,
@@ -129,8 +137,13 @@ export default function TheGoldCombination() {
       const response = await axios.get(apiUrl);
 
       let allBetsAccumulator = []; // Para guardar TODO lo que venga del server
-
-      const cleanedData = Object.entries(response.data).map(([lotteryName, betItems]) => {
+      setFactor(response.data.factor);
+      setBaseBet(response.data.base_amount);
+      setBetsAmountMin(response.data.bets_amount_min);
+      setTotalAmount(response.data.total_bets);
+      setAccountPlay(response.data.accumulated_counts);
+      setAccumulatedPrize(response.data.accumulated_prize);
+      const cleanedData = Object.entries(response.data.plays).map(([lotteryName, betItems]) => {
         const seenIds = new Set();
         const uniqueBetItems = betItems.filter((betItem) => {
           const uniqueKey = `${betItem.id}-${betItem.draw_id}-${betItem.lotto_id}-${betItem.number}`;
@@ -147,6 +160,7 @@ export default function TheGoldCombination() {
 
       // 3. Actualizamos una sola vez con toda la data consolidada
       setListBets(allBetsAccumulator);
+      setTabActive('plays');
       dispatch({ type: 'SET_BETS', payload: cleanedData });
 
     } catch (e) {
@@ -185,6 +199,7 @@ export default function TheGoldCombination() {
     <select
       id="lotterries"
       className='border-none rounded-md'
+      disabled={listBets.length > 0}
       onChange={(e) => {
         const selectedOption = e.target.options[e.target.selectedIndex];
         const nameLotto = selectedOption.getAttribute('data-name');
@@ -223,11 +238,11 @@ export default function TheGoldCombination() {
     >
       <Head title={t("The gold combination")} />
 
-      <div className="py-4">
+      <div className="py-6">
         <div className="mx-auto max-w-full sm:px-6 lg:px-8">
           <div className="overflow-hidden bg-white shadow-sm sm:rounded-lg">
             <Section
-              title={<> <span className='pe-4'>{t("Agency")}</span> {listLotteries} </>}
+              title={<> <span className='pe-4'>{t("Agency")}</span> {listLotteries} <a href="resources/img/ruleta_lotto_activo.jpg" target="blank_" title="Ruleta animalitos"><FontAwesomeIcon icon="image" className='float-end pr-4 pt-2 items-center' /></a></>}
               className='!shadow-none'
               classTitle='!bg-blue-100 !text-blue-800 !text-left ps-8'
             >
@@ -244,6 +259,12 @@ export default function TheGoldCombination() {
                     handleCheckAllCombination={handleCheckAllCombination}
                     handleCheckradioChange={handleCheckradioChange}
                     betsTemp={listBets}
+                    factor={factor}
+                    baseBet={baseBet}
+                    totalAmount={totalAmount}
+                    accountPlays={accountPlay}
+                    accumulatedPrize={accumulatedPrize}
+                    betsAmountMin={betsAmountMin}
                   />
                 </div>
                 <div className='col-span-6'>
@@ -254,14 +275,50 @@ export default function TheGoldCombination() {
                     handleCheckAllCombination={handleCheckAllCombination}
                     finalSelectionCombination={finalSelectionCombination}
                     onReloadCallBet={fetchBets}
+                    betsTemp={listBets}
                   />
                 </div>
-                <div className='col-span-3'>
-                  <BetsCombination
-                    onReloadCallBet={fetchBets}
-                    bets={bets}
-                    draws={drawsForBets}
-                  />
+                <div className='col-span-3 border-[1px] mx-2 bg-gray-50 rounded-[10px] mb-2'>
+                  {/* Tabs control for BetsCombination ("Jugada") and HistoryBets ("Histórico") */}
+                  <div className="flex justify-between mx-0 bg-blue-100 border-[1px] rounded-t-lg">
+                    <button
+                      className={`w-[50%] text-center py-2 rounded-tl-lg font-bold transition-colors ${
+                        tabActive === 'plays'
+                          ? 'bg-white text-green-900 border-b-2 border-green-700'
+                          : 'bg-gray-100 text-gray-600 !font-normal'
+                      }`}
+                      onClick={() => setTabActive('plays')}
+                    >
+                      <FontAwesomeIcon icon="list" /> {t("Plays")}
+                    </button>
+                    <button
+                      className={`w-[50%] text-center py-2 rounded-tr-lg font-bold transition-colors ${
+                        tabActive === 'history'
+                          ? 'bg-white text-orange-900 border-b-2 border-yellow-400'
+                          : 'bg-gray-100 text-gray-600 !font-normal'
+                      }`}
+                      onClick={() => setTabActive('history')}
+                    >
+                      <FontAwesomeIcon icon="history" /> {t("History")}
+                    </button>
+                  </div>
+
+                  <div className="">
+                    {tabActive === 'plays' && (
+                      <BetsCombination
+                        onReloadCallBet={fetchBets}
+                        bets={bets}
+                        draws={drawsForBets}
+                        accountPlays={accountPlay}
+                        betsAmountMin={betsAmountMin}
+                        totalAmount={totalAmount}
+                      />
+                    )}
+                    {tabActive === 'history' && (
+                      <HistoryBets type="bc" />
+                    )}
+                  </div>
+
                 </div>
               </div>
             </Section>

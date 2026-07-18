@@ -2,7 +2,7 @@ import React from 'react';
 import PropTypes from 'prop-types';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useTranslation } from '../../../../TranslationContext';
-import Tooltip from '@/Components/Tooltip/Tooltip';
+// import Tooltip from '@/Components/Tooltip/Tooltip';
 
 function Draws({
   lottery,
@@ -29,14 +29,16 @@ function Draws({
         <div className="overflow-hidden bg-white shadow-sm sm:rounded-lg">
           <div className="text-gray-900">
             <div className="bg-violet-100 shadow-xl sm:rounded-b-lg p-6 mt-0">
-              <div className="sm:text-md text-md font-bold mb-4 border-b pb-2 text-violet-600 flex justify-between items-center">
-                {t("Hours of draws")} ({Array.isArray(draws) ? draws.length : 0})
+              <div className="sm:text-sm text-md font-bold mb-4 border-b pb-2 text-violet-600 flex justify-between items-center">
+                <div>
+                  {t("Hours of draws")} <span className='badge badge-active flex justify-start'>{Array.isArray(draws) ? draws.length : 0}</span>
+                </div>
                 <button
                   type="button"
                   onClick={Array.isArray(draws) && draws.length > 0 ? handleCheckAll : undefined}
                   className={`${
                     Array.isArray(draws) && draws.length > 0 ? '' : 'hidden'
-                  } text-sm text-violet-600 font-bold rounded-lg hover:text-violet-800 transition duration-300`}
+                  } text-xs text-violet-600 font-bold rounded-lg hover:text-violet-800 transition duration-300`}
                 >
                   {!allChecked ? (
                     <>
@@ -61,13 +63,15 @@ function Draws({
                         role="button"
                         tabIndex={draw.active === 1 ? 0 : undefined}
                         onKeyDown={draw.active === 1 ? (e) => { if (e.key === 'Enter') handleCheckboxChange(draw.id); } : undefined}
-                        className="flex justify-between px-4 items-center cursor-pointer pointer w-[100%] h-[47px] bg-white rounded-lg shadow-sm transition duration-300 hover:shadow-lg transform hover:scale-[1.03] text-center"
+                        className={`flex justify-between px-4 items-center cursor-pointer pointer w-[100%] h-[47px] bg-white rounded-lg shadow-sm transition duration-300 hover:shadow-lg transform hover:scale-[1.03] text-center ${
+                          Array.isArray(finalSelection) && finalSelection.includes(draw.id) ? ' !bg-gradient-to-tr !bg-green-50 border-2 border-green-400' : ''
+                        }`}
                       >
                         {
                           draw.active === 1 ? (
                             <input
                               type="checkbox"
-                              className="border-none rounded-full bg-transparent text-green-400"
+                              className={`border-none rounded-full bg-transparent text-green-400`}
                               checked={
                                 allChecked ||
                                 (Array.isArray(checkedDraws) && checkedDraws.includes(draw.id))
@@ -79,17 +83,22 @@ function Draws({
                             />
                           ) : (
                               draw.winner !== 'Waiting' ? (
-                                <Tooltip content={`${draw.name_winner} (${draw.winner})`} className="place-right !text-blue-900 font-bold">
-                                  <img src={`${baseUrl}/${draw.folder}/${draw.winner}.png`} className='w-8 rounded-full bg-whte transform hover:scale-[1.4] hover:z-20' alt={draw.winner} />
-                                </Tooltip>
-                            ) : (
-                              <span className='badge badge-secondary'>{t('Waiting')}</span>
+                                // <Tooltip content={`${draw.name_winner} (${draw.winner})`} className="place-right !text-blue-900 font-bold">
+                                //   <img src={`${baseUrl}/${draw.folder}/${draw.winner}.png`} className='w-8 rounded-full bg-whte transform hover:scale-[1.4] hover:z-20' alt={draw.winner} />
+                                // </Tooltip>
+                                <FontAwesomeIcon icon="lock" className="text-red-200" />
+                              ) : (
+                                  <span className="flex items-center">
+                                    <FontAwesomeIcon icon="lock" className="text-red-200" />
+                                    <span className='badge badge-secondary'>{t('Waiting')}</span>
+                                  </span>
                             )
                           )
                         }
+                        <img src={`${baseUrl}/${draw.folder}/${draw.winner}.png`} className={`${draw.winner !== 'Waiting' ? '' : '!hidden'} w-8 rounded-full bg-white transform hover:scale-[1.5] hover:z-20`} alt={draw.winner} />
                         <span
                           className={`ps-1 truncate w-[60%] sm:text-[14px] text-[12px] text-gray-400 ${
-                            Array.isArray(finalSelection) && finalSelection.includes(draw.id) ? 'text-gray-900' : ''
+                            Array.isArray(finalSelection) && finalSelection.includes(draw.id) ? 'text-green-900' : ''
                           }`}
                         >
                           {

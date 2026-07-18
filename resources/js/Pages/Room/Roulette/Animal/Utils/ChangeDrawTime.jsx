@@ -8,12 +8,13 @@ import TextInput from '@/Components/TextInput';
 import SecondaryButton from '@/Components/SecondaryButton';
 import { useDrawsSelection } from '@/Pages/Room/Actions/useDrawsSelection';
 import { useTranslation } from '../../../../../TranslationContext';
+import { formatAmount } from "@/Utils/Formats";
 
 // Remove the unused eslint-disable hint (as per warning in file_context_0)
 
 
 function ChangeDrawTime({ changeNumber, onClose, onSuccess }) {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   // If changeNumber is an array, pick the first element or fallback to default object.
   // This fixes the warning of invalid prop type and handles usage gracefully.
   const normalizedChangeNumber = Array.isArray(changeNumber) && changeNumber.length > 0
@@ -212,7 +213,7 @@ function ChangeDrawTime({ changeNumber, onClose, onSuccess }) {
                   </div>
                   <div className='flex items-center'>
                     <span className='text-gray-800 font-semibold pe-1'>{t("Amount")}:</span>
-                    <span className='px-1 h-[32px] bg-gray-300 rounded-s-md flex items-center'>$</span>
+                    <span className='px-1 h-[32px] bg-gray-300 rounded-s-md flex items-center'>{formatAmount('', language)}</span>
                     <TextInput
                       id="new_amount"
                       type="number"

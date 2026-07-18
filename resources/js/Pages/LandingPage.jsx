@@ -3,7 +3,9 @@ import React, { useState } from "react";
 import { Link } from '@inertiajs/react';
 import logo from './../../img/logo_lottus.png';
 import stadiumBg from './../../img/landing/stadium_bg.png';
-const LandingPage = ({auth}) => {
+import { useTranslation } from "@/TranslationContext";
+const LandingPage = ({ auth }) => {
+  const { t, language } = useTranslation();
   const [menuOpen, setMenuOpen] = useState(false);
   // Funciones de navegación para integrarlas con tus vistas existentes
   const handleRegisterClick = () => {
@@ -60,7 +62,7 @@ const LandingPage = ({auth}) => {
                     href={window.route('dashboard')}
                     className="rounded-md px-4 py-2 text-[18px] text-white ring-1 ring-transparent transition hover:text-[#D4A757] focus:outline-none focus-visible:ring-[#FF2D20]  dark:focus-visible:ring-white"
                   >
-                    Dashboard
+                    {t('Dashboard')}
                   </Link>
                 ) : (
                   <>

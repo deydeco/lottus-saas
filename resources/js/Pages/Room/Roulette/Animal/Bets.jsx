@@ -7,11 +7,11 @@ import Processing from '@/Components/Processing';
 import ChangeDrawTime from './Utils/ChangeDrawTime';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useTranslation } from '../../../../TranslationContext';
+import { formatAmount } from "@/Utils/Formats";
 import axios from 'axios';
 
-
 export default function Bets({ onReloadCallBet, bets }) {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [numberToChange, setNumberToChange] = useState([]);
   const [notify, setNotify] = useState({});
@@ -244,9 +244,9 @@ export default function Bets({ onReloadCallBet, bets }) {
                   </span>
 
                   {/* Monto Apostado con Tooltip */}
-                  <Tooltip content={`Potential profit: $${(betItem.amount * betItem.lottery_awards).toFixed(2)}`} className="place-left">
+                  <Tooltip content={`${t('Potential profit')}: ${formatAmount((betItem.amount * betItem.lottery_awards).toFixed(2), language)}`} className="place-left">
                     <span className="font-bold text-sm text-green-700 ml-4">
-                      ${parseFloat(betItem.amount).toFixed(2)}
+                      {formatAmount(parseFloat(betItem.amount).toFixed(2), language)}
                     </span>
                   </Tooltip>
                   <FontAwesomeIcon
@@ -273,7 +273,7 @@ export default function Bets({ onReloadCallBet, bets }) {
                 <span className='font-bold text-blue-600'>{ betItems.length }</span>
                 <span className='text-gray-500 px-2'>|</span>
                 <span className='pe-2 font-bold '>Subtotal</span>
-                <span className='font-bold text-green-800'>${subtotal.toFixed(2)}</span>
+                <span className='font-bold text-green-800'>{formatAmount(subtotal.toFixed(2), language)}</span>
               </div>
             </div>
 
@@ -358,7 +358,7 @@ export default function Bets({ onReloadCallBet, bets }) {
                 </div>
                 <div className='p-2 bg-gray-50 fixed bottom-0 left-0 flex justify-end w-full'>
                   <span className='pe-2 font-bold '>Total</span>
-                  <span className='pe-[64px] font-bold text-lg text-green-600'>${total.toFixed(2)}</span>
+                  <span className='pe-[64px] font-bold text-lg text-green-600'>{formatAmount(total.toFixed(2), language)}</span>
                 </div>
               </div>
             </div>

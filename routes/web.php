@@ -13,6 +13,9 @@ use App\Http\Controllers\Api\ExchangeRateController;
 use App\Http\Controllers\Cashier\DepositsController;
 use App\Http\Controllers\Cashier\WithdrawalsController;
 use App\Http\Controllers\Cashier\BanksController;
+use App\Http\Controllers\Notification\NotificationsController;
+use App\Http\Controllers\Dashboard\DashboardsController;
+use App\Http\Controllers\PrinterController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -71,6 +74,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/alarms', function () {
         return Inertia::render('Alarms/Alarms');
     })->name('alarms');
+
+    Route::get('/notifications', function () {
+        return Inertia::render('Notifications/Notifications');
+    })->name('notifications');
 
     Route::get('/faq', function () {
         return Inertia::render('FAQ/FAQ');
@@ -136,6 +143,19 @@ Route::middleware('auth')->group(function () {
     Route::get('/roullete/my-bets', [MybetsController::class, 'getMyBets']);
     Route::get('/roullete/view-ticket', [MybetsController::class, 'viewTicket']);
     /* End game-end*/
+
+    /*Notifications*/
+    Route::get('/notification', [NotificationsController::class, 'getNotifications']);
+    Route::patch('/read-notification', [NotificationsController::class, 'readNotification']);
+    Route::patch('/read-notifications-all', [NotificationsController::class, 'readNotificationAll']);
+    Route::patch('/clear-notification', [NotificationsController::class, 'clearNotification']);
+    Route::patch('/clear-notifications-all', [NotificationsController::class, 'clearNotificationAll']);
+
+    /*Dashboards*/
+    Route::get('/dashboard/data', [DashboardsController::class, 'getDashboard']);
+
+    /*Printer*/
+    Route::post('/printer', [PrinterController::class, 'generateTicket']);
 
 });
 

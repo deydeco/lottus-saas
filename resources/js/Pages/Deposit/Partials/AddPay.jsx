@@ -6,6 +6,7 @@ import Tooltip from '@/Components/Tooltip/Tooltip';
 import { useTranslation } from '../../../TranslationContext';
 import BankSelect  from "@/Utils/BankSelect";
 import axios from 'axios';
+import { formatAmount } from "@/Utils/Formats";
 
 // Accepts: boolean or array (rate), fixes PropTypes warning
 const AddPay = ({ onClose, refreshDeposit, rate = [] }) => {
@@ -22,7 +23,7 @@ const AddPay = ({ onClose, refreshDeposit, rate = [] }) => {
     rateEUR = undefined;
   }
 
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const [notify, setNotify] = useState({});
   const [accounts, setAccounts] = useState([]);
   const [formData, setFormData] = useState({
@@ -351,17 +352,17 @@ const AddPay = ({ onClose, refreshDeposit, rate = [] }) => {
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none bg-white"
                 ref={fieldRefs.coin}
               >
-                <option value="">--</option>
-                <option value="USD">USD</option>
-                <option value="EUR">EUR</option>
+                <option value="" className='hidden'>--</option>
+                <option value="USD" className='hidden'>USD</option>
+                <option value="EUR" className='hidden'>EUR</option>
                 <option value="VES">VES</option>
               </select>
             </div>
           </div>
           <div className="border-gray-200 border-2 font-bold bg-gray-100 px-2 text-md text-gray-800 italic rounded-md">
-            {t("You will recharge")} <span className="text-blue-600">{(formData.amount || 0)} {formData.coin}</span> {t("equivalent to")} <span className="text-green-900">{
+            {t("You will recharge")} <span className="text-blue-600">{(formatAmount(formData.amount || 0, language))} {formData.coin}</span> {t("equivalent to")} <span className="text-green-900">{
               formData.amount && formData.coin === "USD"
-                ? (+formData.amount).toFixed(2) + ' USD'
+                ? (+formatAmount(formData.amount || 0, language)).toFixed(2) + ' USD'
                 : formData.amount && formData.coin === "EUR"
                 ? ((+formData.amount * (+rateEUR / +rateUSD)).toFixed(2)) + ' USD'
                 : formData.amount && formData.coin === "VES"
@@ -373,7 +374,7 @@ const AddPay = ({ onClose, refreshDeposit, rate = [] }) => {
                 content={t("Once the deposit is approved, the equivalent amount in USD will be reflected in your digital wallet.")}
                 classSize="!w-[170px] ms-2"
                 className="place-top xl:place-top">
-                <FontAwesomeIcon icon="circle-info" className="ms-4 mt-1 text-yellow-500" />
+                <FontAwesomeIcon icon="circle-info" className="ms-4 mt-1 text-yellow-500 hidden" />
               </Tooltip>
 
           </div>

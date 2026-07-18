@@ -11,6 +11,7 @@ class WinnerBetsCombination extends Model
     ];
     protected $fillable = [
         'user_id',
+        'lotto_id',
         'serial',
         'total_combinations',
         'date_bet',

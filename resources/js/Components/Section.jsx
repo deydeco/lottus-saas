@@ -20,7 +20,7 @@ export default function Section({
           {title}
         </div>
       )}
-      <div className={`flex-auto bg-opacity-90 min-w-[320px] px-4 pb-4 pt-4 rounded-md ${title ? 'rounded-ss-none rounded-se-none' : ''} items-center ms:items-center justify-center shadow-blue-100 shadow-inner bg-white ${classBody}`}>
+      <div className={`flex-auto bg-opacity-90 min-w-[280px] px-4 pb-4 pt-4 rounded-md ${title ? 'rounded-ss-none rounded-se-none' : ''} items-center ms:items-center justify-center shadow-blue-100 shadow-inner bg-white ${classBody}`}>
         {value ? value : children}
       </div>
     </div>

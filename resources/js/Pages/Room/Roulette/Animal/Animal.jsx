@@ -8,9 +8,10 @@ import Alert from '@/Components/Alert';
 import SecondaryButton from '@/Components/SecondaryButton';
 import Processing from '@/Components/Processing';
 import { useTranslation } from '../../../../TranslationContext';
+import { formatAmount } from "@/Utils/Formats";
 
-export default function Animal({ lottery, folder, finalSelection, idLotto, onReloadCallBet /*, setCheckedDraws*/ }) {
-  const { t } = useTranslation();
+export default function Animal({ lottery, folder, finalSelection, idLotto, onReloadCallBet, minMaxAmount /*, setCheckedDraws*/ }) {
+  const { t, language } = useTranslation();
   const drawsSelected = finalSelection || [];
   const [idLottoOld, setIdLottoOld] = useState(null);
   const [animals, setAnimals] = useState([]);
@@ -26,8 +27,12 @@ export default function Animal({ lottery, folder, finalSelection, idLotto, onRel
     show: false,
     title: '',
     message: null,
-    type: '',
+    type: ''
   });
+
+  // Corrección: calcular correctamente el valor mínimo para la lotería seleccionada
+  const minAmount = minMaxAmount.find((lot) => lot.id === parseInt(idLotto))?.minimum_bet || 0;
+  const maxAmount = minMaxAmount.find((lot) => lot.id === parseInt(idLotto))?.maximum_bet || 0;
 
   let baseUrl;
   try {
@@ -89,6 +94,20 @@ export default function Animal({ lottery, folder, finalSelection, idLotto, onRel
       const modalityEl = document.querySelector('#modality');
       const amountEl = document.querySelector('#amount_bet');
       const numberBetEl = document.querySelector('#number_bet');
+      const amountValue = parseFloat(amountEl.value);
+      if (amountValue < minAmount || amountValue > maxAmount) {
+        amountEl.focus();
+        setAlert({
+          show: true,
+          title: t('The action could not be completed'),
+          message: `${t('The amount wagered is not valid; it must be within these ranges.')}  (min: ${formatAmount(minAmount, language)} max: ${formatAmount(maxAmount, language)})`,
+          type: 'error'
+        });
+        alertTimeout = setTimeout(() => {
+          setAlert({ show: false });
+        }, 8000);
+        return;
+      }
       if (!modalityEl || !amountEl || !numberBetEl) {
         setIsAdd(false);
         return;
@@ -295,8 +314,9 @@ export default function Animal({ lottery, folder, finalSelection, idLotto, onRel
                       name="amount_bet"
                       placeholder={t("Add amount")}
                       type="number"
-                      step="0.01"
-                      min="0.01"
+                      step="1"
+                      min={minAmount}
+                      max={maxAmount}
                       className="text-center xl:placeholder:text-[12px] placeholder:text-gray-300"
                       onInput={() => validateInputBets(document.querySelector('#modality')?.value)}
                     />
@@ -379,7 +399,7 @@ export default function Animal({ lottery, folder, finalSelection, idLotto, onRel
               </div>
               <div className="overflow-x-hidden overflow-y-auto min-h-fit py-4 bg-green-100 rounded-lg">
                 <div className={`relative grid grid-cols-3 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-6 xl:grid-cols-9 place-items-center min-h-[100%] lg:px-6  gap-2`}>
-                  <div className={`${drawsSelected.length === 0 ? 'absolute top-0 left-0 w-[100%] h-[100%] bg-black/40 rounded-md items-center flex justify-center min-w-min' : 'hidden'}`}>
+                  <div className={`${drawsSelected.length === 0 ? 'absolute -top-[3%] left-0 w-[100%] h-[106%] bg-black/40 rounded-md items-center flex justify-center min-w-min' : 'hidden'}`}>
                     <p className=" text-shadow-sm text-white bg-gray-900 lg:p-4 lg:w-[auto] rounded-md p-2 text-center w-[90%]">
                       {t("You must select a draw before choosing a number to bet")}
                     </p>
@@ -428,6 +448,7 @@ Animal.propTypes = {
   idLotto: PropTypes.any,
   onReloadCallBet: PropTypes.func,
   folder: PropTypes.string,
+  minMaxAmount: PropTypes.array,
   // setCheckedDraws is defined but never used, comment for lint compliance
   // setCheckedDraws: PropTypes.func,
 };
