@@ -1,0 +1,84 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  background-color: #d2e9ef;
+}
+
+.logo-lottus {
+  background-image: url(../img/logo_lottus.png);
+}
+
+.bg-img-lottus {
+  background-image: url(../img/login_plays_3.webp);
+  background-repeat: no-repeat;
+  background-size: cover;
+  /* Show more of the bottom by moving background upward */
+  background-position: center 90%;
+  width: 100vw;
+  height: 100vh;
+  min-height: 100vh;
+}
+
+.bg-img-degraded-lottus {
+  background-image: url(../img/bg-degraded-short.png);
+}
+
+/* BADGE PERSONALIZADO*/
+.badge {
+  @apply inline-block px-3 py-1 text-xs font-semibold rounded-full uppercase;
+}
+
+.badge-success {
+  @apply bg-green-100 text-green-800;
+}
+
+.badge-error {
+  @apply bg-red-100 text-red-800;
+}
+
+.badge-info {
+  @apply bg-blue-100 text-blue-800;
+}
+
+.badge-warning {
+  @apply bg-yellow-100 text-yellow-800;
+}
+
+.badge-secundary {
+  @apply bg-gray-100 text-gray-800;
+}
+
+.badge-soft {
+  @apply bg-gray-100 text-gray-900;
+}
+
+.badge-active {
+  @apply bg-white text-black border-[1px];
+}
+
+.badge-dark {
+  @apply bg-black text-white;
+}
+
+.badge-dark-ligth {
+  @apply bg-gray-400 text-white;
+}
+
+
+@keyframes marquee-scroll {
+  0% { transform: translateX(100%); }
+  100% { transform: translateX(-100%); }
+}
+
+.animate-marquee {
+  display: inline-block;
+  white-space: nowrap;
+  animation: marquee-scroll 25s linear infinite;
+}
+
+/*fix component datatable*/
+.sc-llYSUP svg {
+  @apply !hidden;
+}

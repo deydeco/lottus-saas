@@ -1,0 +1,35 @@
+<?php
+
+use Illuminate\Foundation\Inspiring;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
+use Carbon\Carbon;
+
+Artisan::command('inspire', function () {
+    $this->comment(Inspiring::quote());
+})->purpose('Display an inspiring quote');
+
+// Comando 1: Se ejecuta a las :10 de cada hora, entre las 7am y las 9pm
+// Schedule::command('app:update-animals-result')
+//     ->hourlyAt(10) // Ejecuta exactamente en el minuto 10 de cada hora
+//     // ->everyMinute() // cada minuto, solo para pruebas
+//     ->between('07:00', '21:00'); // Limita el rango de 7am a 9pm
+
+Schedule::command('app:update-animals-result')
+    ->cron('10,15,35,40 * * * *') // Se ejecuta en el minuto 10, 15, 35 y en el 40
+    ->between('07:00', '21:00')
+    ->timezone('America/Caracas');
+
+// Se ejecuta una sola vez al día a las 7:10 AM
+Schedule::command('app:update-animals-result', ['', 'ayer'])
+    ->dailyAt('07:00');
+
+// Comando 2: Se ejecuta a las :15 de cada hora, entre las 7am y las 9pm
+// Schedule::command('app:ticket-winner')
+//     ->hourlyAt(15) // Ejecuta exactamente en el minuto 15 de cada hora
+//     ->between('07:00', '21:00'); // Limita el rango de 7am a 9pm
+
+Schedule::command('app:ticket-winner')
+    ->cron('15,20,40,45 * * * *') // Se ejecuta en el minuto 15, 20, 40, y en el 45
+    ->between('07:00', '21:00')
+    ->timezone('America/Caracas');

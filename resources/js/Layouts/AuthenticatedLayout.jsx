@@ -1,0 +1,422 @@
+import React, { useState, useEffect } from 'react';
+import { Link, usePage } from '@inertiajs/react';
+import axios from 'axios';
+import WalletDinamic from '@/Components/Wallet/WalletDinamic';
+import LogoLottus from '@/Components/LogoLottus';
+import Dropdown from '@/Components/Dropdown';
+import NavLink from '@/Components/NavLink';
+import ResponsiveNavLink from '@/Components/ResponsiveNavLink';
+import Notification from '@/Components/Notification';
+import ImageUser from '@/Components/ImageUser';
+import { useTranslation } from '../../js/TranslationContext';
+import LanguageDropdown from '../Components/LanguageDropdown';
+// import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import OfficialRate from '@/Utils/OfficialRate';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+
+export default function AuthenticatedLayout({ header, children }) {
+  const { t, changeLanguage, language } = useTranslation();
+  const [balance, setBalance] = useState([]);
+  const user = usePage().props.auth.user;
+
+  const fetchBalance = async () => {
+    try {
+      const apiUrl = '/wallet/get-balance';
+      const response = await axios.get(apiUrl);
+      setBalance(response.data.balance.toFixed(2));
+    } catch (e) {
+      console.error("Fallo al cargar los datos del saldo:", e);
+      const errorMessage = e.response && e.response.data
+        ? `Error del servidor: ${e.response.status}`
+        : `Error de red/petición: ${e.message}`;
+
+      setError(`Error al cargar el saldo. ${errorMessage}`);
+    }
+  };
+
+  useEffect(() => {
+    fetchBalance();
+
+    // Escuchar el evento personalizado
+    window.addEventListener('update-balance', fetchBalance);
+
+    // Limpiar el evento al desmontar
+    return () => window.removeEventListener('update-balance', fetchBalance);
+  }, []);
+
+  const [showingNavigationDropdown, setShowingNavigationDropdown] =
+    useState(false);
+
+  return (
+    <div className="h-dvh bg-gray-100 overflow-y-auto">
+      <nav className="border-b border-gray-100 bg-blue-950 z-50 fixed w-[100%] top-0">
+        <div className="mx-auto max-w-8xl px-4 sm:px-6 lg:px-8">
+          <div className="flex h-16 justify-between">
+            <div className="flex">
+              <div className="flex shrink-0 items-center">
+                <Link href="/">
+                  {/* Logo visible en todas las pantallas */}
+                  <LogoLottus className="h-20 inline-flex justify-center items-center w-auto fill-current text-blue-400" />
+                </Link>
+
+
+                <div className="block lg:hidden me-36 absolute right-[0px]">
+                  <LanguageDropdown
+                    className="pe-4"
+                    classNameImg="h-[28px] w-[28px] bg-white rounded-[50%]"
+                    classNameBtnMain="bg-transparent text-white"
+                    position="absolute"
+                    changeLanguage={changeLanguage}
+                    language={language} />
+                </div>
+                <div className="block lg:hidden me-28 w-auto absolute right-[0px]">
+                  <WalletDinamic
+                    className="w-auto !h-6"
+                    classTooltip="place-left"
+                    value={`$${balance}`}
+                    onClick={() => fetchBalance()} />
+                </div>
+                <div className="block lg:hidden me-64 w-auto absolute right-[0px]">
+                  <Notification className="" />
+                </div>
+                <div className="block lg:hidden me-14 absolute right-[0px]">
+                  <div className='rounded-full bg-transparent w-8 h-8  mr-2 flex'>
+                    <ImageUser />
+                  </div>
+                </div>
+              </div>
+
+              {/* Enlaces de navegación de Escritorio: visible en LG y superiores (hidden hasta lg) */}
+              <div className="hidden space-x-8 lg:-my-px lg:ms-10 lg:flex ">
+                <NavLink
+                  href={route('dashboard')}
+                  active={route().current('dashboard')}
+                >
+                  {t("Lobby")}
+                </NavLink>
+
+                <NavLink
+                  href={route('deposit')}
+                  active={route().current('deposit')}
+                >
+                  {t("Deposits")}
+                </NavLink>
+
+                <NavLink
+                  href={route('withdrawal')}
+                  active={route().current('withdrawal')}
+                >
+                  {t("Withdrawals")}
+                </NavLink>
+
+                <NavLink
+                  href={route('room')}
+                  active={route().current('room')}
+                >
+                  {t("Game room")}
+                </NavLink>
+
+                <NavLink
+                  href={route('parlay')}
+                  active={route().current('parlay')}
+                >
+                  {t("Parlay")}
+                </NavLink>
+
+                <NavLink
+                  href={route('results')}
+                  active={route().current('results')}
+                >
+                  {t("Game results")}
+                </NavLink>
+
+                <NavLink
+                  href={route('plays')}
+                  active={route().current('plays')}
+                >
+                  {t("My plays")}
+                </NavLink>
+
+                {/* <NavLink
+                  href={route('notebook')}
+                  active={route().current('notebook')}
+                >
+                  {t("Notebook")}
+                </NavLink> */}
+
+                <NavLink
+                  href={route('alarms')}
+                  active={route().current('alarms')}
+                >
+                  {t("My alarms")}
+                </NavLink>
+
+                <div className='flex !justify-center !items-center'>
+                  <LanguageDropdown
+                    className="pe-4"
+                    classNameImg="h-[28px] w-[28px] bg-white rounded-[50%]"
+                    classNameBtnMain="bg-transparent text-white"
+                    position="absolute"
+                    changeLanguage={changeLanguage}
+                    language={language} />
+                  <WalletDinamic
+                    className="w-auto !h-6"
+                    value={`$${balance}`}
+                    onClick={() => fetchBalance()} />
+                  <Notification className="" />
+                </div>
+              </div>
+            </div>
+
+            {/* Dropdown de Usuario de Escritorio: visible en LG y superiores (hidden hasta lg) */}
+            <div className="hidden lg:ms-6 lg:flex lg:items-center">
+              <span className='text-gray-500'>|</span>
+              <div className="relative ms-3">
+                <Dropdown>
+                  <Dropdown.Trigger>
+                    <span className="inline-flex rounded-md">
+                      <button
+                        type="button"
+                        className="inline-flex items-center rounded-md border border-transparent bg-transparent px-3 py-2 text-sm text-white font-medium leading-4 transition duration-150 ease-in-out hover:text-gray-300 focus:outline-none"
+                      >
+                        <div className='rounded-full bg-transparent  min-w-[32px] min-h-[32px] mr-2 flex'>
+                          <ImageUser className="w-[32px] h-[32px] hover:scale-150" />
+                        </div>
+                        {user.name}
+
+                        <svg
+                          className="-me-0.5 ms-2 h-4 w-4"
+                          xmlns="http://www.w3.org/2000/svg"
+                          viewBox="0 0 20 20"
+                          fill="currentColor"
+                        >
+                          <path
+                            fillRule="evenodd"
+                            d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
+                            clipRule="evenodd"
+                          />
+                        </svg>
+                      </button>
+                    </span>
+                  </Dropdown.Trigger>
+
+                  <Dropdown.Content>
+                    <ResponsiveNavLink
+                      href={route('profile.edit')}
+                      className='text-blue-800'
+                      active={route().current('profile.edit')}
+                    >
+                      {t("Profile")}
+                    </ResponsiveNavLink>
+
+                    <ResponsiveNavLink
+                      href={route('image-user')}
+                      className='text-blue-800'
+                      active={route().current('image-user')}
+                    >
+                      {t("Profile picture")}
+                    </ResponsiveNavLink>
+
+                    <ResponsiveNavLink
+                      href={route('faq')}
+                      active={route().current('faq')}
+                    >
+                      {t("FAQ")}
+                    </ResponsiveNavLink>
+
+                    <ResponsiveNavLink
+                      href={route('help')}
+                      active={route().current('help')}
+                    >
+                      {t("Help")}
+                    </ResponsiveNavLink>
+
+                    <ResponsiveNavLink
+                      href={route('logout')}
+                      method="post"
+                      as="button"
+                      className=' text-blue-800'
+                    >
+                      {t("Logout")}
+                    </ResponsiveNavLink>
+                  </Dropdown.Content>
+                </Dropdown>
+              </div>
+            </div>
+
+            {/* Botón de Hamburguesa (Menú Móvil): visible en LG e inferiores */}
+            <div className="-me-2 flex items-center lg:hidden ">
+              <button
+                onClick={() =>
+                  setShowingNavigationDropdown(
+                    (previousState) => !previousState
+                  )
+                }
+                className="inline-flex items-center justify-center rounded-md p-2 text-gray-400 transition duration-150 ease-in-out hover:bg-gray-100 hover:text-gray-500 focus:bg-gray-100 focus:text-gray-500 focus:outline-none"
+              >
+                <svg
+                  className="h-6 w-6"
+                  stroke="currentColor"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    className={
+                      !showingNavigationDropdown
+                        ? 'inline-flex'
+                        : 'hidden'
+                    }
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2"
+                    d="M4 6h16M4 12h16M4 18h16"
+                  />
+                  <path
+                    className={
+                      showingNavigationDropdown
+                        ? 'inline-flex'
+                        : 'hidden'
+                    }
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2"
+                    d="M6 18L18 6M6 6l12 12"
+                  />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Contenido del Menú Móvil: visible en LG e inferiores */}
+        <div
+          className={
+            (showingNavigationDropdown ? 'block overflow-y-auto h-[80dvh]' : 'hidden') +
+            ' lg:hidden' // Aquí se aplica el cambio: se oculta sólo en LG y superiores.
+          }
+        >
+          <div className="space-y-1 pb-3 pt-2 bg-white">
+            {/* Asegúrate de incluir todos los enlaces aquí para la navegación móvil */}
+            <ResponsiveNavLink
+              href={route('dashboard')}
+              active={route().current('dashboard')}
+            >
+              {t("Lobby")}
+            </ResponsiveNavLink>
+
+            <ResponsiveNavLink
+              href={route('deposit')}
+              active={route().current('deposit')}
+            >
+              {t("Deposits")}
+            </ResponsiveNavLink>
+
+            <ResponsiveNavLink
+              href={route('withdrawal')}
+              active={route().current('withdrawal')}
+            >
+              {t("Withdrawals")}
+            </ResponsiveNavLink>
+
+            <ResponsiveNavLink
+              href={route('room')}
+              active={route().current('room')}
+            >
+              {t("Game room")}
+            </ResponsiveNavLink>
+
+            <ResponsiveNavLink
+              href={route('parlay')}
+              active={route().current('parlay')}
+            >
+              {t("Parlay")}
+            </ResponsiveNavLink>
+
+            <ResponsiveNavLink
+              href={route('results')}
+              active={route().current('results')}
+            >
+              {t("Game results")}
+            </ResponsiveNavLink>
+
+            <ResponsiveNavLink
+              href={route('plays')}
+              active={route().current('plays')}
+            >
+              {t("My plays")}
+            </ResponsiveNavLink>
+
+            {/* <ResponsiveNavLink
+              href={route('notebook')}
+              active={route().current('notebook')}
+            >
+              {t("Notebook")}
+            </ResponsiveNavLink> */}
+
+            <ResponsiveNavLink
+              href={route('alarms')}
+              active={route().current('alarms')}
+            >
+              {t("My alarms")}
+            </ResponsiveNavLink>
+
+            <ResponsiveNavLink
+              href={route('faq')}
+              active={route().current('faq')}
+            >
+              {t("FAQ")}
+            </ResponsiveNavLink>
+
+            <ResponsiveNavLink
+              href={route('help')}
+              active={route().current('help')}
+            >
+              {t("Help")}
+            </ResponsiveNavLink>
+          </div>
+
+          <div className="border-t border-gray-200 pb-1 pt-4 bg-white">
+            <div className="px-4 ">
+              <div className="text-base font-medium text-gray-800">
+                {user.name}
+              </div>
+              <div className="text-sm font-medium text-gray-500">
+                {user.email}
+              </div>
+            </div>
+
+            <div className="mt-3 space-y-1">
+              <ResponsiveNavLink href={route('profile.edit')} className=' text-blue-800' active={route().current('profile.edit')}>
+                {t("Profile")}
+              </ResponsiveNavLink>
+              <ResponsiveNavLink href={route('image-user')} className=' text-blue-800' active={route().current('image-user')}>
+                {t("Profile picture")}
+              </ResponsiveNavLink>
+              <ResponsiveNavLink
+                method="post"
+                href={route('logout')}
+                as="button"
+                className=' text-red-600'
+              >
+                {t("Logout")}
+              </ResponsiveNavLink>
+            </div>
+          </div>
+        </div>
+      </nav >
+
+      {header && (
+
+        <header className="bg-white shadow">
+          <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 mt-[34px]">
+            <OfficialRate />
+            {header}
+          </div>
+        </header>
+      )
+    }
+
+      <main>{children}</main>
+    </div >
+  );
+}

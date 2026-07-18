@@ -1,0 +1,520 @@
+<?php
+
+namespace App\Http\Controllers\Roullete;
+
+use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Auth;
+use App\Models\Lottery;
+use App\Models\Bets;
+use App\Models\BetsCombination;
+use App\Traits\UtilsTrait;
+
+class MybetsController extends Controller
+{
+    use UtilsTrait;
+
+    public function getMyBets(Request $request): JsonResponse
+    {
+        $userId = Auth::id();
+
+        // Obtener Bets del usuario (sin la columna 'bets.combination' ni 'bets.position' que no existen)
+        $bets = Bets::query()
+            ->leftJoin('lotteries', 'bets.lotto_id', '=', 'lotteries.id')
+            ->where('bets.user_id', $userId)
+            ->orderBy('bets.date_bet', 'desc')
+            ->orderBy('bets.hour_bet', 'desc')
+            ->select([
+                'bets.serial',
+                'bets.lotto_id',
+                'lotteries.name as lottery_name',
+                // 'bets.combination', // Esta línea da error porque no existe en la tabla
+                'bets.amount',
+                'bets.date_bet',
+                'bets.hour_bet',
+                'bets.user_id',
+                // 'bets.position', // Esta línea da error porque no existe en la tabla
+                'bets.paid',
+                'bets.award',
+                'bets.prize',
+                'bets.draw',
+            ])
+            ->limit(1000)
+            ->get();
+
+        // Agrupar las apuestas por serial para evitar duplicidad/redundancia
+        $betsGrouped = [];
+        foreach ($bets as $bet) {
+            $serial = $bet->serial;
+            if (!isset($betsGrouped[$serial])) {
+                $betsGrouped[$serial] = [
+                    'type'        => 'Bet',
+                    'serial'      => $bet->serial,
+                    'lotto_id'    => $bet->lotto_id,
+                    'lottery'     => [],
+                    'lottery_name'     => $bet->lottery_name,
+                    'combination' => null,
+                    'amount'      => 0,
+                    'date_bet'    => $bet->date_bet,
+                    'hour_bet'    => $bet->hour_bet,
+                    'user_id'     => $bet->user_id,
+                    'position'    => null,
+                    'paid'        => $bet->paid,
+                    'award'       => $bet->award,
+                    'prize'       => $bet->prize,
+                    'draw'        => [],
+                ];
+            }
+
+            // Añadir la lotería si no está
+            if ($bet->lottery && !in_array($bet->lottery, $betsGrouped[$serial]['lottery'])) {
+                $betsGrouped[$serial]['lottery'][] = $bet->lottery;
+            }
+            // Añadir draw si no está
+            if ($bet->draw !== null && $bet->draw !== '' && !in_array($bet->draw, $betsGrouped[$serial]['draw'])) {
+                $betsGrouped[$serial]['draw'][] = $bet->draw;
+            }
+            // Acumular amount
+            $betsGrouped[$serial]['amount'] += floatval($bet->amount);
+        }
+        // Normalizar el formato de amount y lotería (puede ser array si hay varios)
+        $betsGrouped = array_map(function($bet) {
+            $bet['amount'] = number_format($bet['amount'], 2, '.', '');
+            return $bet;
+        }, array_values($betsGrouped));
+
+        // Obtener BetsCombination del usuario (no suele haber agrupación por serial)
+        $combinations = BetsCombination::query()
+            ->where('user_id', $userId)
+            ->orderBy('date_bet', 'desc')
+            ->orderBy('hour_bet', 'desc')
+            ->limit(1000)
+            ->get()
+            ->map(function ($comb) {
+                $betsComb = Lottery::where('id', $comb->lotto_id)->first();
+                return [
+                    'type'         => 'Combination',
+                    'serial'       => $comb->serial,
+                    'lotto_id'     => $comb->lotto_id,
+                    'lottery_name' => $betsComb->name,
+                    'lottery'      => is_array($comb->lottery) ? $comb->lottery : [$comb->lottery],
+                    'combination'  => $comb->combination,
+                    'amount'       => number_format($comb->amount, 2, '.', ''),
+                    'date_bet'     => $comb->date_bet,
+                    'hour_bet'     => $comb->hour_bet,
+                    'user_id'      => $comb->user_id,
+                    'position'     => $comb->position,
+                    'paid'         => $comb->paid,
+                    'award'        => $comb->award,
+                    'prize'        => $comb->prize,
+                    'draw'         => [],
+                ];
+            })->toArray();
+
+        // Unir ambos arrays y ordenar por fecha/hora
+        $allBets = array_merge($betsGrouped, $combinations);
+
+        usort($allBets, function ($a, $b) {
+            $dateTimeA = $a['date_bet'] . ' ' . $a['hour_bet'];
+            $dateTimeB = $b['date_bet'] . ' ' . $b['hour_bet'];
+            return strcmp($dateTimeB, $dateTimeA); // más recientes primero
+        });
+
+        $allBets = array_slice($allBets, 0, 1000); // Limitar a los más recientes (si fuese necesario)
+
+        $resp = !empty($allBets);
+
+        return response()->json([
+            'success' => $resp,
+            'data' => $allBets
+        ]);
+    }
+
+    public function viewTicket(Request $request): JsonResponse
+    {
+        $serial = $request->input('serial');
+
+        // Lógica especial para tickets CB-
+        if (strpos($serial, 'CB-') === 0) {
+            // Buscar el ticket en BetsCombination
+            $ticketComb = \App\Models\BetsCombination::where('serial', $serial)->first();
+            if ($ticketComb) {
+                $empresa = "LOTTUS-BETS";
+                $fecha = \Carbon\Carbon::parse($ticketComb->date_bet)->format('d/m/Y');
+                $hora = \Carbon\Carbon::parse($ticketComb->hour_bet)->format('H:i:s');
+
+                // Puede ser json string o array
+                $combinations = $ticketComb->combination;
+                if (is_string($combinations)) {
+                    $combinations = json_decode($combinations, true);
+                }
+                $combinations = is_array($combinations) ? $combinations : [];
+
+                // Preparar datos de combinaciones (opcional, para data cruda)
+                $result = [];
+                foreach ($combinations as $item) {
+                    $result[] = [
+                        'draw'   => $item['draw'] ?? '',
+                        'name'   => $item['name'] ?? '',
+                        'number' => $this->fixNumber($item['number']) ?? '',
+                    ];
+                }
+                $lottery = \App\Models\Lottery::where('id', $ticketComb->lotto_id)->first();
+                // Texto tipo ticket con info extendida
+                $lines = [];
+                $lines[] = "COPIA";
+                $lines[] = "AGENCIA: {$empresa}";
+                $lines[] = "Fecha: {$fecha} Hora: {$hora}";
+                $lines[] = "SNº: " . $ticketComb->serial;
+                $lines[] = "--------------------------------";
+                $lines[] = "***".$lottery->name."***"; // Puede ser string, array o json: intentamos mostrarlo como string
+                $lines[] = "".$ticketComb->lottery.""; // Puede ser string, array o json: intentamos mostrarlo como string
+                $lines[] = "MONTO: " . number_format($ticketComb->amount, 2, ',', '.');
+                $lines[] = "--------------------------------";
+
+                // Listado de combinaciones
+                $lines[] = "LISTADO DE JUGADAS/COMBINACIONES:";
+                if (count($result) > 0) {
+                    foreach ($result as $idx => $item) {
+                        $nombreJugada = '';
+                        // Dibuja el item inteligentemente según keys disponibles
+                        if (isset($item['draw']) && !empty($item['draw'])) {
+                            $nombreJugada .= $item['draw']." - ";
+                        }
+                        if (isset($item['name']) && !empty($item['name'])) {
+                            $nombreJugada .= $item['name']." ";
+                        }
+                        if (isset($item['number']) && !empty($item['number'])) {
+                            $nombreJugada .= $this->fixNumber($item['number']);
+                        }
+                        $lines[] = sprintf("%2d. %s", $idx+1, trim($nombreJugada));
+                    }
+                } else {
+                    $lines[] = "No hay jugadas en la combinación.";
+                }
+
+                $lines[] = "--------------------------------";
+                $lines[] = "Total Venta (bs): " . number_format($ticketComb->amount, 2, ',', '.');
+                $lines[] = "________________________________";
+                $lines[] = "VERIFIQUE SU TICKET";
+
+                $ticketTxt = implode("\n", $lines);
+
+                // Información cruda del ticket CB-
+                $rawData = [
+                    'serial' => $ticketComb->serial,
+                    'lottery' => $ticketComb->lottery,
+                    'amount' => number_format($ticketComb->amount, 2, '.', ''),
+                    'date_bet' => $ticketComb->date_bet,
+                    'hour_bet' => $ticketComb->hour_bet,
+                    'combination' => $result,
+                    'user_id' => $ticketComb->user_id,
+                    'paid' => $ticketComb->paid,
+                    'award' => $ticketComb->award,
+                    'prize' => $ticketComb->prize,
+                ];
+
+                return response()->json([
+                    'success' => true,
+                    'ticket' => $ticketTxt,
+                    'data' => $rawData,
+                    'ticketSource' => 'BetsCombination'
+                ]);
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'ticket' => '',
+                    'data'    => [],
+                    'ticketSource' => 'BetsCombination',
+                    'message' => 'Ticket not found'
+                ]);
+            }
+        }
+
+        // Lógica estándar para los demás casos
+        $empresa = "LOTTUS-BETS";
+        $ticketTxt = '';
+        $datos = [];
+        $ticketSource = null; // 'Bets' o 'BetsCombination'
+
+        // Buscar primero en Bets
+        $ticket = \App\Models\Bets::where('bets.serial', $serial)
+            ->orderBy('bets.date_bet', 'ASC')
+            ->leftJoin('lotteries', 'bets.lotto_id', '=', 'lotteries.id')
+            ->select('bets.*', 'lotteries.name as lottery')
+            ->get();
+
+        if ($ticket->count() > 0) {
+            $ticketSource = 'Bets';
+        } else {
+            // Buscar en BetsCombination
+            $ticketComb = \App\Models\BetsCombination::where('serial', $serial)->get();
+
+            if ($ticketComb->count() > 0) {
+                $ticketSource = 'BetsCombination';
+
+                // Necesitamos adaptar el formato para ser compatible con la lógica actual
+                // Como lottery puede ser json, decodificarlo si es necesario
+                $datosCombinacion = [];
+                foreach ($ticketComb as $comb) {
+                    // Solución robusta para campo lottery y combination, siempre convertir a array de string
+                    $lotteryValue = $comb->lottery;
+                    if (is_array($lotteryValue)) {
+                        $lotteryArr = $lotteryValue;
+                    } else if (is_string($lotteryValue)) {
+                        $decoded = json_decode($lotteryValue, true);
+                        if ($decoded && is_array($decoded)) {
+                            $lotteryArr = $decoded;
+                        } else {
+                            $lotteryArr = [$lotteryValue];
+                        }
+                    } else if (is_null($lotteryValue)) {
+                        $lotteryArr = [];
+                    } else {
+                        $lotteryArr = [(string)$lotteryValue];
+                    }
+
+                    $combinationValue = $comb->combination;
+                    if (is_array($combinationValue)) {
+                        $combinationArr = $combinationValue;
+                    } else if (is_string($combinationValue)) {
+                        $decoded = json_decode($combinationValue, true);
+                        if ($decoded && is_array($decoded)) {
+                            $combinationArr = $decoded;
+                        } else {
+                            $combinationArr = [$combinationValue];
+                        }
+                    } else if (is_null($combinationValue)) {
+                        $combinationArr = [];
+                    } else {
+                        $combinationArr = [(string)$combinationValue];
+                    }
+
+                    $combData = [
+                        'serial'     => $comb->serial,
+                        'lottery'    => $lotteryArr,
+                        'combination'=> $combinationArr,
+                        'amount'     => $comb->amount,
+                        'date_bet'   => $comb->date_bet,
+                        'hour_bet'   => $comb->hour_bet,
+                        'user_id'    => $comb->user_id,
+                        'position'   => $comb->position,
+                        'paid'       => $comb->paid,
+                        'award'      => $comb->award,
+                        'prize'      => $comb->prize,
+                    ];
+                    $datosCombinacion[] = $combData;
+                }
+                // Convertimos la colección a un objeto Laravel para mantener el acceso como antes
+                $ticket = collect($datosCombinacion);
+            }
+        }
+
+        if ($ticket->count() > 0) {
+            $fecha = '';
+            $hora = '';
+            $tn = 0;
+            $sn = $serial;
+            $nj = $ticket->count();
+            $totalVenta = 0;
+
+            $first = $ticket->first();
+            $fecha = \Carbon\Carbon::parse($first['date_bet'] ?? $first->date_bet)->format('d/m/Y');
+            $hora = \Carbon\Carbon::parse($first['hour_bet'] ?? $first->hour_bet)->format('H:i:s');
+            $tn = $first['nticket'] ?? ($first['serial'] ?? 0);
+
+            // Agrupar jugadas (o combinaciones) por lotería y por "draw" si existe, si no, dejar por defecto
+            $jugadasPorLoteriaYHora = [];
+            foreach ($ticket as $bet) {
+                // Nombre de lotería
+                // Si es una combinación puede venir como array
+                $lottery = '';
+                if ($ticketSource === 'Bets') {
+                    $lottery = isset($bet->lottery) ? $bet->lottery : (isset($bet->lotto) ? $bet->lotto : '');
+                } else {
+                    // BetsCombination, es array
+                    $lotteryField = $bet['lottery'] ?? [];
+                    // Si es array, concatenar elementos con ', '
+                    if (is_array($lotteryField)) {
+                        $lottery = implode(', ', array_map('strval', $lotteryField));
+                    } else if ($lotteryField !== null) {
+                        $lottery = (string)$lotteryField;
+                    } else {
+                        $lottery = '';
+                    }
+                }
+
+                // Detectar draw en Bets, o dejar vacío si es combinación
+                $drawName = '';
+                $horaSorteo = '--:--';
+
+                if ($ticketSource === 'Bets') {
+                    if (isset($bet->draw)) {
+                        $drawName = $bet->draw;
+                    } elseif (isset($bet->draw) && !empty($bet->draw)) {
+                        $drawName = \Carbon\Carbon::parse($bet->draw)->format('g A');
+                    } else {
+                        $drawName = '--';
+                    }
+
+                    $horaSorteo = (isset($bet->draw) && !empty($bet->draw)) ? \Carbon\Carbon::parse($bet->draw)->format('H:i') : '--:--';
+
+                    // Animal (apuestas normales)
+                    $animal = isset($bet->animal) ? $bet->animal : (isset($bet->animalPlay) ? $bet->animalPlay : '');
+                    if (empty($animal) && isset($bet->number)) {
+                        $animal = $bet->number;
+                    }
+                    $monto = number_format($bet->amount, 2, ',', '.');
+                    $totalVenta += (float)$bet->amount;
+                    $jugada = [
+                        'animal' => $animal,
+                        'monto' => $monto,
+                        'prize' => isset($bet->prize) ? $bet->prize : 0,
+                    ];
+                    $loteriaHoraKey = trim($lottery . '||' . $drawName);
+                    if (!isset($jugadasPorLoteriaYHora[$loteriaHoraKey])) {
+                        $jugadasPorLoteriaYHora[$loteriaHoraKey] = [
+                            'lottery' => $lottery,
+                            'drawName' => $drawName,
+                            'hora' => $horaSorteo,
+                            'jugadas' => [],
+                            'subtotal' => 0,
+                        ];
+                    }
+                    $jugadasPorLoteriaYHora[$loteriaHoraKey]['jugadas'][] = $jugada;
+                    $jugadasPorLoteriaYHora[$loteriaHoraKey]['subtotal'] += (float)$bet->amount;
+
+                } else {
+                    // BetsCombination
+                    $combinationField = $bet['combination'] ?? [];
+                    if (is_array($combinationField)) {
+                        $combinations = $combinationField;
+                    } else if (is_string($combinationField)) {
+                        $decoded = json_decode($combinationField, true);
+                        if ($decoded && is_array($decoded)) {
+                            $combinations = $decoded;
+                        } else {
+                            $combinations = [$combinationField];
+                        }
+                    } else if (is_null($combinationField)) {
+                        $combinations = [];
+                    } else {
+                        $combinations = [(string)$combinationField];
+                    }
+
+                    $drawName = "--";
+                    $horaSorteo = $bet['hour_bet'] ?? '--:--';
+                    $amount = $bet['amount'];
+                    $totalVenta += (float)$amount;
+
+                    // Cada combinación como jugada, marcar premio si prize == 1
+                    foreach ($combinations as $idx => $comb) {
+                        $animal = is_array($comb) ? json_encode($comb) : $comb; // Evita error Array to string
+                        $monto = number_format($amount, 2, ',', '.');
+                        $jugada = [
+                            'animal' => $animal,
+                            'monto' => $monto,
+                            'prize' => isset($bet['prize']) ? $bet['prize'] : 0,
+                        ];
+                        // Usar una sola agrupación por cada combinación (loteria||'--')
+                        $loteriaHoraKey = trim($lottery . '||' . $drawName);
+                        if (!isset($jugadasPorLoteriaYHora[$loteriaHoraKey])) {
+                            $jugadasPorLoteriaYHora[$loteriaHoraKey] = [
+                                'lottery' => $lottery,
+                                'drawName' => $drawName,
+                                'hora' => $horaSorteo,
+                                'jugadas' => [],
+                                'subtotal' => 0,
+                            ];
+                        }
+                        $jugadasPorLoteriaYHora[$loteriaHoraKey]['jugadas'][] = $jugada;
+                        $jugadasPorLoteriaYHora[$loteriaHoraKey]['subtotal'] += (float)$amount;
+                    }
+                }
+            }
+
+            // Ordenar igual que antes
+            $grupos = array_values($jugadasPorLoteriaYHora);
+            usort($grupos, function ($a, $b) {
+                if ($a['lottery'] === $b['lottery']) {
+                    return strcmp($a['hora'], $b['hora']);
+                }
+                return strcmp($a['lottery'], $b['lottery']);
+            });
+
+            // Texto del ticket
+            $lines = [];
+            $lines[] = "COPIA";
+            $lines[] = "AGENCIA: {$empresa}";
+            $lines[] = "Fecha: {$fecha} Hora: {$hora}";
+            $lines[] = "SNº: {$sn} TNº: {$tn} NJº: {$nj}";
+            $lines[] = "--------------------------------";
+
+            foreach ($grupos as $grupo) {
+                $nombreLoteria = $grupo['lottery'];
+                $nombreDraw = $grupo['drawName'];
+                $tituloGrupo = "***{$nombreLoteria} - {$nombreDraw}***";
+                $lines[] = $tituloGrupo;
+
+                $jugadas = $grupo['jugadas'];
+                // De dos en dos
+                for ($i = 0; $i < count($jugadas); $i += 2) {
+                    $jugada1 = $jugadas[$i];
+                    $animal1 = $jugada1['animal'];
+                    if (isset($jugada1['prize']) && $jugada1['prize'] == 1) {
+                        $animal1 = "[*{$animal1}*]";
+                    }
+                    // Asegurar que animal1 es string o numero, nunca array
+                    if (is_array($animal1)) {
+                        $animal1 = json_encode($animal1);
+                    }
+                    $texto1 = sprintf("%-8s %-3s", $animal1, $jugada1['monto']);
+
+                    if (isset($jugadas[$i + 1])) {
+                        $jugada2 = $jugadas[$i + 1];
+                        $animal2 = $jugada2['animal'];
+                        if (isset($jugada2['prize']) && $jugada2['prize'] == 1) {
+                            $animal2 = "[*{$animal2}*]";
+                        }
+                        if (is_array($animal2)) {
+                            $animal2 = json_encode($animal2);
+                        }
+                        $texto2 = sprintf("%-8s %-3s", $animal2, $jugada2['monto']);
+
+                        $lines[] = "{$texto1} \t|\t {$texto2}";
+                    } else {
+                        $lines[] = "{$texto1} \t";
+                    }
+                }
+                $subtotalTxt = number_format($grupo['subtotal'], 2, ',', '.');
+                $lines[] = "Subtotal: {$subtotalTxt}";
+                $lines[] = "--------------- | ---------------";
+                $lines[] = "";
+            }
+
+            $totalVentaTxt = number_format($totalVenta, 2, ',', '.');
+            $lines[] = "Total Venta (bs): {$totalVentaTxt}";
+            $lines[] = "________________________________";
+            $lines[] = "VERIFIQUE SU TICKET";
+
+            $ticketTxt = implode("\n", $lines);
+
+            // Para devolver los datos crudos también en la respuesta
+            $datos = ($ticketSource === 'Bets') ? $ticket->toArray() : $ticket->toArray();
+
+            return response()->json([
+                'success' => true,
+                'ticket' => $ticketTxt,
+                'data' => $datos,
+                'ticketSource' => $ticketSource
+            ]);
+        }
+
+        return response()->json([
+            'success' => false,
+            'ticket' => $ticketTxt,
+            'message' => 'Ticket not found'
+        ]);
+    }
+}

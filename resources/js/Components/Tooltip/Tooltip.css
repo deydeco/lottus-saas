@@ -1,0 +1,131 @@
+/* Contenedor principal que envuelve al elemento y al tooltip */
+.tooltip-container {
+  position: relative;
+  display: inline-block;
+  /* Importante para que el contenedor tenga el tamaño del contenido */
+}
+
+/* --- ESTILOS GENERALES PARA TODOS LOS TOOLTIPS --- */
+/* Unificamos las propiedades comunes para todas las direcciones */
+.place-left,
+.place-right,
+.place-top,
+.place-bottom {
+  position: absolute;
+  padding: 8px 12px;
+  /* Un poco más de padding */
+  background-color: #b2c4ed;
+  color: rgb(28, 25, 94);
+  border-radius: 6px;
+  /* Bordes un poco más redondeados */
+  font-size: 14px;
+  text-align: left;
+  /* Para que el texto se vea bien al envolverse */
+  white-space: nowrap;
+  /* Permite que el texto se envuelva */
+  max-width: 250px;
+  /* Ancho máximo antes de envolver el texto. AJUSTA ESTE VALOR */
+  min-width: 80px;
+  /* Asegura un ancho mínimo */
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+  /* Sombra sutil para destacarlo */
+  z-index: 10000 !important;
+  /* Animación de entrada/salida opcional */
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.2s ease-in-out, visibility 0.2s ease-in-out;
+}
+
+/* Estado visible para la animación */
+.tooltip-container:hover>.place-left,
+.tooltip-container:hover>.place-right,
+.tooltip-container:hover>.place-top,
+.tooltip-container:hover>.place-bottom {
+  opacity: 1;
+  visibility: visible;
+  text-wrap: wrap;
+  width: 280px;
+  max-width: max-content;
+}
+
+
+/* --- place-left --- */
+.place-left {
+  top: 50%;
+  right: calc(100% + 10px);
+  /* 10px de separación del elemento */
+  transform: translateY(-50%);
+}
+
+.place-left::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 100%;
+  /* La flecha apunta hacia la derecha, desde el borde izquierdo del tooltip */
+  transform: translateY(-50%);
+  border-width: 8px;
+  /* Tamaño de la flecha */
+  border-style: solid;
+  border-color: transparent transparent transparent #b2c4ed;
+}
+
+/* --- place-right --- */
+.place-right {
+  top: 50%;
+  left: calc(100% + 10px);
+  /* 10px de separación del elemento */
+  transform: translateY(-50%);
+}
+
+.place-right::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 100%;
+  /* La flecha apunta hacia la izquierda, desde el borde derecho del tooltip */
+  transform: translateY(-50%);
+  border-width: 8px;
+  border-style: solid;
+  border-color: transparent #b2c4ed transparent transparent;
+}
+
+/* --- place-top --- */
+.place-top {
+  bottom: calc(100% + 10px);
+  /* 10px de separación del elemento */
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.place-top::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  /* La flecha apunta hacia abajo, desde el borde inferior del tooltip */
+  left: 50%;
+  transform: translateX(-50%);
+  border-width: 8px;
+  border-style: solid;
+  border-color: #b2c4ed transparent transparent transparent;
+}
+
+/* --- place-bottom --- */
+.place-bottom {
+  top: calc(100% + 10px);
+  /* 10px de separación del elemento */
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.place-bottom::after {
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  /* La flecha apunta hacia arriba, desde el borde superior del tooltip */
+  left: 50%;
+  transform: translateX(-50%);
+  border-width: 8px;
+  border-style: solid;
+  border-color: transparent transparent #b2c4ed transparent;
+}

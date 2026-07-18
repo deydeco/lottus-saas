@@ -1,0 +1,151 @@
+/* Estilos para el select estilizado */
+.switch-wrapper {
+  position: relative;
+  display: inline-block;
+}
+
+.custom-switch-select {
+  position: relative;
+  display: inline-block;
+}
+
+.styled-select {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  background: #f0f0f0;
+  border: 2px solid #ccc;
+  border-radius: 25px;
+  padding: 8px 40px 8px 20px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #333;
+  cursor: pointer;
+  outline: none;
+  transition: all 0.3s ease;
+  min-width: 180px;
+  text-align: center;
+}
+
+.styled-select:focus {
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.styled-select option {
+  padding: 10px;
+  text-align: center;
+}
+
+.select-arrow {
+  position: absolute;
+  right: 15px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: #666;
+  font-size: 12px;
+}
+
+/* Estilos para el toggle switch visual */
+.toggle-switch-container {
+  margin-top: 20px;
+}
+
+.toggle-switch {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 160px;
+  height: 40px;
+  background: #e5e7eb;
+  border-radius: 25px;
+  border: none;
+  cursor: pointer;
+  padding: 2px;
+  transition: all 0.3s ease;
+  outline: none;
+}
+
+.toggle-switch.on {
+  background: #dbeafe;
+}
+
+.toggle-slider {
+  position: absolute;
+  width: 50%;
+  height: 36px;
+  background: white;
+  border-radius: 25px;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+  transition: all 0.3s ease;
+  left: 2px;
+}
+
+.toggle-switch.on .toggle-slider {
+  left: calc(50% - 2px);
+  background: #187f34;
+}
+
+.toggle-label-on,
+.toggle-label-off {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 14px;
+  font-weight: 600;
+  color: #6b7280;
+  transition: color 0.3s ease;
+  z-index: 1;
+}
+
+.toggle-label-on {
+  left: 25px;
+}
+
+.toggle-label-off {
+  right: 25px;
+}
+
+.toggle-switch.on .toggle-label-on {
+  color: #3b82f6;
+}
+
+.toggle-switch.on .toggle-label-off {
+  color: #9ca3af;
+}
+
+.toggle-switch.off .toggle-label-on {
+  color: #9ca3af;
+}
+
+.toggle-switch.off .toggle-label-off {
+  color: #6b7280;
+}
+
+/* Versión minimalista del toggle */
+.simple-toggle {
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.simple-toggle-select {
+  width: auto;
+  padding: 8px 12px;
+  border-radius: 20px;
+  border: 2px solid #ccc;
+  background: linear-gradient(to right, #e5e7eb 50%, #3b82f6 50%);
+  background-size: 200% 100%;
+  background-position: right;
+  transition: all 0.3s ease;
+  font-weight: bold;
+  color: white;
+  text-align: center;
+  appearance: none;
+}
+
+.simple-toggle-select:focus {
+  outline: none;
+  border-color: #3b82f6;
+}

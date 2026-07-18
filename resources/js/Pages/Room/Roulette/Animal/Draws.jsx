@@ -1,0 +1,137 @@
+import React from 'react';
+import PropTypes from 'prop-types';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { useTranslation } from '../../../../TranslationContext';
+import Tooltip from '@/Components/Tooltip/Tooltip';
+
+function Draws({
+  lottery,
+  draws,
+  allChecked,
+  checkedDraws,
+  finalSelection,
+  handleCheckAll,
+  handleCheckboxChange,
+  classColumn = '',
+  classBox = '',
+}) {
+  const { t } = useTranslation();
+  let baseUrl;
+  try {
+    baseUrl = new URL('../../../../../img', import.meta.url).href;
+  } catch {
+    baseUrl = '/img/lottoactivo';
+  }
+
+  return (
+    <div className="p-2">
+      <div className="mx-auto max-w-full">
+        <div className="overflow-hidden bg-white shadow-sm sm:rounded-lg">
+          <div className="text-gray-900">
+            <div className="bg-violet-100 shadow-xl sm:rounded-b-lg p-6 mt-0">
+              <div className="sm:text-md text-md font-bold mb-4 border-b pb-2 text-violet-600 flex justify-between items-center">
+                {t("Hours of draws")} ({Array.isArray(draws) ? draws.length : 0})
+                <button
+                  type="button"
+                  onClick={Array.isArray(draws) && draws.length > 0 ? handleCheckAll : undefined}
+                  className={`${
+                    Array.isArray(draws) && draws.length > 0 ? '' : 'hidden'
+                  } text-sm text-violet-600 font-bold rounded-lg hover:text-violet-800 transition duration-300`}
+                >
+                  {!allChecked ? (
+                    <>
+                      <FontAwesomeIcon icon="circle-check" className="!bg-transparent text-green-400" />
+                      {' '}{t('Check all')}
+                    </>
+                  ) : (
+                    <>
+                      <FontAwesomeIcon icon="circle" className="!bg-transparent text-white" />
+                      {' '}{t('Uncheck all')}
+                    </>
+                  )}
+                </button>
+              </div>
+              <div className={`overflow-x-hidden overflow-y-auto h-[75vh] ${classBox}`}>
+                <div className={`grid grid-cols-1 gap-2 min-h-[100%] lg:px-2 px-auto content-start ${classColumn}`}>
+                  {Array.isArray(draws) && draws.length > 0 ? (
+                    draws.map((draw) => (
+                      <div
+                        key={draw.id}
+                        onClick={draw.active === 1 ? () => handleCheckboxChange(draw.id) : null}
+                        role="button"
+                        tabIndex={draw.active === 1 ? 0 : undefined}
+                        onKeyDown={draw.active === 1 ? (e) => { if (e.key === 'Enter') handleCheckboxChange(draw.id); } : undefined}
+                        className="flex justify-between px-4 items-center cursor-pointer pointer w-[100%] h-[47px] bg-white rounded-lg shadow-sm transition duration-300 hover:shadow-lg transform hover:scale-[1.03] text-center"
+                      >
+                        {
+                          draw.active === 1 ? (
+                            <input
+                              type="checkbox"
+                              className="border-none rounded-full bg-transparent text-green-400"
+                              checked={
+                                allChecked ||
+                                (Array.isArray(checkedDraws) && checkedDraws.includes(draw.id))
+                              }
+                              onChange={(e) => {
+                                e.stopPropagation();
+                                handleCheckboxChange(draw.id);
+                              }}
+                            />
+                          ) : (
+                              draw.winner !== 'Waiting' ? (
+                                <Tooltip content={`${draw.name_winner} (${draw.winner})`} className="place-right !text-blue-900 font-bold">
+                                  <img src={`${baseUrl}/${draw.folder}/${draw.winner}.png`} className='w-8 rounded-full bg-whte transform hover:scale-[1.4] hover:z-20' alt={draw.winner} />
+                                </Tooltip>
+                            ) : (
+                              <span className='badge badge-secondary'>{t('Waiting')}</span>
+                            )
+                          )
+                        }
+                        <span
+                          className={`ps-1 truncate w-[60%] sm:text-[14px] text-[12px] text-gray-400 ${
+                            Array.isArray(finalSelection) && finalSelection.includes(draw.id) ? 'text-gray-900' : ''
+                          }`}
+                        >
+                          {
+                            draw.winner !== 'Waiting'
+                              ? (
+                                <span className='text-green-700 font-bold text-[15px] bg-green-100 px-3 py-1 rounded-full italic shadow-sm'>
+                                  {draw.name_winner} ({draw.winner})
+                                </span>
+                              )
+                              : lottery
+                          }
+                        </span>
+                        <div className="badge badge-info min-w-fit">{draw.description}</div>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="flex items-center justify-center h-full py-12">
+                      <p className="text-gray-500 text-center text-lg">
+                        {t('There are no draws available for this agency')}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+Draws.propTypes = {
+  lottery: PropTypes.any,
+  draws: PropTypes.array,
+  allChecked: PropTypes.bool,
+  checkedDraws: PropTypes.array,
+  finalSelection: PropTypes.array,
+  handleCheckAll: PropTypes.func,
+  handleCheckboxChange: PropTypes.func,
+  classColumn: PropTypes.string,
+  classBox: PropTypes.string,
+};
+
+export default Draws;

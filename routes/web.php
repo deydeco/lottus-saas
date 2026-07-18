@@ -1,0 +1,143 @@
+<?php
+
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\SocialiteController;
+use App\Http\Controllers\Wallet\WalletController;
+use App\Http\Controllers\Roullete\LotteriesController;
+use App\Http\Controllers\Roullete\AnimalsController;
+use App\Http\Controllers\Roullete\DrawsController;
+use App\Http\Controllers\Roullete\BetsController;
+use App\Http\Controllers\Roullete\MyBetsController;
+use App\Http\Controllers\Roullete\ResultsController;
+use App\Http\Controllers\Api\ExchangeRateController;
+use App\Http\Controllers\Cashier\DepositsController;
+use App\Http\Controllers\Cashier\WithdrawalsController;
+use App\Http\Controllers\Cashier\BanksController;
+use Illuminate\Foundation\Application;
+use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
+
+
+Route::get('/', function () {
+    return Inertia::render('Welcome', [
+        'canLogin' => Route::has('login'),
+        'canRegister' => Route::has('register'),
+        'laravelVersion' => Application::VERSION,
+        'phpVersion' => PHP_VERSION,
+    ]);
+});
+
+// SOCIAL LOGIN
+Route::get('auth/{provider}/redirect', [SocialiteController::class, 'redirectToProvider']);
+Route::get('auth/{provider}/callback', [SocialiteController::class, 'handleProviderCallback']);
+
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('/dashboard', function () {
+        return Inertia::render('Dashboard');
+    })->name('dashboard');
+
+    Route::get('/deposit', function () {
+        return Inertia::render('Deposit/Deposit');
+    })->name('deposit');
+
+    Route::get('/withdrawal', function () {
+        return Inertia::render('Withdrawal/Withdrawal');
+    })->name('withdrawal');
+
+    Route::get('/room', function () {
+        return Inertia::render('Room/Room');
+    })->name('room');
+
+    Route::get('/thegoldcombination', function () {
+        return Inertia::render('Room/TheGoldCombination/TheGoldCombination');
+    })->name('thegoldcombination');
+
+    Route::get('/parlay', function () {
+        return Inertia::render('Room/Parlay/Parlay');
+    })->name('parlay');
+
+    Route::get('/results', function () {
+        return Inertia::render('Results/Results');
+    })->name('results');
+
+    Route::get('/plays', function () {
+        return Inertia::render('Plays/Plays');
+    })->name('plays');
+
+    Route::get('/notebook', function () {
+        return Inertia::render('Notebook/Notebook');
+    })->name('notebook');
+
+    Route::get('/alarms', function () {
+        return Inertia::render('Alarms/Alarms');
+    })->name('alarms');
+
+    Route::get('/faq', function () {
+        return Inertia::render('FAQ/FAQ');
+    })->name('faq');
+
+    Route::get('/help', function () {
+        return Inertia::render('Help/Help');
+    })->name('help');
+
+    Route::get('/image-user', function () {
+        return Inertia::render('Profile/Partials/UploadImgUser');
+    })->name('image-user');
+});
+
+Route::middleware('auth')->group(function () {
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+    Route::post('/change-language', [ProfileController::class, 'changeLang']);
+    Route::get('/load-language', [ProfileController::class, 'loadLang']);
+    /* Balance user*/
+    Route::get('/wallet/get-balance', [WalletController::class, 'getBalance']);
+    /* End balance user*/
+    Route::post('/upload-logo', [ProfileController::class, 'uploadLogo']);
+    /*get official rate*/
+    Route::get('/rate-change', [ExchangeRateController::class, 'index']);
+
+    /* Deposit */
+    Route::get('/deposit/history', [DepositsController::class, 'history']);
+    Route::post('/deposit/add', [DepositsController::class, 'add']);
+    /* End Deposit */
+
+    /* Withdrawal */
+    Route::get('/Withdrawal/history', [WithdrawalsController::class, 'history']);
+    Route::post('/Withdrawal/add', [WithdrawalsController::class, 'add']);
+    Route::get('/Withdrawal/accounts', [WithdrawalsController::class, 'getAccount']);
+    Route::post('/Withdrawal/withdrawal-to-account', [WithdrawalsController::class, 'withdrawalToAccount']);
+    Route::post('/Withdrawal/accounts', [WithdrawalsController::class, 'addAccount']);
+    Route::delete('/Withdrawal/accounts/{id}', [WithdrawalsController::class, 'deleteAccount']);
+    /* End Deposit */
+
+    /*Account bank receive*/
+    Route::get('/Bank/accounts', [BanksController::class, 'getAccountBank']);
+
+    /* Game-room */
+    Route::get('/roullete/list', [AnimalsController::class, 'listAnimal']);
+    Route::get('/roullete/listdraw', [DrawsController::class, 'listDraw']);
+    Route::get('/roullete/listlottery', [LotteriesController::class, 'listLottery']);
+
+    Route::get('/roullete/listbetstemp', [BetsController::class, 'listBetsTemp']);
+    Route::post('/roullete/change-draw', [BetsController::class, 'changeDraw']);
+    Route::post('/roullete/add-bet-temp', [BetsController::class, 'addBetTemp']);
+    Route::post('/roullete/save-bet', [BetsController::class, 'saveBet']);
+    Route::post('/roullete/save-bet-combination', [BetsController::class, 'saveBetCombination']);
+    Route::post('/roullete/remove-number', [BetsController::class, 'removeNumber']);
+    Route::delete('/roullete/remove-lottery-all/{id}', [BetsController::class, 'removeLotteryAll']);
+    Route::post('/roullete/add-bet-combination-temp', [BetsController::class, 'addBetCombinationTemp']);
+    Route::get('/roullete/list-bets-combination-temp', [BetsController::class, 'listBetsCombinationTemp']);
+    Route::post('/roullete/remove-number-combination', [BetsController::class, 'removeNumberCombination']);
+    Route::delete('/roullete/remove-lottery-all-combination/{id}', [BetsController::class, 'removeLotteryAllCombination']);
+
+    Route::get('/roullete/animals/results', [ResultsController::class, 'resultAnimals']);
+    Route::get('/roullete/my-bets', [MybetsController::class, 'getMyBets']);
+    Route::get('/roullete/view-ticket', [MybetsController::class, 'viewTicket']);
+    /* End game-end*/
+
+});
+
+
+require __DIR__ . '/auth.php';

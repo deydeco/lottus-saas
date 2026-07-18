@@ -1,0 +1,433 @@
+import React, { useState, useEffect } from 'react';
+import PropTypes from 'prop-types';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import axios from 'axios';
+import TextInput from '@/Components/TextInput';
+import PrimaryButton from '@/Components/PrimaryButton';
+import Alert from '@/Components/Alert';
+import SecondaryButton from '@/Components/SecondaryButton';
+import Processing from '@/Components/Processing';
+import { useTranslation } from '../../../../TranslationContext';
+
+export default function Animal({ lottery, folder, finalSelection, idLotto, onReloadCallBet /*, setCheckedDraws*/ }) {
+  const { t } = useTranslation();
+  const drawsSelected = finalSelection || [];
+  const [idLottoOld, setIdLottoOld] = useState(null);
+  const [animals, setAnimals] = useState([]);
+  const [animalsColor, setAnimalsColor] = useState(null);
+  const [animalsParity, setAnimalsParity] = useState(null);
+  const [numberToSelect, setNumberToSelect] = useState([]);
+  const [btnAddBet, setBtnAddBet] = useState(true);
+  const [loading, setLoading] = useState(true);
+  const [processing, setProcessing] = useState(false);
+  const [isAdd, setIsAdd] = useState(false);
+  const [error, setError] = useState(null);
+  const [alert, setAlert] = useState({
+    show: false,
+    title: '',
+    message: null,
+    type: '',
+  });
+
+  let baseUrl;
+  try {
+    baseUrl = new URL('../../../../../img/' + folder, import.meta.url).href;
+  } catch {
+    baseUrl = '/img/lottoactivo';
+  }
+
+  useEffect(() => {
+    if (!loading) {
+      validateInputBets('Add manually');
+    }
+  }, [loading]);
+
+  useEffect(() => {
+    if (finalSelection) {
+      setTimeout(() => {
+        const modalityEl = document.querySelector('#modality');
+        if (!modalityEl) return;
+        if (modalityEl.value === 'Add to select') {
+          validateInputBets('Add to select', numberToSelect);
+        } else {
+          validateInputBets('Add manually', []);
+        }
+      }, 500);
+    }
+    if (idLotto !== idLottoOld) {
+      setIdLottoOld(idLotto);
+      fetchAnimals();
+      setNumberToSelect([]);
+    }
+  }, [finalSelection]);
+
+  let alertTimeout;
+
+  async function fetchAnimals() {
+    setLoading(true);
+    try {
+      const response = await axios.get(`/roullete/list?type=${idLotto}`);
+      setAnimals(response.data);
+      if (onReloadCallBet) {
+        onReloadCallBet();
+      }
+    } catch (e) {
+      console.error("Fallo al cargar los datos de animales:", e);
+      const errorMessage = e.response && e.response.data
+        ? `Error del servidor: ${e.response.status}`
+        : `Error de red/petición: ${e.message}`;
+      setError(`Error al cargar la lista de animales. ${errorMessage}`);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function fetchAddBet() {
+    clearTimeout(alertTimeout);
+    try {
+      setProcessing(true);
+      const modalityEl = document.querySelector('#modality');
+      const amountEl = document.querySelector('#amount_bet');
+      const numberBetEl = document.querySelector('#number_bet');
+      if (!modalityEl || !amountEl || !numberBetEl) {
+        setIsAdd(false);
+        return;
+      }
+      const modality = modalityEl.value;
+      const amount = amountEl.value;
+      const number_bet = numberBetEl.value;
+      let selectedNumbers = [];
+
+      setIsAdd(true);
+
+      if (modality === 'Add to select') {
+        selectedNumbers = [...numberToSelect];
+      } else {
+        selectedNumbers = [number_bet];
+      }
+
+      if (modality === 'Add manually') {
+        if (
+          !selectedNumbers?.length ||
+          !finalSelection?.length ||
+          amount === '' ||
+          number_bet === ''
+        ) {
+          setIsAdd(false);
+          return;
+        }
+      }
+
+      setNumberToSelect(selectedNumbers);
+
+      const data = {
+        lotteryBet: lottery,
+        idLotteryBet: idLotto,
+        drawBet: finalSelection,
+        amountBet: amount,
+        numberBet: selectedNumbers,
+        modalityBet: modality,
+      };
+
+      const response = await axios.post('/roullete/add-bet-temp', data);
+
+      if (response && response.data.success) {
+        if (onReloadCallBet) {
+          onReloadCallBet();
+        }
+        setNumberToSelect([]);
+        if (modality === 'Add to select') {
+          validateInputBets('Add to select');
+        } else {
+          if (numberBetEl) numberBetEl.value = '';
+          validateInputBets('Add manually');
+        }
+        setIsAdd(false);
+      } else {
+        setAlert({
+          show: true,
+          title: t('Error processing request'),
+          message: t('The number entered is invalid; it must be within the range shown in the number table.'),
+          type: 'error'
+        });
+        alertTimeout = setTimeout(() => {
+          setAlert({ show: false });
+        }, 8000);
+        setIsAdd(false);
+      }
+    } catch (e) {
+      console.error("Fallo al cargar los datos de animales:", e);
+      const errorMessage = e.response && e.response.data
+        ? `Error del servidor: ${e.response.status}`
+        : `Error de red/petición: ${e.message}`;
+      setError(`Error al cargar la lista de animales. ${errorMessage}`);
+    } finally {
+      setLoading(false);
+      setProcessing(false);
+    }
+  }
+
+  function selectAnimal(value) {
+    const modalityEl = document.querySelector('#modality');
+    setNumberToSelect((prev) => {
+      if (prev.includes(value)) {
+        const selected = prev.filter((v) => v !== value);
+        if (!selected?.length) {
+          if (modalityEl) modalityEl.value = 'Add manually';
+          validateInputBets('Add manually');
+        }
+        if (modalityEl === 'Add to select') {
+          validateInputBets('Add to select', selected);
+        }
+        return selected;
+      } else {
+        const changeBet = [...prev, value];
+        if (modalityEl) modalityEl.value = 'Add to select';
+        validateInputBets('Add to select', changeBet);
+        return changeBet;
+      }
+    });
+  }
+
+  function handleKeyPress(event) {
+    if (event.key === 'Enter') {
+      fetchAddBet();
+    }
+  }
+
+  function selectAnimalColor(color) {
+    if (numberToSelect?.length > 0 && animalsColor === color) {
+      setAnimalsColor(null);
+      setNumberToSelect([]);
+      validateInputBets('Add to select');
+    } else {
+      if (numberToSelect?.length > 0 && animalsColor !== color) {
+        setNumberToSelect([]);
+      }
+      setAnimalsColor(color);
+      animals
+        .filter((animal) => animal.color === color)
+        .forEach((animal) => selectAnimal(animal.number));
+    }
+  }
+
+  function selectAnimalColorParity(parity) {
+    if (numberToSelect?.length > 0 && animalsParity === parity) {
+      setAnimalsParity(null);
+      setNumberToSelect([]);
+      validateInputBets('Add to select');
+    } else {
+      if (numberToSelect?.length > 0 && animalsParity !== parity) {
+        setNumberToSelect([]);
+      }
+      setAnimalsParity(parity);
+      animals
+        .filter((animal) => animal.parity === parity)
+        .forEach((animal) => selectAnimal(animal.number));
+    }
+  }
+
+  function validateInputBets(value, numToSel = []) {
+    const numberBet = document.querySelector('#number_bet');
+    const amountBet = document.querySelector('#amount_bet');
+    if (!numberBet || !amountBet || finalSelection?.length === 0) {
+      if (value === 'Add manually') setBtnAddBet(true);
+      return;
+    }
+    numberBet.disabled = false;
+    if (value === 'Add to select') {
+      numberBet.disabled = true;
+      if (
+        amountBet.value !== '' &&
+        ((Array.isArray(numToSel) && numToSel.length >= 1) || numberToSelect?.length > 0)
+      ) {
+        numberBet.value = '';
+        setBtnAddBet(false);
+      } else {
+        setBtnAddBet(true);
+      }
+    } else {
+      if (numberBet.value !== '' && amountBet.value !== '') {
+        setBtnAddBet(false);
+      } else {
+        setBtnAddBet(true);
+      }
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="flex justify-center items-center h-screen bg-gray-100">
+        <p className="text-md font-semibold text-gray-600 animate-pulse">
+          <FontAwesomeIcon icon="spinner" className="animate-spin-slow" />
+          {t("Loading data")}...
+        </p>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="flex justify-center items-center h-screen bg-gray-100">
+        <p className="text-xl font-semibold text-red-600">{error}</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="p-4">
+      {alert.show && (
+        <Alert className="mb-4 fixed top-[10%] right-5" typeTitle={alert.type} title={alert.title}>
+          {t(alert.message)}
+        </Alert>
+      )}
+      <div className="mx-auto max-w-full">
+        <div className="overflow-hidden bg-white shadow-sm sm:rounded-lg">
+          <div className="text-gray-900">
+            <div className="bg-green-50 shadow-xl sm:rounded-b-lg p-6 mt-0">
+              <Processing show={processing} className="" context={`${t('Processing')}...`} classContext='font-bold' />
+              <div className="xl:text-xl text-md font-bold mb-1 border-b text-indigo-600">
+                <div className="hidden">{t("Numbers")} ({animals.length})</div>
+                <div className="bg-gray-50 p-2 rounded-md">
+                  <div className="grid xl:grid-cols-4 gap-y-1 gap-x-1.5 bg-gray-100 rounded-md">
+                    <TextInput
+                      id="amount_bet"
+                      name="amount_bet"
+                      placeholder={t("Add amount")}
+                      type="number"
+                      step="0.01"
+                      min="0.01"
+                      className="text-center xl:placeholder:text-[12px] placeholder:text-gray-300"
+                      onInput={() => validateInputBets(document.querySelector('#modality')?.value)}
+                    />
+                    <TextInput
+                      id="number_bet"
+                      name="number_bet"
+                      placeholder={t("Add number")}
+                      type="text"
+                      minLength={2}
+                      maxLength={2}
+                      disabled={false}
+                      className="text-center xl:placeholder:text-[12px] placeholder:text-gray-300"
+                      onKeyUp={handleKeyPress}
+                      onInput={() => validateInputBets(document.querySelector('#modality')?.value)}
+                    />
+                    <select
+                      id="modality"
+                      name="modality"
+                      className="text-center border-gray-300 rounded-md xl:text-xs"
+                      onChange={(e) => {
+                        validateInputBets(e.target.value);
+                      }}
+                    >
+                      <option value="Add manually">{t("Manual")}</option>
+                      <option value="Add to select">{t("Select")}</option>
+                    </select>
+
+                    <PrimaryButton
+                      id="btn_add_bet"
+                      name="btn_add_bet"
+                      disabled={btnAddBet}
+                      className="flex justify-center"
+                      onClick={fetchAddBet}
+                    >
+                      {isAdd ? (
+                        <FontAwesomeIcon icon="spinner" spin />
+                      ) : (
+                        <>
+                          {t('Add')} <FontAwesomeIcon icon="arrow-alt-circle-right" className='ms-2 text-[16px]' />
+                        </>
+                      )}
+                    </PrimaryButton>
+                  </div>
+                </div>
+              </div>
+              <div className="flex justify-stretch mb-1">
+                <SecondaryButton
+                  className="!bg-green-100 text-green-600 w-1/5 flex justify-center border-[1px] border-e-0 border-green-300 rounded-e-none"
+                  onClick={() => selectAnimalColor('green')}
+                >
+                  <span className='hidden sm:flex'>{t("Green")}</span>
+                  <div className='flex sm:hidden bg-green-900 w-4 h-4 rounded-full' />
+                </SecondaryButton>
+                <SecondaryButton
+                  className="!bg-red-100 text-red-600 w-1/5 flex justify-center border-[1px] border-e-0 border-s-0 border-red-300 rounded-none"
+                  onClick={() => selectAnimalColor('red')}
+                >
+                  <span className='hidden sm:flex'>{t("Red")}</span>
+                  <div className='flex sm:hidden bg-red-900 w-4 h-4 rounded-full' />
+                </SecondaryButton>
+                <SecondaryButton
+                  className="!bg-gray-100 text-gray-900 w-1/5 flex justify-center border-[1px] border-s-0 border-e-0 border-gray-300 rounded-none"
+                  onClick={() => selectAnimalColor('black')}
+                >
+                  <span className='hidden sm:flex'>{t("Black")}</span>
+                  <div className='flex sm:hidden bg-black w-4 h-4 rounded-full' />
+                </SecondaryButton>
+                <SecondaryButton
+                  className="!bg-blue-100 !text-blue-700 w-1/5 flex justify-center border-[1px] border-s-0 border-e-0 border-blue-300 rounded-none"
+                  onClick={() => selectAnimalColorParity(0)}
+                >
+                  {t("Pair")}
+                </SecondaryButton>
+                <SecondaryButton
+                  className="!bg-orange-100 text-orange-900 w-1/5 flex justify-center border-[1px] border-s-0 border-orange-300 rounded-s-none"
+                  onClick={() => selectAnimalColorParity(1)}
+                >
+                  {t("Odd")}
+                </SecondaryButton>
+              </div>
+              <div className="overflow-x-hidden overflow-y-auto min-h-fit py-4 bg-green-100 rounded-lg">
+                <div className={`relative grid grid-cols-3 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-6 xl:grid-cols-9 place-items-center min-h-[100%] lg:px-6  gap-2`}>
+                  <div className={`${drawsSelected.length === 0 ? 'absolute top-0 left-0 w-[100%] h-[100%] bg-black/40 rounded-md items-center flex justify-center min-w-min' : 'hidden'}`}>
+                    <p className=" text-shadow-sm text-white bg-gray-900 lg:p-4 lg:w-[auto] rounded-md p-2 text-center w-[90%]">
+                      {t("You must select a draw before choosing a number to bet")}
+                    </p>
+                  </div>
+
+                  {animals.map((animal) => (
+                    <div
+                      key={animal.id}
+                      className={`${drawsSelected.length === 0 ? 'cursor-not-allowed' : 'cursor-pointer transition duration-300 hover:shadow-lg transform hover:scale-[1.1] hover:z-20'} p-1 w-[64px] h-[96px] bg-white rounded-xl shadow-md text-center
+              ${animal.color === 'red' ? 'border-red-200' : animal.color === 'black' ? 'border-gray-200' : 'border-green-200'} border-2`}
+                      onClick={() => {
+                        if (drawsSelected.length > 0) selectAnimal(animal.number);
+                      }}
+                      role="button"
+                      tabIndex={drawsSelected.length > 0 ? 0 : undefined}
+                      onKeyDown={(e) => { if (e.key === 'Enter' && drawsSelected.length > 0) selectAnimal(animal.number); }}
+                    >
+                      <FontAwesomeIcon
+                        className="absolute left-2/4 bottom-4 w-auto text-green-600 bg-green-100 rounded-full text-[28px]"
+                        icon={numberToSelect.includes(animal.number) ? 'check-circle' : undefined}
+                      />
+                      <div className='bg-white rounded-full flex justify-center w-auto px-4 text-xs'>{animal.name}
+                      </div>
+                      <img
+                        src={`${baseUrl}/${String(animal.number).replace(/\s+/g, '')}.png`}
+                        alt={animal.name || animal.number}
+                      />
+                      <div className='flex justify-center items-center'>
+                        <span className='w-[20px] h-[20px] font-bold bg-gray-100 border-2 border-gray-200 p-[1px] rounded-full text-xs text-gray-800 '>{animal.number}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+Animal.propTypes = {
+  lottery: PropTypes.any,
+  finalSelection: PropTypes.array,
+  idLotto: PropTypes.any,
+  onReloadCallBet: PropTypes.func,
+  folder: PropTypes.string,
+  // setCheckedDraws is defined but never used, comment for lint compliance
+  // setCheckedDraws: PropTypes.func,
+};

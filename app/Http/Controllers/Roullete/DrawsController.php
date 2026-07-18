@@ -1,0 +1,62 @@
+<?php
+
+namespace App\Http\Controllers\Roullete;
+
+use Illuminate\Http\JsonResponse;
+use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
+use App\Models\Lottery;
+use App\Models\Draw;
+use App\Models\WinningNumber;
+use Carbon\Carbon;
+use App\Traits\UtilsTrait;
+
+class DrawsController extends Controller
+{
+    use UtilsTrait;
+    public function listDraw(Request $request): JsonResponse
+    {
+        $timeDraw = Carbon::now('America/Caracas');
+        $dateCurrent = $timeDraw->format('Y-m-d H:i:s');
+        $today = $timeDraw->format('Y-m-d');
+        // $currentTime = $timeDraw->format('H:i:s');
+        $currentTime = env('TIME_TO_DRAW') ? env('TIME_TO_DRAW') : $timeDraw->format('H:i:s');
+        $timeOutBets = intval(env('TIME_TO_CLOSE_BET'));
+        $hourCurrent = Carbon::createFromTimeString($currentTime)->addMinutes($timeOutBets)->format('H:i:s');
+
+        $type_lotto = $request->input('type');
+        $refresh = $request->input('refresh');
+        // Realizar una sola consulta con join para obtener tanto los draws como el folder de la lotería
+        $lists = Draw::where('draws.lotto_id', $type_lotto)
+            ->where('draws.active', 1)
+            ->leftJoin('lotteries', 'draws.lotto_id', '=', 'lotteries.id')
+            ->select('draws.*', 'lotteries.folder')
+            ->get();
+
+        // Extraer 'folder' de la primera fila si existe
+        $lotteryFolder = $lists->first()->folder ?? null;
+        $winner = [];
+        foreach ($lists as $key => $value) {
+            $winner = WinningNumber::where('lotto_id', $type_lotto)
+                ->where('draw_id', $value->number_draws)
+                ->where('date_draw', $today)
+                ->first();
+            if ($value->hours < $hourCurrent) {
+                $value->active = 0;
+            }
+
+            if ($winner) {
+                $value->winner = $this->fixNumber($winner->number);
+                $value->name_winner = $winner->name;
+            } else {
+                $value->winner = 'Waiting';
+                $value->name_winner = 'Waiting';
+            }
+        }
+
+        if($lists && count($lists) > 0) {
+            return response()->json([$lists, 'success' => true, 'total' => count($lists)]);
+        }
+        return response()->json(['success' => false, 'message' => 'There are no draws available for this agency']);
+    }
+}

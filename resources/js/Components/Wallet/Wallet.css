@@ -1,0 +1,53 @@
+/*Efecto de billetera abierta y cerrada*/
+
+.wallet-container {
+  position: relative;
+  width: 32px;
+  cursor: pointer;
+}
+
+.wallet-closed,
+.wallet-open {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transition: opacity 0.3s ease-in-out;
+}
+
+.wallet-closed {
+  opacity: 1;
+}
+
+.wallet-open {
+  opacity: 0;
+  display: none;
+}
+
+/* Estado hover: oculta la billetera cerrada y muestra la abierta */
+.wallet-container:hover .wallet-closed {
+  opacity: 0 !important;
+}
+
+.wallet-container:hover .wallet-open {
+  opacity: 1;
+  display: inline;
+}
+
+.wallet-balance {
+  /* Estilo para el texto del saldo */
+
+  transform: translate(-50%, -50%);
+  font-size: 14px;
+  font-weight: bold;
+  color: #333;
+  /* El saldo también se oculta y aparece con la billetera abierta */
+  opacity: 0;
+  transition: opacity 0.3s ease-in-out;
+  display: ruby-text;
+
+}
+
+
+.wallet-container:hover .wallet-balance {
+  opacity: 1;
+}
