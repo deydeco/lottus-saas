@@ -252,7 +252,7 @@ export default function SpecialStrategies({ dataStrategies = [], lottery }) {
                   key={lot.id}
                   className={`flex items-center gap-2 bg-white border rounded-t-md px-2 py-2 text-xs font-semibold shadow-xs transition
                     ${isActive
-                      ? 'border-blue-400 border-b-0 text-white z-10 bg-blue-800'
+                      ? 'border-blue-400 border-b-0 text-blue-600 z-10 bg-blue-800'
                       : 'border-gray-200 !bg-gray-100 text-gray-500 hover:text-blue-700 hover:border-blue-100'
                     }`}
                   onClick={() => setActiveTab(String(lot.id))}
