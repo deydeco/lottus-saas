@@ -20,8 +20,8 @@ return new class extends Migration
             $table->string('color', 10);
             $table->integer('parity');
             $table->string('image', 30);
+            $table->boolean('active')->default(true);
             $table->timestamps();
-
             $table->primary(['id', 'lotto_id', 'number', 'name']);
 
             // 4. Define índices.

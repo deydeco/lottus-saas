@@ -2,97 +2,136 @@ import React, { useState, useEffect } from 'react';
 import { Layers, Lock, Unlock, ShieldAlert, CheckCircle, RefreshCw } from 'lucide-react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head } from '@inertiajs/react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { getImageNumber } from "@/Utils/GetImages";
 import { useTranslation } from '../../TranslationContext';
 import axios from 'axios';
+
+function AnimalImage({ number, alt, className, folder }) {
+  const [error, setError] = useState(false);
+
+  const src = !error && folder ? getImageNumber(number, folder) : '/resources/img/logo_lottus.png';
+
+  return (
+    <div className="rounded-full bg-white border border-gray-200 flex items-center justify-center w-14 h-14 overflow-hidden">
+      <img
+        src={src}
+        alt={alt}
+        className={`object-contain w-11 h-11 rounded-full bg-white ${className || ''}`}
+        onError={() => setError(true)}
+        draggable={false}
+      />
+    </div>
+  );
+}
+
+function createLotterySelection(id, folder) {
+  return [id, folder];
+}
 
 export default function ManagerAnimals() {
   const { t } = useTranslation();
 
-  const [loterias, setLoterias] = useState([]);
-  const [selectedLoteria, setSelectedLoteria] = useState(null);
-  const [animalitos, setAnimalitos] = useState([]);
+  const [lotteries, setLotteries] = useState([]);
+  const [selectedLottery, setSelectedLotteryRaw] = useState(null);
+  const [animals, setAnimals] = useState([]);
   const [loading, setLoading] = useState(false);
   const [actionLoadingId, setActionLoadingId] = useState(null);
-  const [mensaje, setMensaje] = useState(null);
-  const [loadingLoterias, setLoadingLoterias] = useState(true);
+  const [message, setMessage] = useState(null);
+  const [loadingLotteries, setLoadingLotteries] = useState(true);
 
-  // Cargar listado dinámico de loterías
-  const fetchLoterias = async () => {
-    setLoadingLoterias(true);
+  const folder = selectedLottery && selectedLottery[1] ? selectedLottery[1] : null;
+
+  const setSelectedLottery = (id, folderVal) => {
+    setSelectedLotteryRaw(createLotterySelection(id, folderVal));
+  };
+
+  const fetchLotteries = async () => {
+    setLoadingLotteries(true);
     try {
       const response = await axios.get('/manager-animals/list');
       let data = response.data;
 
-      // Nueva lógica para manejar el objeto error del servidor
       if (data && typeof data === "object" && data.error === "Server error" && data.message) {
-        setMensaje({
-          tipo: 'error',
-          texto: data.message
+        setMessage({
+          type: 'error',
+          text: data.message
         });
-        setLoterias([]);
+        setLotteries([]);
       }
-      // Verificación de respuesta malformada (HTML)
       else if (
         typeof data === 'string' &&
         (
           data.trim().startsWith('<!DOCTYPE html') || data.trim().startsWith('<html')
         )
       ) {
-        setMensaje({
-          tipo: 'error',
-          texto: 'Error: No se pudo obtener las loterías. Intente nuevamente.'
+        setMessage({
+          type: 'error',
+          text: 'Error: Could not fetch lotteries. Please try again.'
         });
-        setLoterias([]);
+        setLotteries([]);
       } else if (!Array.isArray(data)) {
-        setMensaje({
-          tipo: 'error',
-          texto: 'El servidor no devolvió una lista válida de loterías.'
+        setMessage({
+          type: 'error',
+          text: 'Server did not return a valid lottery list.'
         });
-        setLoterias([]);
+        setLotteries([]);
       } else {
-        setLoterias(data);
-        // Si no hay ninguna seleccionada aún, seleccionar la primera
-        if (data.length > 0 && !selectedLoteria) {
-          setSelectedLoteria(data[0].id);
+        setLotteries(data);
+        if (data.length > 0 && (!selectedLottery || !Array.isArray(selectedLottery))) {
+          setSelectedLottery(data[0].id, data[0].folder);
         }
       }
     } catch (error) {
-      // Manejar errores HTTP que traen respuesta en response.data como: {error, message}
-      if (error.response && error.response.data && typeof error.response.data === 'object' && error.response.data.error && error.response.data.message) {
-        setMensaje({
-          tipo: 'error',
-          texto: error.response.data.message
+      if (
+        error.response &&
+        error.response.data &&
+        typeof error.response.data === 'object' &&
+        error.response.data.error &&
+        error.response.data.message
+      ) {
+        setMessage({
+          type: 'error',
+          text: error.response.data.message
         });
       } else {
-        setMensaje({
-          tipo: 'error',
-          texto: 'Ocurrió un error al cargar las loterías. Verifique su conexión.'
+        setMessage({
+          type: 'error',
+          text: 'An error occurred while loading lotteries. Check your connection.'
         });
       }
-      setLoterias([]);
+      setLotteries([]);
     } finally {
-      setLoadingLoterias(false);
+      setLoadingLotteries(false);
     }
   };
 
-  // Pedir loterías al cargar el componente
   useEffect(() => {
-    fetchLoterias();
-    // eslint-disable-next-line
+    fetchLotteries();
   }, []);
 
-  // Cargar animalitos según lotería seleccionada
-  const fetchAnimalitos = async () => {
-    if (!selectedLoteria) return;
+  useEffect(() => {
+    if (
+      Array.isArray(lotteries) &&
+      lotteries.length > 0 &&
+      (
+        !selectedLottery ||
+        !Array.isArray(selectedLottery) ||
+        !lotteries.some(l => String(l.id) === String(selectedLottery[0]))
+      )
+    ) {
+      setSelectedLottery(lotteries[0].id, lotteries[0].folder);
+    }
+  }, [lotteries]);
+
+  const fetchAnimals = async () => {
+    if (!selectedLottery || !Array.isArray(selectedLottery) || !selectedLottery[0]) return;
     setLoading(true);
     try {
       const response = await axios.get('/manager-animals', {
-        params: { lotto_id: selectedLoteria }
+        params: { lotto_id: selectedLottery[0] }
       });
       let animalData = response.data;
 
-      // Detectar respuesta HTML
       if (
         typeof animalData === 'string' &&
         (
@@ -100,60 +139,71 @@ export default function ManagerAnimals() {
           animalData.trim().startsWith('<html')
         )
       ) {
-        setMensaje({
-          tipo: 'error',
-          texto: 'Error de datos: La respuesta del servidor no es válida. Por favor intente nuevamente o reporte el problema.'
+        setMessage({
+          type: 'error',
+          text: 'Data error: Server response is invalid. Please try again or report this issue.'
         });
-        setAnimalitos([]);
+        setAnimals([]);
       } else if (!Array.isArray(animalData)) {
-        setMensaje({
-          tipo: 'error',
-          texto: 'No se pudo obtener la lista de animalitos. Intente nuevamente.'
+        setMessage({
+          type: 'error',
+          text: 'Could not fetch the animals list. Please try again.'
         });
-        setAnimalitos([]);
+        setAnimals([]);
       } else {
-        setAnimalitos(animalData);
+        setAnimals(animalData);
       }
     } catch (error) {
-      setMensaje({
-        tipo: 'error',
-        texto: 'Ocurrió un error al cargar los animalitos. Por favor, verifique su conexión e intente nuevamente.'
+      setMessage({
+        type: 'error',
+        text: 'An error occurred while loading the animals. Please check your connection and try again.'
       });
-      setAnimalitos([]);
+      setAnimals([]);
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    if (selectedLoteria !== null) {
-      fetchAnimalitos();
+    if (selectedLottery && Array.isArray(selectedLottery) && selectedLottery[0] != null) {
+      fetchAnimals();
     }
-    // eslint-disable-next-line
-  }, [selectedLoteria]);
+  }, [selectedLottery]);
 
-  // Alternar bloqueo/desbloqueo
-  const handleToggleBloqueo = async (animalito) => {
-    setActionLoadingId(animalito.id);
-    const nuevoEstado = !animalito.isBlocked;
+  const handleToggleBlock = async (animal) => {
+    setActionLoadingId(animal.id);
+    // Correction: isBlocked is true if animal.isBlocked == 0 (blocked), false if == 1 (enabled)
+    // To toggle: new value should be inverted
+    const currentBlocked = animal.isBlocked === 0; // true means is currently blocked
+    const newBlocked = !currentBlocked; // new state (true if will be blocked, false if will be enabled)
+    // Therefore, send isBlocked as 0 if blocked, 1 if enabled
+    const newIsBlockedValue = newBlocked ? 0 : 1;
     try {
+      if (!selectedLottery || !Array.isArray(selectedLottery) || !selectedLottery[0]) {
+        setMessage({ type: 'error', text: "Invalid lottery for this operation" });
+        return;
+      }
       const response = await axios.put('/manager-animals/toggle', {
-        lotto_id: selectedLoteria,
-        number: animalito.number,
-        is_blocked: nuevoEstado
+        lotto_id: selectedLottery[0],
+        number: animal.number,
+        is_blocked: newIsBlockedValue
       });
 
       if (response.data && response.data.success) {
-        setAnimalitos(prev =>
+        setAnimals(prev =>
           Array.isArray(prev)
-            ? prev.map(item => item.id === animalito.id ? { ...item, isBlocked: nuevoEstado } : item)
+            ? prev.map(item =>
+                item.id === animal.id
+                  ? { ...item, isBlocked: newIsBlockedValue }
+                  : item
+              )
             : []
         );
-        setMensaje({
-          tipo: 'success',
-          texto: `El animalito ${animalito.number} - ${animalito.name} ha sido ${nuevoEstado ? 'BLOQUEADO' : 'DESBLOQUEADO'} correctamente.`
+        setMessage({
+          type: 'success',
+          text: `${t('Animal number')} ${animal.number} - ${animal.name} ${t('has been')} ${newBlocked ? t('blocked') : t('enabled')} ${t('successfully')}.`
         });
-        setTimeout(() => setMensaje(null), 3000);
+        setTimeout(() => setMessage(null), 3000);
       } else if (
         response.data &&
         (typeof response.data === 'string') &&
@@ -162,15 +212,15 @@ export default function ManagerAnimals() {
           response.data.trim().startsWith('<html')
         )
       ) {
-        setMensaje({
-          tipo: 'error',
-          texto: 'Error inesperado del servidor. Por favor recargue la página o reporte el problema.'
+        setMessage({
+          type: 'error',
+          text: 'Unexpected server error. Please reload the page or report the problem.'
         });
       }
     } catch (error) {
-      setMensaje({
-        tipo: 'error',
-        texto: 'Ocurrió un error al procesar la solicitud.'
+      setMessage({
+        type: 'error',
+        text: 'An error occurred while processing the request.'
       });
     } finally {
       setActionLoadingId(null);
@@ -190,52 +240,64 @@ export default function ManagerAnimals() {
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 pb-4 border-b border-gray-200 gap-4">
             <div>
               <h2 className="text-xl font-bold text-[#0f2447] flex items-center gap-2">
-                <Layers className="w-5 h-5" /> Matriz de Control de Admisión
+                <Layers className="w-5 h-5" /> {t('Admission Control Matrix')}
               </h2>
-              <p className="text-xs text-gray-500">Bloquea o desbloquea números en tiempo real para impedir nuevas apuestas.</p>
+              <p className="text-xs text-gray-500">{t('Block or enable numbers in real time to prevent new bets')}.</p>
             </div>
             <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-gray-500 uppercase">Lotería:</span>
-              {loadingLoterias ? (
-                <span className="text-xs text-gray-400 flex items-center gap-1"><RefreshCw className="w-3 h-3 animate-spin" />Cargando...</span>
+              <span className="text-xs font-bold text-gray-500 uppercase">{t('Lottery')}:</span>
+              {loadingLotteries ? (
+                <span className="text-xs text-gray-400 flex items-center gap-1"><RefreshCw className="w-3 h-3 animate-spin" />{t('Loading')}...</span>
               ) : (
                 <select
-                  value={selectedLoteria || ''}
-                  onChange={(e) => setSelectedLoteria(Number(e.target.value))}
+                  value={
+                    selectedLottery && Array.isArray(selectedLottery) && selectedLottery[0] != null
+                      ? selectedLottery[0]
+                      : ''
+                  }
+                  onChange={
+                    (e) => {
+                      const id = Number(e.target.value);
+                      const found = lotteries.find(l => String(l.id) === String(id));
+                      if (found) {
+                        setSelectedLottery(found.id, found.folder);
+                      }
+                    }
+                  }
                   className="border border-gray-200 rounded-lg p-2 text-xs font-semibold bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-[#0f2447]"
-                  disabled={loterias.length === 0}
+                  disabled={lotteries.length === 0}
                 >
-                  <option value="" disabled>Seleccione una lotería</option>
-                  {loterias.map((loteria) => (
-                    <option key={loteria.id} value={loteria.id}>
-                      {loteria.name}
+                    <option value="" disabled>{t('Select a lottery')}</option>
+                  {lotteries.map((lottery) => (
+                    <option key={lottery.id} value={lottery.id}>
+                      {lottery.name}
                     </option>
                   ))}
                 </select>
               )}
             </div>
           </div>
-          {/* Notificaciones de Feedback rápido */}
-          {mensaje && (
+          {message && (
             <div className={`p-3 mb-4 rounded-lg text-xs font-semibold flex items-center gap-2 transition-all ${
-              mensaje.tipo === 'success' ? 'bg-emerald-50 border border-emerald-200 text-emerald-800' : 'bg-red-50 border border-red-200 text-red-800'
+              message.type === 'success' ? 'bg-emerald-50 border border-emerald-200 text-emerald-800' : 'bg-red-50 border border-red-200 text-red-800'
             }`}>
-              {mensaje.tipo === 'success' ? <CheckCircle className="w-4 h-4" /> : <ShieldAlert className="w-4 h-4" />}
-              {mensaje.texto}
+              {message.type === 'success' ? <CheckCircle className="w-4 h-4" /> : <ShieldAlert className="w-4 h-4" />}
+              {message.text}
             </div>
           )}
-          {/* Estado de carga principal */}
           {loading ? (
             <div className="flex flex-col items-center justify-center p-20 bg-white rounded-xl border border-gray-100 shadow-sm">
               <RefreshCw className="w-8 h-8 text-[#0f2447] animate-spin mb-2" />
-              <span className="text-sm text-gray-500 font-medium">Cargando tablero de control...</span>
+              <span className="text-sm text-gray-500 font-medium">{t('Loading control board')}...</span>
             </div>
           ) : (
-            Array.isArray(animalitos) && animalitos.length > 0 ? (
+            Array.isArray(animals) && animals.length > 0 ? (
               <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-9 gap-4">
-                {animalitos.map((animal) => {
-                  const isBlocked = animal.isBlocked;
+                {animals.map((animal) => {
+                  // Correction: isBlocked is true if animal.isBlocked == 0 (BLOCKED), false if 1 (ENABLED)
+                  const isBlocked = animal.isBlocked === 0;
                   const isProcessing = actionLoadingId === animal.id;
+
                   return (
                     <div
                       key={animal.id}
@@ -245,32 +307,29 @@ export default function ManagerAnimals() {
                           : 'border-gray-200 hover:border-gray-300 hover:shadow-md'
                       }`}
                     >
-                      {/* Badge superior con el Nombre */}
                       <span className={`text-[11px] font-bold uppercase tracking-wide truncate w-full text-center mb-1 ${
                         isBlocked ? 'text-red-700' : 'text-slate-700'
                       }`}>
                         {animal.name}
                       </span>
-                      {/* Contenedor de Imagen de Animalito */}
-                      <div className="w-14 h-14 my-2 relative flex items-center justify-center bg-gray-50 rounded-full border border-gray-100 overflow-hidden">
-                        <img
-                          src={animal.image ? `/storage/${animal.image}` : '/images/placeholder.jpg'}
+                      <div className="relative w-14 h-14 flex justify-center items-center my-2">
+                        <AnimalImage
+                          number={animal.number}
                           alt={animal.name}
-                          className={`w-12 h-12 object-contain transition-transform ${isBlocked ? 'grayscale scale-90' : 'hover:scale-110'}`}
+                          className={isBlocked ? "grayscale opacity-70" : ""}
+                          folder={folder}
                         />
                         {isBlocked && (
-                          <div className="absolute inset-0 bg-red-600/10 flex items-center justify-center rounded-full">
+                          <div className="absolute inset-0 bg-red-600/10 flex items-center justify-center rounded-full pointer-events-none">
                             <Lock className="w-5 h-5 text-red-600 drop-shadow-sm" />
                           </div>
                         )}
                       </div>
-                      {/* Número Inferior de Identificación */}
                       <div className="font-mono font-black text-sm px-2.5 py-0.5 rounded-md bg-gray-100 text-gray-800 shadow-inner mb-3">
                         {animal.number}
                       </div>
-                      {/* Botón de Acción de Bloqueo/Desbloqueo */}
                       <button
-                        onClick={() => handleToggleBloqueo(animal)}
+                        onClick={() => handleToggleBlock(animal)}
                         disabled={isProcessing}
                         className={`w-full py-1 px-2 rounded-lg text-[10px] font-bold uppercase transition-all flex items-center justify-center gap-1.5 border select-none ${
                           isProcessing
@@ -284,11 +343,11 @@ export default function ManagerAnimals() {
                           <RefreshCw className="w-3 h-3 animate-spin" />
                         ) : isBlocked ? (
                           <>
-                            <Unlock className="w-3 h-3" /> Habilitar
+                              <Unlock className="w-3 h-3" /> {t('Enable')}
                           </>
                         ) : (
                           <>
-                            <Lock className="w-3 h-3" /> Bloquear
+                            <Lock className="w-3 h-3" /> {t('Block')}
                           </>
                         )}
                       </button>
@@ -298,9 +357,9 @@ export default function ManagerAnimals() {
               </div>
             ) : (
               <div className="text-center py-10 text-gray-400 text-sm">
-                {Array.isArray(animalitos) && animalitos.length === 0
-                  ? "No hay animalitos para mostrar."
-                  : "Ha ocurrido un error con la lista de animalitos."}
+                {Array.isArray(animals) && animals.length === 0
+                  ? t("There are no animals to show")
+                  : t("An error occurred with the animal list")}
               </div>
             )
           )}

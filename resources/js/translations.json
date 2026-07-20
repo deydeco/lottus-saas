@@ -386,5 +386,17 @@
   "The printer is not connected. Please click on 'Connect Printer'":"La impresora no está conectada. Por favor, haz clic en 'Conectar Impresora",
   "Alert: The printer is out of paper":"Alerta: La impresora no tiene papel",
   "Printed ticket!":"¡Ticket impreso!",
-  "Print":"Imprimir"
+  "Print":"Imprimir",
+  "Block":"Bloquear",
+  "Enable":"Habilitar",
+  "blocked":"bloqueado",
+  "enabled":"habilitado",
+  "Admission Control Matrix":"Matriz de control de admisión",
+  "Block or enable numbers in real time to prevent new bets":"Bloquea o habilita números en tiempo real para evitar nuevas apuestas",
+  "Loading control boards":"Cargando panel de control",
+  "There are no animals to show":"No hay animales para mostrar",
+  "An error occurred with the animal lists":"Se produjo un error con la lista de animales",
+  "Animal number":"Número de animal",
+  "has been":"se ha",
+  "successfully":"con éxito"
 }

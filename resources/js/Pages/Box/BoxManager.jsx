@@ -6,6 +6,12 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useTranslation } from '../../TranslationContext';
 
 export default function BoxManager() {
+  let baseUrl;
+  try {
+    baseUrl = new URL('../../../img/', import.meta.url).href;
+  } catch {
+    baseUrl = '/img/lottoactivo';
+  }
   const { t, langugage } = useTranslation();
   // Estados de la Caja: 'closed' | 'open' | 'closing'
   const [cajaEstado, setCajaEstado] = useState('closed');

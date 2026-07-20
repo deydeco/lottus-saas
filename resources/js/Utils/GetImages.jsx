@@ -1,0 +1,19 @@
+// Carga de forma sincrónica las URLs de todas las imágenes dentro de src/resources/img
+const images = import.meta.glob('/resources/img/*/*.{png,jpg,jpeg,svg,webp}', {
+  eager: true,
+  import: 'default'
+});
+
+/**
+ * Obtiene la ruta absoluta procesada de la imagen.
+ * @param {number|string} image - Número o nombre del animalito (ej: 1, 01, "05")
+ * @param {string} folder - Nombre de la carpeta de la lotería (ej: "loteria1")
+ * @param {string} extension - Extensión de la imagen (por defecto "png")
+ * @returns {string|null} URL lista para usar en <img src="..." />
+ */
+export const getImageNumber = (image, folder, extension = 'png') => {
+
+  const path = `/resources/img/${folder}/${image}.${extension}`;
+
+  return images[path] || null;
+};

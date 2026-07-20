@@ -29,6 +29,7 @@ class AnimalAdmissionController extends Controller
                 return [
                     'id'   => $lottery->id,
                     'name' => $lottery->name,
+                    'folder' => $lottery->folder,
                 ];
             });
 
@@ -76,7 +77,7 @@ class AnimalAdmissionController extends Controller
                     'name'      => $animal->name,
                     'color'     => $animal->color,
                     'image'     => $animal->image,
-                    'isBlocked' => (bool) ($animal->is_blocked ?? false),
+                    'isBlocked' => (bool) ($animal->active ?? false),
                 ];
             });
 
@@ -105,6 +106,7 @@ class AnimalAdmissionController extends Controller
      */
     public function toggleAnimalStatus(Request $request)
     {
+
         try {
             // 1. Validar los parámetros de entrada requeridos para la operación
             $request->validate([
@@ -116,14 +118,13 @@ class AnimalAdmissionController extends Controller
             $lottoId   = $request->input('lotto_id');
             $number    = $request->input('number');
             $isBlocked = $request->input('is_blocked');
-
             // 2. Ejecutar la actualización
             $rowsAffected = DB::table('animals')
-                ->where('lotto_id', $lottoId)
-                ->where('number', $number)
-                ->update([
-                    'is_blocked' => $isBlocked,
-                    'updated_at' => now()
+            ->where('lotto_id', $lottoId)
+            ->where('number', $number)
+            ->update([
+                'active' => $isBlocked,
+                'updated_at' => now()
                 ]);
 
             // 3. Retornar respuesta estructurada según el éxito de la transacción

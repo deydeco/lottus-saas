@@ -259,7 +259,7 @@ class BetsController extends Controller
             $bets = BetsTemp::where('user_id', $userId)->get();
             $ticket = $this->ticket($table);
             $serial = $this->serial($table);
-            if($data->success) {
+            // if($data->success) {
                 return DB::transaction(function () use ($bets, $ticket, $serial, $userId, $wallet, $betsAmount) {
                     foreach ($bets as $bet) {
                         $register = [
@@ -295,23 +295,23 @@ class BetsController extends Controller
                         'description' => 'Balance deduction for bet payment',
                         'serial' => $serial,
                         'ticket' => $ticket]);
-                        if($discount) {
-                            BetsTemp::where('user_id', $userId)->delete();
-                            $notify = [
-                                'user_id' => $userId,
-                                'type' => 'success',
-                                'title' => 'Bet generated',
-                                'description' => 'Your bet has been successfully generated, under ticket number #' . $serial,
-                                'image_url' => '',
-                                'action_url' => '',
-                            ];
-                            $notification = new NotificationsController;
-                            $notification->createNotification($notify);
-                            return response()->json(['success' => true, 'bet' => $lastBet, 'message' => 'Your bet has been successfully generated, under ticket number #' . $serial]);
-                        }
-                        return response()->json(['success' => false, 'bet' => $lastBet, 'message' =>'Error trying to place the bet, you may not have enough funds.']);
-                    });
-                }
+                    if($discount) {
+                        BetsTemp::where('user_id', $userId)->delete();
+                        $notify = [
+                            'user_id' => $userId,
+                            'type' => 'success',
+                            'title' => 'Bet generated',
+                            'description' => 'Your bet has been successfully generated, under ticket number #' . $serial,
+                            'image_url' => '',
+                            'action_url' => '',
+                        ];
+                        $notification = new NotificationsController;
+                        $notification->createNotification($notify);
+                        return response()->json(['success' => true, 'bet' => $lastBet, 'message' => 'Your bet has been successfully generated, under ticket number #' . $serial]);
+                    }
+                    return response()->json(['success' => false, 'bet' => $lastBet, 'message' =>'Error trying to place the bet, you may not have enough funds.']);
+                });
+            // }
             return response()->json([
                 'success' => false,
                 'message' =>  'The balance is not sufficient to place the bet.',
@@ -729,27 +729,27 @@ class BetsController extends Controller
                 ]);
             }
 
-            // Validación de saldo total calculado correctamente
-            $verifyBalance = $wallet->verifyBalance(['amount' => $totalRequiredAmount]);
-            $verifyData = $verifyBalance->getData();
+            // // Validación de saldo total calculado correctamente
+            // $verifyBalance = $wallet->verifyBalance(['amount' => $totalRequiredAmount]);
+            // $verifyData = $verifyBalance->getData();
 
-            if (!$verifyData->success) {
-                return response()->json([
-                    'success' => false,
-                    'message' => $verifyData->message ?? 'Error verifying balance.',
-                    'amountBet' => $verifyData->discount ?? 0,
-                    'bet' => $bets,
-                ]);
-            }
+            // if (!$verifyData->success) {
+            //     return response()->json([
+            //         'success' => false,
+            //         'message' => $verifyData->message ?? 'Error verifying balance.',
+            //         'amountBet' => $verifyData->discount ?? 0,
+            //         'bet' => $bets,
+            //     ]);
+            // }
 
-            if ($verifyData->balanceCurrent < $totalRequiredAmount) {
-                return response()->json([
-                    'success' => false,
-                    'message' =>  'Your balance is insufficient. Total required for this bet: '.number_format($totalRequiredAmount, 2, '.', '').'. Available: '.number_format($verifyData->discount, 2, '.', ''),
-                    'bet' => $bets,
-                    'amountBet' => $verifyData->discount ?? 0,
-                ]);
-            }
+            // if ($verifyData->balanceCurrent < $totalRequiredAmount) {
+            //     return response()->json([
+            //         'success' => false,
+            //         'message' =>  'Your balance is insufficient. Total required for this bet: '.number_format($totalRequiredAmount, 2, '.', '').'. Available: '.number_format($verifyData->discount, 2, '.', ''),
+            //         'bet' => $bets,
+            //         'amountBet' => $verifyData->discount ?? 0,
+            //     ]);
+            // }
 
             // Si pasa todas las validaciones anteriores, se permite apostar
             return \DB::transaction(function () use ($finalGroupedBets, $userId, $wallet, $totalRequiredAmount, $lottoId, $table) {

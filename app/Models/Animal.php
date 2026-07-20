@@ -13,5 +13,6 @@ class Animal extends Model
         'color',
         'parity',
         'image',
+        'active',
     ];
 }
