@@ -95,6 +95,34 @@ export default function AuthenticatedLayout({ header, children }) {
                 </NavLink>
 
                 <NavLink
+                  href={route('box')}
+                  active={route().current('box')}
+                >
+                  {t("Box")}
+                </NavLink>
+
+                <NavLink
+                  href={route('monitor')}
+                  active={route().current('monitor')}
+                >
+                  {t("Monitor")}
+                </NavLink>
+
+                <NavLink
+                  href={route('manager/animals')}
+                  active={route().current('manager/animals')}
+                >
+                  {t("Manager Animals")}
+                </NavLink>
+
+                <NavLink
+                  href={route('tickets')}
+                  active={route().current('tickets')}
+                >
+                  {t("Tickets")}
+                </NavLink>
+
+                {/* <NavLink
                   href={route('deposit')}
                   active={route().current('deposit')}
                 >
@@ -106,7 +134,7 @@ export default function AuthenticatedLayout({ header, children }) {
                   active={route().current('withdrawal')}
                 >
                   {t("Withdrawals")}
-                </NavLink>
+                </NavLink> */}
 
                 <NavLink
                   href={route('room')}
@@ -133,7 +161,7 @@ export default function AuthenticatedLayout({ header, children }) {
                   href={route('plays')}
                   active={route().current('plays')}
                 >
-                  {t("My plays")}
+                  {t("Plays")}
                 </NavLink>
 
                 {/* <NavLink
@@ -311,6 +339,13 @@ export default function AuthenticatedLayout({ header, children }) {
             </ResponsiveNavLink>
 
             <ResponsiveNavLink
+              href={route('tickets')}
+              active={route().current('tickets')}
+            >
+              {t("Tickets")}
+            </ResponsiveNavLink>
+
+            {/* <ResponsiveNavLink
               href={route('deposit')}
               active={route().current('deposit')}
             >
@@ -322,7 +357,7 @@ export default function AuthenticatedLayout({ header, children }) {
               active={route().current('withdrawal')}
             >
               {t("Withdrawals")}
-            </ResponsiveNavLink>
+            </ResponsiveNavLink> */}
 
             <ResponsiveNavLink
               href={route('room')}
@@ -349,7 +384,7 @@ export default function AuthenticatedLayout({ header, children }) {
               href={route('plays')}
               active={route().current('plays')}
             >
-              {t("My plays")}
+              {t("Plays")}
             </ResponsiveNavLink>
 
             {/* <ResponsiveNavLink

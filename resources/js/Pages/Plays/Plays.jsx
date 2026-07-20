@@ -255,7 +255,7 @@ export default function Plays() {
     <AuthenticatedLayout
       header={
         <h2 className="text-xl font-semibold leading-tight text-gray-800">
-          <FontAwesomeIcon icon="clock-rotate-left" /> {t("My plays")}
+          <FontAwesomeIcon icon="clock-rotate-left" /> {t("Plays")}
         </h2>
       }
     >

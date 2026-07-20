@@ -76,6 +76,7 @@ import {
   faCommentSlash,
   faComment,
   faPrint,
+  faBarChart,
 } from '@fortawesome/free-solid-svg-icons';
 import { faTwitter, faGithub } from '@fortawesome/free-brands-svg-icons';
 
@@ -153,7 +154,8 @@ library.add(
   faUnlockKeyhole,
   faCommentSlash,
   faComment,
-  faPrint
+  faPrint,
+  faBarChart
 );
 
 export default library;

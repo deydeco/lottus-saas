@@ -60,7 +60,7 @@ class TicketWinners extends Command
                         ['prize', '=', 0],
                     ])->update([
                         'prize' => 1,
-                        'paid' => 1,
+                        // 'paid' => 1,
                         'award' => \DB::raw("amount * {$multiplier}")
                     ]);
             }

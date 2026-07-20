@@ -16,6 +16,8 @@ use App\Http\Controllers\Cashier\BanksController;
 use App\Http\Controllers\Notification\NotificationsController;
 use App\Http\Controllers\Dashboard\DashboardsController;
 use App\Http\Controllers\PrinterController;
+use App\Http\Controllers\BetMonitoringController;
+use App\Http\Controllers\AnimalAdmissionController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -39,13 +41,29 @@ Route::middleware(['auth', 'verified'])->group(function () {
         return Inertia::render('Dashboard');
     })->name('dashboard');
 
-    Route::get('/deposit', function () {
-        return Inertia::render('Deposit/Deposit');
-    })->name('deposit');
+    Route::get('/box', function () {
+        return Inertia::render('Box/BoxManager');
+    })->name('box');
 
-    Route::get('/withdrawal', function () {
-        return Inertia::render('Withdrawal/Withdrawal');
-    })->name('withdrawal');
+    Route::get('/monitor', function () {
+        return Inertia::render('Monitor/Monitor');
+    })->name('monitor');
+
+    Route::get('/manager/animals', function () {
+        return Inertia::render('ManagerAnimals/ManagerAnimals');
+    })->name('manager/animals');
+
+    Route::get('/tickets', function () {
+        return Inertia::render('Tickets/TicketManagerDashboard');
+    })->name('tickets');
+
+    // Route::get('/deposit', function () {
+    //     return Inertia::render('Deposit/Deposit');
+    // })->name('deposit');
+
+    // Route::get('/withdrawal', function () {
+    //     return Inertia::render('Withdrawal/Withdrawal');
+    // })->name('withdrawal');
 
     Route::get('/room', function () {
         return Inertia::render('Room/Room');
@@ -153,6 +171,13 @@ Route::middleware('auth')->group(function () {
 
     /*Dashboards*/
     Route::get('/dashboard/data', [DashboardsController::class, 'getDashboard']);
+
+    /*Monitor de animalitos*/
+    Route::get('/monitor/data', [BetMonitoringController::class, 'getMostPlayedNumbers']);
+    Route::get('/manager-animals/list', [AnimalAdmissionController::class, 'getActiveLotteries']);
+    Route::get('/manager-animals', [AnimalAdmissionController::class, 'getLotteryAnimals']);
+    Route::put('/manager-animals/toggle', [AnimalAdmissionController::class, 'toggleAnimalStatus']);
+
 
     /*Printer*/
     Route::post('/printer', [PrinterController::class, 'generateTicket']);
