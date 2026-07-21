@@ -176,7 +176,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/monitor/data', [BetMonitoringController::class, 'getMostPlayedNumbers']);
     Route::get('/manager-animals/list', [AnimalAdmissionController::class, 'getActiveLotteries']);
     Route::get('/manager-animals', [AnimalAdmissionController::class, 'getLotteryAnimals']);
-    Route::put('/manager-animals/toggle', [AnimalAdmissionController::class, 'toggleAnimalStatus']);
+    Route::put('/manager-animals/animal-toggle', [AnimalAdmissionController::class, 'toggleAnimalStatus']);
+    Route::put('/manager-animals/lottery-toggle', [AnimalAdmissionController::class, 'toggleLotteryStatus']);
+    Route::put('/manager-animals/draw-toggle', [AnimalAdmissionController::class, 'toggleDrawStatus']);
 
 
     /*Printer*/
