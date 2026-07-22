@@ -13,9 +13,15 @@ import LanguageDropdown from '../Components/LanguageDropdown';
 // import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import OfficialRate from '@/Utils/OfficialRate';
 import ScrollToTopButton from "@/Components/ScrollToTopButton";
+import ModalCustom from "@/Components/ModalCustom";
+import BoxManager from "@/Pages/Box/BoxManager";
 export default function AuthenticatedLayout({ header, children }) {
   const { t, changeLanguage, language } = useTranslation();
   const [balance, setBalance] = useState([]);
+  const [boxStatus, setBoxStatus] = useState('closed');
+  const [boxStatusMenu, setBoxStatusMenu] = useState(false);
+  const [openModalInfo, setOpenModalInfo] = useState(false);
+
   const user = usePage().props.auth.user;
 
   const fetchBalance = async () => {
@@ -33,9 +39,42 @@ export default function AuthenticatedLayout({ header, children }) {
     }
   };
 
+  const box = async () => {
+    const apiUrl = '/box/status';
+    const response = await axios.get(apiUrl);
+    const data = response.data;
+
+    setBoxStatusMenu(data.is_open);
+    setBoxStatus(data.is_open ? 'open' : 'closed');
+  };
+
+  const boxOpenModal = async () => {
+    await box();
+    setOpenModalInfo(true);
+  };
+
+  let CLEAR;
+  const boxCloseModal = async () => {
+    clearTimeout(CLEAR);
+    await box();
+    setOpenModalInfo(false);
+console.log(boxStatusMenu);
+
+    CLEAR = setTimeout(() => {
+      if (!boxStatusMenu) {
+        const lobbyNavBtn = document.querySelector('.lobby-nav-btn');
+        if (lobbyNavBtn) {
+          setTimeout(() => {
+            lobbyNavBtn.click();
+          }, 1000);
+        }
+      }
+    }, 1000);
+  };
+
   useEffect(() => {
     fetchBalance();
-
+    box();
     // Escuchar el evento personalizado
     window.addEventListener('update-balance', fetchBalance);
 
@@ -48,6 +87,21 @@ export default function AuthenticatedLayout({ header, children }) {
 
   return (
     <div className="h-dvh bg-gray-100 overflow-y-auto">
+      <ModalCustom
+        open={openModalInfo}
+        titleModal=''
+        iconTitle=''
+        showBtnClose={true}
+        maxWidth = 'full'
+        onClose={() => boxCloseModal()}
+        dialogClassName='flex justify-center'
+      >
+        {
+          !boxStatus.is_open && (
+            <BoxManager status={boxStatus} />
+          )
+        }
+      </ModalCustom>
       <nav className="border-b border-gray-100 bg-blue-950 z-50 fixed w-[100%] top-0">
         <div className="mx-auto max-w-8xl px-4 sm:px-6 lg:px-8">
           <div className="flex h-16 justify-between">
@@ -87,61 +141,95 @@ export default function AuthenticatedLayout({ header, children }) {
 
               {/* Enlaces de navegación de Escritorio: visible en LG y superiores (hidden hasta lg) */}
               <div className="hidden space-x-8 lg:-my-px lg:ms-10 lg:flex ">
-                <NavLink
-                  href={route('dashboard')}
-                  active={route().current('dashboard')}
-                >
-                  {t("Lobby")}
-                </NavLink>
+                {/*
+                  Para condicionar rutas según boxStatusMenu, es mejor controlar el acceso a las rutas desde el backend (archivo web.php).
+                  Puedes pasar el estado boxStatusMenu al backend usando una petición AJAX o Inertia, y condicionar el renderizado de rutas ahí.
+                  Mientras tanto, aquí solo elegimos la ruta según boxStatusMenu.
+                */}
+
+                {boxStatusMenu ? (
+                  <NavLink
+                    href={route('dashboard')}
+                    active={route().current('dashboard')}
+                    className="lobby-nav-btn"
+                  >
+                    {t("Lobby")}
+                  </NavLink>
+                ) : (
+                  <NavLink
+                    href={route('dashboard-lock')}
+                    active={route().current('dashboard-lock')}
+                    className="lobby-nav-btn"
+                  >
+                    {t("Lobby")}
+                  </NavLink>
+                )}
+
+
 
                 <NavLink
-                  href={route('box')}
-                  active={route().current('box')}
+                  as="button"
+                  type="button"
+                  href="#"
+                  onClick={(e) => {
+                    e.preventDefault(); // evita recarga de vista
+                    boxOpenModal();
+                  }}
                 >
                   {t("Box")}
                 </NavLink>
 
-                <NavLink
-                  href={route('monitor')}
-                  active={route().current('monitor')}
-                >
-                  {t("Monitor")}
-                </NavLink>
 
-                <NavLink
-                  href={route('manager/animals')}
-                  active={route().current('manager/animals')}
-                >
-                  {t("Manager Animals")}
-                </NavLink>
+                {boxStatusMenu && (
+                  <NavLink
+                    href={route('monitor')}
+                    active={route().current('monitor')}
+                  >
+                    {t("Monitor")}
+                  </NavLink>
+                )}
 
-                <NavLink
-                  href={route('tickets')}
-                  active={route().current('tickets')}
-                >
-                  {t("Tickets")}
-                </NavLink>
+                {boxStatusMenu && (
+                  <NavLink
+                    href={route('manager/animals')}
+                    active={route().current('manager/animals')}
+                  >
+                    {t("Manager Animals")}
+                  </NavLink>
+                )}
 
-                {/* <NavLink
-                  href={route('deposit')}
-                  active={route().current('deposit')}
-                >
-                  {t("Deposits")}
-                </NavLink>
+                {boxStatusMenu && (
+                  <NavLink
+                    href={route('tickets')}
+                    active={route().current('tickets')}
+                  >
+                    {t("Tickets")}
+                  </NavLink>
+                )}
 
-                <NavLink
-                  href={route('withdrawal')}
-                  active={route().current('withdrawal')}
-                >
-                  {t("Withdrawals")}
-                </NavLink> */}
 
-                <NavLink
-                  href={route('room')}
-                  active={route().current('room')}
-                >
-                  {t("Game room")}
-                </NavLink>
+                  {/* <NavLink
+                    href={route('deposit')}
+                    active={route().current('deposit')}
+                  >
+                    {t("Deposits")}
+                  </NavLink>
+
+                  <NavLink
+                    href={route('withdrawal')}
+                    active={route().current('withdrawal')}
+                  >
+                    {t("Withdrawals")}
+                  </NavLink> */}
+
+                {boxStatusMenu && (
+                  <NavLink
+                    href={route('room')}
+                    active={route().current('room')}
+                  >
+                    {t("Game room")}
+                  </NavLink>
+                )}
 
                 {/*<NavLink
                   href={route('parlay')}
@@ -150,19 +238,24 @@ export default function AuthenticatedLayout({ header, children }) {
                   {t("Parlay")}
                 </NavLink> */}
 
-                <NavLink
-                  href={route('results')}
-                  active={route().current('results')}
-                >
-                  {t("Game results")}
-                </NavLink>
+                {boxStatusMenu && (
+                  <NavLink
+                    href={route('results')}
+                    active={route().current('results')}
+                  >
+                    {t("Game results")}
+                  </NavLink>
+                )}
 
-                <NavLink
-                  href={route('plays')}
-                  active={route().current('plays')}
-                >
-                  {t("Plays")}
-                </NavLink>
+                {boxStatusMenu && (
+                  <NavLink
+                    href={route('plays')}
+                    active={route().current('plays')}
+                  >
+                    {t("Plays")}
+                  </NavLink>
+                )}
+
 
                 {/* <NavLink
                   href={route('notebook')}
@@ -177,7 +270,6 @@ export default function AuthenticatedLayout({ header, children }) {
                 >
                   {t("My alarms")}
                 </NavLink> */}
-
                 <div className='flex !justify-center !items-center'>
                   <LanguageDropdown
                     className="pe-4"

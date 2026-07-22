@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Layers, Lock, Unlock, ShieldAlert, CheckCircle, RefreshCw } from 'lucide-react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head } from '@inertiajs/react';
-import { getImageNumber } from "@/Utils/GetImages";
+import { getImage } from "@/Utils/GetImages";
 import { useTranslation } from '../../TranslationContext';
 import axios from 'axios';
 
@@ -39,7 +39,7 @@ function StatusButton({ active, loading, onClick, label }) {
 
 function AnimalImage({ number, alt, className, folder }) {
   const [error, setError] = useState(false);
-  const src = !error && folder ? getImageNumber(number, folder) : '/resources/img/logo_lottus.png';
+  const src = !error && folder ? getImage(number, folder) : '/resources/img/logo_lottus.png';
   return (
     <div className="rounded-full bg-white border border-gray-200 flex items-center justify-center w-14 h-14 overflow-hidden">
       <img
@@ -443,17 +443,30 @@ export default function ManagerAnimals() {
                 {draws.length > 0 ? (
                   <>
                     <div className="w-full sm:w-auto">
-                      <select
-                        value={selectedDrawId || ''}
-                        onChange={(e) => setSelectedDraw(Number(e.target.value))}
-                        className="border border-gray-200 rounded-lg p-2 text-xs font-semibold bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-[#0f2447] w-full sm:w-auto"
-                      >
-                        {draws.map(draw => (
-                          <option key={draw.id} value={draw.id}>
-                            {draw.description} {!draw.active ? `(${t('Disabled')})` : ""}
-                          </option>
-                        ))}
-                      </select>
+                      <div className="relative w-full sm:w-auto">
+                        <select
+                          value={selectedDrawId || ''}
+                          onChange={(e) => setSelectedDraw(Number(e.target.value))}
+                          className="peer border border-gray-300 rounded-lg p-2 text-xs font-semibold bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-[#0f2447] w-full sm:w-auto appearance-none pr-7 transition-all"
+                          style={{
+                            backgroundPosition: 'right 0.75rem center',
+                            backgroundRepeat: 'no-repeat',
+                            backgroundSize: '1.25em',
+                          }}
+                        >
+                          {draws.map(draw => (
+                            <option key={draw.id} value={draw.id}>
+                              {draw.description} {!draw.active ? `(${t('Disabled')})` : ""}
+                            </option>
+                          ))}
+                        </select>
+                        <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-400">
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                            <path d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round"/>
+                          </svg>
+                        </span>
+                      </div>
+
                     </div>
                     {(() => {
                       const selDraw = draws.find(d => d.id === selectedDrawId) || draws[0];

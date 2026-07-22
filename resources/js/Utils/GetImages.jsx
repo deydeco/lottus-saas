@@ -3,6 +3,10 @@ const images = import.meta.glob('/resources/img/*/*.{png,jpg,jpeg,svg,webp}', {
   eager: true,
   import: 'default'
 });
+const imagesRoot = import.meta.glob('/resources/img/*.{png,jpg,jpeg,svg,webp}', {
+  eager: true,
+  import: 'default'
+});
 
 /**
  * Obtiene la ruta absoluta procesada de la imagen.
@@ -11,9 +15,14 @@ const images = import.meta.glob('/resources/img/*/*.{png,jpg,jpeg,svg,webp}', {
  * @param {string} extension - Extensión de la imagen (por defecto "png")
  * @returns {string|null} URL lista para usar en <img src="..." />
  */
-export const getImageNumber = (image, folder, extension = 'png') => {
-
-  const path = `/resources/img/${folder}/${image}.${extension}`;
-
-  return images[path] || null;
+export const getImage = (image, folder = '', extension = 'png') => {
+  // Construir la ruta relativa de la imagen
+  let relativePath = '';
+  if (folder !== '') {
+    relativePath = `/resources/img/${folder}/${image}.${extension}`;
+    return images[relativePath];
+  } else {
+    relativePath = `/resources/img/${image}.${extension}`;
+    return imagesRoot[relativePath];
+  }
 };

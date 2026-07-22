@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import axios from "axios";
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import Section from "@/Components/Section";
-import { Head } from '@inertiajs/react';
+import { Head, usePage } from '@inertiajs/react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useTranslation } from '../TranslationContext';
 import AccountSummary from "./Dashboard/AccountSummary";
@@ -10,8 +10,11 @@ import DelayAnalytics from "./Dashboard/DelayAnalytics";
 import DrawResults from "./Dashboard/DrawResults";
 import RecentBets from "./Dashboard/RecentBets";
 import SpecialStrategies from "./Dashboard/SpecialStrategies";
+import { getImage } from "@/Utils/GetImages";
+import ModalCustom from "@/Components/ModalCustom";
 
 export default function Dashboard() {
+  const user = usePage().props.auth.user;
   const { t } = useTranslation();
   const [balance, setBalance] = useState(0);
   const [dataSummary, setDataSummary] = useState([]);
@@ -23,8 +26,15 @@ export default function Dashboard() {
   const [nameLotteryDefault, setNameLotteryDefault] = useState([]);
   const [folderLotteryDefault, setFolderLotteryDefault] = useState([]);
   const [error, setError] = useState(null);
+  const [openModalInfo, setOpenModalInfo] = useState(false);
+  const [imageInfo, setImageInfo] = useState('logo_lottus');
+
 
   const fetchDashboard = async () => {
+    if (user.status !== '') {
+      setImageInfo(getImage('logo_lottus'));
+      setOpenModalInfo(true);
+    }
     try {
       const apiUrl = '/dashboard/data';
       const response = await axios.get(apiUrl);
@@ -46,6 +56,23 @@ export default function Dashboard() {
     }
   };
 
+  const closeInfo = async () => {
+    try {
+      const apiUrl = '/dashboard/info';
+      const response = await axios.post(apiUrl, {show: 1});
+      const data = response.data;
+      if (data.success) {
+        setOpenModalInfo(false);
+      }
+    } catch (e) {
+      console.error("Fallo al cargar los datos:", e);
+      const errorMessage = e.response && e.response.data
+        ? `Error del servidor: ${e.response.status}`
+        : `Error de red/petición: ${e.message}`;
+      setError(`Error al cargar los datos del dashboard. ${errorMessage}`);
+    }
+  }
+
   const fetchBalance = async () => {
     try {
       const apiUrl = '/wallet/get-balance';
@@ -58,6 +85,10 @@ export default function Dashboard() {
         : `Error de red/petición: ${e.message}`;
       setError(`Error al cargar el saldo. ${errorMessage}`);
     }
+  };
+
+  const openBoxModal = () => {
+    setOpenModalInfo(true);
   };
 
   useEffect(() => {
@@ -77,6 +108,17 @@ export default function Dashboard() {
     >
       <Head title={t("Dashboard")} />
       <div className='grid grid-cols-1 lg:grid-cols-12 gap-6 mt-4 p-4'>
+        <ModalCustom
+          open={openModalInfo}
+          titleModal=''
+          iconTitle=''
+          showBtnClose={true}
+          maxWidth = 'full'
+          onClose={() => closeInfo()}
+          dialogClassName='flex justify-center'
+        >
+          <img src={imageInfo} />
+        </ModalCustom>
 
         <div className='lg:col-span-7'>
           <Section className='mb-4' classBody='!p-4 !rounded-[16px] !border-4 !border-blue-100'>

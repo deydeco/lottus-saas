@@ -15,6 +15,7 @@ use App\Http\Controllers\Cashier\WithdrawalsController;
 use App\Http\Controllers\Cashier\BanksController;
 use App\Http\Controllers\Notification\NotificationsController;
 use App\Http\Controllers\Dashboard\DashboardsController;
+use App\Http\Controllers\Box\CashRegisterController;
 use App\Http\Controllers\PrinterController;
 use App\Http\Controllers\BetMonitoringController;
 use App\Http\Controllers\AnimalAdmissionController;
@@ -41,9 +42,17 @@ Route::middleware(['auth', 'verified'])->group(function () {
         return Inertia::render('Dashboard');
     })->name('dashboard');
 
-    Route::get('/box', function () {
-        return Inertia::render('Box/BoxManager');
-    })->name('box');
+    Route::get('/dashboard-lock', function () {
+        return Inertia::render('Dashboard/LockScreen');
+    })->name('dashboard-lock');
+
+
+
+
+    // Route::get('/box', function () {
+    //     // return Inertia::render('Box/CashRegisterStatus');
+    //     return Inertia::render('Box/BoxManager');
+    // })->name('box');
 
     Route::get('/monitor', function () {
         return Inertia::render('Monitor/Monitor');
@@ -171,6 +180,7 @@ Route::middleware('auth')->group(function () {
 
     /*Dashboards*/
     Route::get('/dashboard/data', [DashboardsController::class, 'getDashboard']);
+    Route::post('/dashboard/info', [DashboardsController::class, 'toggleInfo']);
 
     /*Monitor de animalitos*/
     Route::get('/monitor/data', [BetMonitoringController::class, 'getMostPlayedNumbers']);
@@ -183,6 +193,11 @@ Route::middleware('auth')->group(function () {
 
     /*Printer*/
     Route::post('/printer', [PrinterController::class, 'generateTicket']);
+
+    /*Box*/
+    Route::get('/box/status', [CashRegisterController::class, 'currentStatus']);
+    Route::post('/box/open', [CashRegisterController::class, 'open']);
+    Route::post('/box/close', [CashRegisterController::class, 'close']);
 
 });
 

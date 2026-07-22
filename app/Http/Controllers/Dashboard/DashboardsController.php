@@ -290,9 +290,8 @@ class DashboardsController extends Controller
         return response()->json(['success' => true, $data]);
     }
 
-
-     public function resultOfDay()
-     {
+    public function resultOfDay()
+    {
          $today = Carbon::today('America/Caracas');
          $winners = WinningNumber::where('date_draw', $today)
              ->orderBy('lotto_id')
@@ -734,4 +733,13 @@ class DashboardsController extends Controller
         return $result;
     }
 
+    public function toggleInfo(Request $request): JsonResponse {
+        $user = Auth::user();
+        $user->status = '';
+        $user->save();
+        if($user) {
+            return response()->json(['success' => true]);
+        }
+        return response()->json(['success' => false]);
+    }
 }
