@@ -63,7 +63,7 @@ function Draws({
                         role="button"
                         tabIndex={draw.active === 1 ? 0 : undefined}
                         onKeyDown={draw.active === 1 ? (e) => { if (e.key === 'Enter') handleCheckboxChange(draw.id); } : undefined}
-                        className={`flex justify-between px-4 items-center cursor-pointer pointer w-[100%] h-[47px] bg-white rounded-lg shadow-sm transition duration-300 hover:shadow-lg transform hover:scale-[1.03] text-center ${
+                        className={`${draw.is_blocked === 1 ? 'hidden':'flex'} justify-between px-4 items-center cursor-pointer pointer w-[100%] h-[47px] bg-white rounded-lg shadow-sm transition duration-300 hover:shadow-lg transform hover:scale-[1.03] text-center ${
                           Array.isArray(finalSelection) && finalSelection.includes(draw.id) ? ' !bg-gradient-to-tr !bg-green-50 border-2 border-green-400' : ''
                         }`}
                       >

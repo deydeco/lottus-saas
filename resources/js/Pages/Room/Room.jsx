@@ -11,6 +11,8 @@ import Section from '@/Components/Section';
 import { useDrawsSelection } from './Actions/useDrawsSelection';
 import { useTranslation } from '../../TranslationContext';
 import SecondaryButton from '@/Components/SecondaryButton';
+import { getImage } from "@/Utils/GetImages";
+import ModalCustom from "@/Components/ModalCustom";
 import { route } from 'ziggy-js';
 
 const initialState = {
@@ -44,6 +46,8 @@ export default function Room() {
   const [state, dispatch] = useReducer(reducerFn, initialState);
   const { bets, draws, lottery, folder, idLotto, lotteries, loading, error } = state;
   const [ minMaxAmount, setMinMaxAmount] = useState([]);
+  const [imageCartel, setImageCartel] = useState('');
+  const [openModalInfo, setOpenModalInfo] = useState(false);
 
   const {
     checkedDraws,
@@ -67,8 +71,6 @@ export default function Room() {
       const lottoName = response.data[0]?.name;
       setMinMaxAmount(response.data);
 
-
-      console.log(minMaxAmount);
       dispatch({ type: 'SET_FOLDER', payload: folderImg });
       dispatch({ type: 'SET_LOTTERIES', payload: response.data });
 
@@ -164,7 +166,7 @@ export default function Room() {
     fetchLotteries();
     return () => {
       if (timeDrawsRef.current) clearTimeout(timeDrawsRef.current);
-              setTabActive('plays');
+        setTabActive('plays');
     };
   }, []);
 
@@ -200,6 +202,7 @@ export default function Room() {
       }}
     >
       {lotteries.map((lottery) => (
+        lottery.active === 1 && (
         <option
           key={lottery.id}
           value={lottery.id}
@@ -207,10 +210,17 @@ export default function Room() {
           data-folder={lottery.folder}
         >
           {lottery.name}
-        </option>
+          </option>
+        )
       ))}
     </select>
   );
+
+  const openModalImage = (folder) => {
+    const img = getImage(`afiche_${folder}`);
+    setImageCartel(img);
+    setOpenModalInfo(true);
+  };
   return (
     <AuthenticatedLayout
       header={
@@ -223,11 +233,36 @@ export default function Room() {
     >
       <Head title="Game room" />
 
+      <ModalCustom
+        open={openModalInfo}
+        titleModal=''
+        iconTitle=''
+        showBtnClose={true}
+        maxWidth = '3xl'
+        onClose={() => setOpenModalInfo(false)}
+        dialogClassName='flex justify-center'
+      >
+        <img src={getImage(`afiche_${ folder }`, folder) ?? getImage('logo_lottus')} />
+      </ModalCustom>
+
       <div className="py-6">
         <div className="mx-auto max-w-full sm:px-6 lg:px-8">
           <div className="overflow-hidden bg-white shadow-sm sm:rounded-lg">
             <Section
-              title={<> <span className='pe-4'>{t("Agency")}</span> {listLotteries} <a href="resources/img/ruleta_lotto_activo.jpg" target="blank_"><FontAwesomeIcon icon="image" className='float-end pr-4 pt-2 items-center' /></a></>}
+              title={
+                <>
+                  <span className='pe-4'>{t("Agency")}</span>
+                  {listLotteries}
+                  <button
+                    onClick={() => openModalImage(folder)}
+                    className='float-end'
+                    title={ t('Show poster')}
+                  >
+                    <FontAwesomeIcon icon="image" className='w-auto float-end pr-4 pt-2 items-center' />
+                  </button>
+                </>
+              }
+
               className='!shadow-none'
               classTitle='!bg-blue-100 !text-blue-800 !text-left ps-8'
             >

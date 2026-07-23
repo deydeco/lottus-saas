@@ -19,6 +19,7 @@ use App\Http\Controllers\Box\CashRegisterController;
 use App\Http\Controllers\PrinterController;
 use App\Http\Controllers\BetMonitoringController;
 use App\Http\Controllers\AnimalAdmissionController;
+use App\Http\Controllers\DownloadImagesController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -45,8 +46,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/dashboard-lock', function () {
         return Inertia::render('Dashboard/LockScreen');
     })->name('dashboard-lock');
-
-
 
 
     // Route::get('/box', function () {
@@ -186,10 +185,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/monitor/data', [BetMonitoringController::class, 'getMostPlayedNumbers']);
     Route::get('/manager-animals/list', [AnimalAdmissionController::class, 'getActiveLotteries']);
     Route::get('/manager-animals', [AnimalAdmissionController::class, 'getLotteryAnimals']);
-    Route::put('/manager-animals/animal-toggle', [AnimalAdmissionController::class, 'toggleAnimalStatus']);
-    Route::put('/manager-animals/lottery-toggle', [AnimalAdmissionController::class, 'toggleLotteryStatus']);
-    Route::put('/manager-animals/draw-toggle', [AnimalAdmissionController::class, 'toggleDrawStatus']);
-
+    Route::put('/manager-animals/animal-toggle', [AnimalAdmissionController::class, 'setUserActivation']);
 
     /*Printer*/
     Route::post('/printer', [PrinterController::class, 'generateTicket']);
@@ -198,6 +194,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/box/status', [CashRegisterController::class, 'currentStatus']);
     Route::post('/box/open', [CashRegisterController::class, 'open']);
     Route::post('/box/close', [CashRegisterController::class, 'close']);
+
+    /*Descargar magenes de loterias*/
+    Route::get('/images/download', [DownloadImagesController::class, 'downloadAnimalImages']);
 
 });
 

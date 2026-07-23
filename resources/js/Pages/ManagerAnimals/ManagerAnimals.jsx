@@ -218,7 +218,7 @@ export default function ManagerAnimals() {
             // Para mantener compatibilidad con la lógica previa (y la instrucción),
             // true significa ACTIVO, false BLOQUEADO
             // ¡PERO la mayoría de backend regresan 0 = bloqueado = NO activo!
-            isBlocked = animal.isBlocked; // true = activo
+            isBlocked = !animal.isBlocked; // true = activo
           } else {
             // Si viene numerico:
             // 1 = activo (mostrar como activo), 0 = bloqueado (mostrar como bloqueado)
@@ -265,8 +265,9 @@ export default function ManagerAnimals() {
       }
       const putData = {
         lotto_id: selectedLottery[0],
-        number: animal.number,
-        is_blocked: newIsBlockedValue
+        animal_id: animal.id,
+        is_blocked: newIsBlockedValue ? true : false,
+        element: 'number'
       };
       if (selectedDrawId) {
         putData.draw_id = selectedDrawId;
@@ -287,6 +288,7 @@ export default function ManagerAnimals() {
           type: 'success',
           text: `${t('Animal number')} ${animal.number} - ${animal.name} ${t('has been')} ${newActive ? t('enabled') : t('blocked')} ${t('successfully')}.`
         });
+
         setTimeout(() => setMessage(null), 3000);
       } else if (
         response.data &&
@@ -307,6 +309,7 @@ export default function ManagerAnimals() {
         text: 'An error occurred while processing the request.'
       });
     } finally {
+      fetchAnimals();
       setActionLoadingId(null);
     }
   };
@@ -316,10 +319,15 @@ export default function ManagerAnimals() {
     setLotteryToggleLoading(lottery.id);
 
     try {
-      const result = await axios.put('/manager-animals/lottery-toggle', {
-        id: lottery.id,
-        active: !lottery.active
+      const result = await axios.put('/manager-animals/animal-toggle', {
+        lotto_id: lottery.id,
+        animal_id: null,
+        is_blocked: !lottery.active,
+        element: 'lottery',
+        draw_id: null
       });
+
+
       if (result.data && result.data.success) {
         setLotteries(prev =>
           prev.map(l => l.id === lottery.id ? { ...l, active: !lottery.active } : l)
@@ -336,6 +344,7 @@ export default function ManagerAnimals() {
         text: t('An error occurred while updating the lottery state.')
       });
     } finally {
+      fetchLotteries();
       setLotteryToggleLoading(null);
     }
   };
@@ -344,9 +353,12 @@ export default function ManagerAnimals() {
   const handleToggleDrawActive = async (draw) => {
     setDrawToggleLoading(draw.id);
     try {
-      const result = await axios.put('/manager-animals/draw-toggle', {
-        id: draw.id,
-        active: !draw.active
+      const result = await axios.put('/manager-animals/animal-toggle', {
+        lotto_id: selectedLottery[0],
+        animal_id: null,
+        is_blocked: !draw.active,
+        element: 'draw',
+        draw_id: draw.id
       });
       if (result.data && result.data.success) {
         setLotteries(prev => prev.map(lottery => ({
@@ -368,6 +380,7 @@ export default function ManagerAnimals() {
         text: t('An error occurred while updating the draw state.')
       });
     } finally {
+      fetchLotteries();
       setDrawToggleLoading(null);
     }
   };

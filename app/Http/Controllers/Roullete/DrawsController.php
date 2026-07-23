@@ -37,6 +37,7 @@ class DrawsController extends Controller
         $lotteryFolder = $lists->first()->folder ?? null;
         $winner = [];
         foreach ($lists as $key => $value) {
+            $value->is_blocked = 0;
             $winner = WinningNumber::where('lotto_id', $type_lotto)
                 ->where('draw_id', $value->number_draws)
                 ->where('date_draw', $today)
@@ -55,6 +56,36 @@ class DrawsController extends Controller
         }
 
         if($lists && count($lists) > 0) {
+            // Consultar la tabla lotteries_activations para saber si algún draw está desactivado para el usuario
+            $user_id = auth()->id();
+            if (!$user_id) {
+                $user_id = $request->input('user_id');
+            }
+
+            // Obtenemos todas las desactivaciones del usuario para estos draws y lotería
+            $drawIds = $lists->pluck('id')->toArray();
+
+            $deactivatedDraws = \DB::table('lotteries_activations')
+                ->where('user_id', $user_id)
+                ->where('lotto_id', $type_lotto)
+                ->whereIn('draw_id', $drawIds)
+                ->get(['draw_id']);
+
+            $deactivatedDrawsLookup = [];
+            foreach ($deactivatedDraws as $entry) {
+                $deactivatedDrawsLookup[$entry->draw_id] = true;
+            }
+            foreach ($lists as $draw) {
+                if (isset($deactivatedDrawsLookup[$draw->id])) {
+                    $draw->is_blocked = 1;
+                } else {
+                    // Solo se mantiene como 1 si no estaba previamente deshabilitado por hora
+                    if ($draw->is_blocked != 1) {
+                        $draw->is_blocked = 0;
+                    }
+                }
+            }
+
             return response()->json([$lists, 'success' => true, 'total' => count($lists)]);
         }
         return response()->json(['success' => false, 'message' => 'There are no draws available for this agency']);

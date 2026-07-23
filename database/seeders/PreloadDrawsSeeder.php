@@ -14,6 +14,7 @@ class PreloadDrawsSeeder extends Seeder
     public function run(): void
     {
         // Usamos la fachada DB para insertar múltiples registros
+        DB::table('draws')->truncate();
         DB::table('draws')->insert([
             // lotto_id = 1 (Lotto Activo)
             ['id' => 1, 'lotto_id' => 1, 'number_draws' => 1, 'description' => '8 Am', 'hours' => '08:00:00', 'active' => 1],
@@ -72,6 +73,20 @@ class PreloadDrawsSeeder extends Seeder
             ['id' => 47, 'lotto_id' => 4, 'number_draws' => 10, 'description' => '5 Pm', 'hours' => '17:00:00', 'active' => 1],
             ['id' => 48, 'lotto_id' => 4, 'number_draws' => 11, 'description' => '6 Pm', 'hours' => '18:00:00', 'active' => 1],
             ['id' => 49, 'lotto_id' => 4, 'number_draws' => 12, 'description' => '7 Pm', 'hours' => '19:00:00', 'active' => 1],
+
+            // lotto_id = 5 (Guacharo Activo)
+            ['id' => 50, 'lotto_id' => 5, 'number_draws' => 1, 'description' => '8 Am', 'hours' => '08:00:00', 'active' => 1],
+            ['id' => 51, 'lotto_id' => 5, 'number_draws' => 2, 'description' => '9 Am', 'hours' => '09:00:00', 'active' => 1],
+            ['id' => 52, 'lotto_id' => 5, 'number_draws' => 3, 'description' => '10 Am', 'hours' => '10:00:00', 'active' => 1],
+            ['id' => 53, 'lotto_id' => 5, 'number_draws' => 4, 'description' => '11 Am', 'hours' => '11:00:00', 'active' => 1],
+            ['id' => 54, 'lotto_id' => 5, 'number_draws' => 5, 'description' => '12 Pm', 'hours' => '12:00:00', 'active' => 1],
+            ['id' => 55, 'lotto_id' => 5, 'number_draws' => 6, 'description' => '1 Pm', 'hours' => '13:00:00', 'active' => 1],
+            ['id' => 56, 'lotto_id' => 5, 'number_draws' => 7, 'description' => '2 Pm', 'hours' => '14:00:00', 'active' => 1],
+            ['id' => 57, 'lotto_id' => 5, 'number_draws' => 8, 'description' => '3 Pm', 'hours' => '15:00:00', 'active' => 1],
+            ['id' => 58, 'lotto_id' => 5, 'number_draws' => 9, 'description' => '4 Pm', 'hours' => '16:00:00', 'active' => 1],
+            ['id' => 59, 'lotto_id' => 5, 'number_draws' => 10, 'description' => '5 Pm', 'hours' => '17:00:00', 'active' => 1],
+            ['id' => 60, 'lotto_id' => 5, 'number_draws' => 11, 'description' => '6 Pm', 'hours' => '18:00:00', 'active' => 1],
+            ['id' => 61, 'lotto_id' => 5, 'number_draws' => 12, 'description' => '7 Pm', 'hours' => '19:00:00', 'active' => 1],
         ]);
     }
 }

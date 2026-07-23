@@ -411,7 +411,7 @@ export default function Animal({ lottery, folder, finalSelection, idLotto, onRel
                       className={`${drawsSelected.length === 0 || !animal.active ? 'cursor-not-allowed' : 'cursor-pointer transition duration-300 hover:shadow-lg transform hover:scale-[1.1] hover:z-20'} p-1 w-[64px] h-[96px] bg-white rounded-xl shadow-md text-center
               ${animal.color === 'red' ? 'border-red-200' : animal.color === 'black' ? 'border-gray-200' : 'border-green-200'} border-2`}
                       onClick={() => {
-                        if (drawsSelected.length > 0) selectAnimal(animal.number);
+                        if (drawsSelected.length > 0 && animal.active) selectAnimal(animal.number);
                       }}
                       role="button"
                       tabIndex={drawsSelected.length > 0 ? 0 : undefined}

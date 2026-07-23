@@ -16,7 +16,7 @@ Artisan::command('inspire', function () {
 //     ->between('07:00', '21:00'); // Limita el rango de 7am a 9pm
 
 Schedule::command('app:update-animals-result')
-    ->cron('10,15,35,40 * * * *') // Se ejecuta en el minuto 10, 15, 35 y en el 40
+    ->cron('8,17,22,27,38,47,52,57 * * * *') // Se ejecuta en el minuto 10, 15, 35 y en el 40
     ->between('07:00', '21:00')
     ->timezone('America/Caracas');
 
@@ -30,6 +30,6 @@ Schedule::command('app:update-animals-result', ['', 'ayer'])
 //     ->between('07:00', '21:00'); // Limita el rango de 7am a 9pm
 
 Schedule::command('app:ticket-winner')
-    ->cron('15,20,40,45 * * * *') // Se ejecuta en el minuto 15, 20, 40, y en el 45
+    ->cron('10,15,20,25,40,45,50,55 * * * *') // Se ejecuta en el minuto 15, 20, 40, y en el 45
     ->between('07:00', '21:00')
     ->timezone('America/Caracas');

@@ -16,13 +16,14 @@ const imagesRoot = import.meta.glob('/resources/img/*.{png,jpg,jpeg,svg,webp}', 
  * @returns {string|null} URL lista para usar en <img src="..." />
  */
 export const getImage = (image, folder = '', extension = 'png') => {
+
   // Construir la ruta relativa de la imagen
   let relativePath = '';
   if (folder !== '') {
     relativePath = `/resources/img/${folder}/${image}.${extension}`;
-    return images[relativePath];
+    return images[relativePath] || imagesRoot['/resources/img/logo_lottus.png'];
   } else {
     relativePath = `/resources/img/${image}.${extension}`;
-    return imagesRoot[relativePath];
+    return imagesRoot[relativePath] || imagesRoot['/resources/img/logo_lottus.png'];
   }
 };

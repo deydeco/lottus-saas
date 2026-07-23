@@ -58,7 +58,6 @@ export default function AuthenticatedLayout({ header, children }) {
     clearTimeout(CLEAR);
     await box();
     setOpenModalInfo(false);
-console.log(boxStatusMenu);
 
     CLEAR = setTimeout(() => {
       if (!boxStatusMenu) {
