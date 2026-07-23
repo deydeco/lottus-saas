@@ -408,7 +408,7 @@ export default function Animal({ lottery, folder, finalSelection, idLotto, onRel
                   {animals.map((animal) => (
                     <div
                       key={animal.id}
-                      className={`${drawsSelected.length === 0 || !animal.active ? 'cursor-not-allowed' : 'cursor-pointer transition duration-300 hover:shadow-lg transform hover:scale-[1.1] hover:z-20'} p-1 w-[64px] h-[96px] bg-white rounded-xl shadow-md text-center
+                      className={`${drawsSelected.length === 0 || !animal.active ? 'cursor-not-allowed' : 'cursor-pointer transition duration-300 hover:shadow-lg transform hover:scale-[1.1] hover:z-20'} p-1 w-[64px] max-h-[160px] bg-white rounded-xl shadow-md text-center
               ${animal.color === 'red' ? 'border-red-200' : animal.color === 'black' ? 'border-gray-200' : 'border-green-200'} border-2`}
                       onClick={() => {
                         if (drawsSelected.length > 0 && animal.active) selectAnimal(animal.number);
@@ -416,12 +416,13 @@ export default function Animal({ lottery, folder, finalSelection, idLotto, onRel
                       role="button"
                       tabIndex={drawsSelected.length > 0 ? 0 : undefined}
                       onKeyDown={(e) => { if (e.key === 'Enter' && drawsSelected.length > 0) selectAnimal(animal.number); }}
+                      title={animal.name}
                     >
                       <FontAwesomeIcon
                         className="absolute left-2/4 bottom-4 w-auto text-green-600 bg-green-100 rounded-full text-[28px]"
                         icon={numberToSelect.includes(animal.number) ? 'check-circle' : undefined}
                       />
-                      <div className='bg-white rounded-full flex justify-center w-auto px-4 text-xs'>{animal.name}
+                      <div className='bg-white rounded-full flex justify-center w-auto px-2 text-[9px] truncate'>{animal.name}
                       </div>
                       <img
                         src={`${baseUrl}/${String(animal.number).replace(/\s+/g, '')}.png`}
