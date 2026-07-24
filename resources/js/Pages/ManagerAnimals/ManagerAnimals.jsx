@@ -41,11 +41,11 @@ function AnimalImage({ number, alt, className, folder }) {
   const [error, setError] = useState(false);
   const src = !error && folder ? getImage(number, folder) : '/resources/img/logo_lottus.png';
   return (
-    <div className="rounded-full bg-white border border-gray-200 flex items-center justify-center w-14 h-14 overflow-hidden">
+    <div className="rounded-full bg-white border border-gray-200 flex items-center justify-center w-[120px] h-[120px] overflow-hidden">
       <img
         src={src}
         alt={alt}
-        className={`object-contain w-11 h-11 rounded-full bg-white ${className || ''}`}
+        className={`object-contain w-[110px] h-[110px] rounded-full bg-white ${className || ''}`}
         onError={() => setError(true)}
         draggable={false}
       />
@@ -515,7 +515,7 @@ export default function ManagerAnimals() {
             </div>
           ) : (
             Array.isArray(animals) && animals.length > 0 ? (
-              <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-9 gap-4">
+              <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8 3xl:grid-cols-12 gap-4">
                 {animals.map((animal) => {
                   // isBlocked: true -> activo, false -> bloqueado
                   const isActive = animal.isBlocked === true;
@@ -524,7 +524,7 @@ export default function ManagerAnimals() {
                   return (
                     <div
                       key={animal.id}
-                      className={`relative bg-white rounded-xl border p-3 flex flex-col items-center justify-between transition-all shadow-sm ${
+                      className={`relative bg-white rounded-xl border p-4 max-w-auto flex flex-col items-center justify-between transition-all shadow-sm ${
                         !isActive
                           ? 'border-red-200 bg-red-50/40 opacity-75 shadow-none'
                           : 'border-gray-200 hover:border-gray-300 hover:shadow-md'
@@ -535,7 +535,7 @@ export default function ManagerAnimals() {
                       }`}>
                         {animal.name}
                       </span>
-                      <div className="relative w-14 h-14 flex justify-center items-center my-2">
+                      <div className="relative flex justify-center items-center my-2">
                         <AnimalImage
                           number={animal.number}
                           alt={animal.name}

@@ -192,7 +192,7 @@ export default function AnimalCombination({ lottery, folder, finalSelectionCombi
               </div>
 
               <div className="overflow-x-hidden overflow-y-auto min-h-fit py-4 bg-green-100 rounded-lg">
-                <div className={`relative grid grid-cols-3 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-6 xl:grid-cols-9 place-items-center min-h-[100%] lg:px-6  gap-2`}>
+                <div className={`relative grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-4 xl:grid-cols-6 2xl:grid-cols-8 4xl:grid-cols-12 place-items-center min-h-[100%] lg:px-6  gap-2`}>
                   <div className={`${drawsSelected.length === 0 ? 'absolute -top-[3%] left-0 w-[100%] h-[106%] bg-black/40 rounded-md items-center flex justify-center min-w-min' : 'hidden'}`}>
                     <p className=" text-shadow-sm text-white bg-gray-900 lg:p-4 lg:w-[auto] rounded-md p-2 text-center w-[90%]">
                       {t("You must select a draw before choosing a number to bet")}
@@ -202,7 +202,7 @@ export default function AnimalCombination({ lottery, folder, finalSelectionCombi
                   {animals.map((animal) => (
                     <div
                       key={animal.id}
-                      className={`${drawsSelected.length === 0 ? 'cursor-not-allowed' : 'cursor-pointer transition duration-300 hover:shadow-lg transform hover:scale-[1.1] hover:z-20'} p-2 w-[64px] h-[98px] bg-white rounded-xl shadow-md text-center
+                      className={`${drawsSelected.length === 0 ? 'cursor-not-allowed' : 'cursor-pointer transition duration-300 hover:shadow-lg transform hover:scale-[1.1] hover:z-20'} p-2 w-[80px] max-h-[160px] bg-white rounded-xl shadow-md text-center
                       ${animal.color === 'red' ? 'border-red-200' : animal.color === 'black' ? 'border-gray-200' : 'border-green-200'} border-2`}
                       onClick={() => {
                         if (drawsSelected.length > 0) selectAnimal(animal.number);
@@ -210,12 +210,13 @@ export default function AnimalCombination({ lottery, folder, finalSelectionCombi
                       role="button"
                       tabIndex={drawsSelected.length > 0 ? 0 : undefined}
                       onKeyDown={(e) => { if (e.key === 'Enter' && drawsSelected.length > 0) selectAnimal(animal.number); }}
+                      title={animal.name}
                     >
                       <FontAwesomeIcon
                         className="absolute left-2/4 bottom-4 w-auto text-green-600 bg-green-100 rounded-full text-[28px]"
                         icon={numberToSelect.includes(animal.number) ? 'check-circle' : undefined}
                       />
-                      <div className='bg-white rounded-full flex justify-center w-auto px-4 text-xs'>{animal.name}
+                      <div className='bg-white rounded-full block justify-center w-[100%] px-0 text-[10px] truncate'>{animal.name}
                       </div>
                       <img
                         src={`${baseUrl}/${String(animal.number).replace(/\s+/g, '')}.png`}
