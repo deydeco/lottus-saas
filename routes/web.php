@@ -20,6 +20,7 @@ use App\Http\Controllers\PrinterController;
 use App\Http\Controllers\BetMonitoringController;
 use App\Http\Controllers\AnimalAdmissionController;
 use App\Http\Controllers\DownloadImagesController;
+use App\Http\Controllers\Triples\TripleLotteryController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -76,6 +77,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/room', function () {
         return Inertia::render('Room/Room');
     })->name('room');
+
+    Route::get('/triples', function () {
+        return Inertia::render('Triples/Triples');
+    })->name('triples');
 
     Route::get('/thegoldcombination', function () {
         return Inertia::render('Room/TheGoldCombination/TheGoldCombination');
@@ -198,6 +203,17 @@ Route::middleware('auth')->group(function () {
     /*Descargar magenes de loterias*/
     Route::get('/images/download', [DownloadImagesController::class, 'downloadAnimalImages']);
 
+    /*Triples*/
+    Route::middleware('auth:sanctum')->prefix('triple-lotteries')->group(function () {
+        Route::get('/', [TripleLotteryController::class, 'index']);
+        Route::get('/daily-summary', [TripleLotteryController::class, 'getDailySummary']);
+        Route::post('/tickets', [TripleLotteryController::class, 'storeTicket']);
+
+        // Rutas de gestión de Tickets
+        Route::post('/tickets/search', [TripleLotteryController::class, 'searchTicket']);
+        Route::patch('/tickets/{id}/cancel', [TripleLotteryController::class, 'cancelTicket']);
+        Route::patch('/tickets/{id}/pay', [TripleLotteryController::class, 'markAsPaid']);
+    });
 });
 
 

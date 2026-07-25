@@ -230,6 +230,15 @@ export default function AuthenticatedLayout({ header, children }) {
                   </NavLink>
                 )}
 
+                {boxStatusMenu && (
+                  <NavLink
+                    href={route('triples')}
+                    active={route().current('triples')}
+                  >
+                    {t("Triples")}
+                  </NavLink>
+                )}
+
                 {/*<NavLink
                   href={route('parlay')}
                   active={route().current('parlay')}

@@ -1,0 +1,16 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class TripleLottery extends Model
+{
+    protected $fillable = ['name', 'is_active'];
+
+    public function raffles(): HasMany
+    {
+        return $this->hasMany(TripleRaffle::class)->where('is_active', true);
+    }
+}

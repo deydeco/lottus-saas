@@ -22,6 +22,9 @@ class LotteriesController extends Controller
         // Obtenemos todas las desactivaciones del usuario para estas loterías
         $deactivatedLotteries = \DB::table('lotteries_activations')
             ->where('user_id', $user_id)
+            ->where('deactivated_lottery', 1)
+            ->whereNull('deactivated_draw')
+            ->whereNull('deactivated_number')
             ->whereIn('lotto_id', $lotteryIds)
             ->pluck('lotto_id')
             ->toArray();

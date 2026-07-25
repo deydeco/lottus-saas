@@ -1,0 +1,946 @@
+import React, { useState, useEffect } from 'react';
+import {
+  Trash2, Ticket as TicketIcon, Plus, CheckSquare, Square, Loader2,
+  X, FileText, BarChart3, RefreshCw, ChevronDown, ChevronUp, Hash,
+  Search, CheckCircle2, Ban, DollarSign, AlertCircle
+} from 'lucide-react';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import { Head } from '@inertiajs/react';
+import { useTranslation } from '@/TranslationContext';
+import axios from 'axios';
+
+export default function TripleLotteriesApp() {
+  const { t } = useTranslation();
+
+  // Dynamic States from Server
+  const [tripleLotteries, setTripleLotteries] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  // Daily Summary & Tickets Modal States
+  const [dailyData, setDailyData] = useState({ daily_summary: [], tickets_by_lottery: {}, grand_total: 0 });
+  const [loadingSummary, setLoadingSummary] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedLotteryFilter, setSelectedLotteryFilter] = useState('ALL');
+  const [expandedTicketId, setExpandedTicketId] = useState(null);
+
+  // SEARCH & MANAGEMENT MODAL STATES
+  const [isSearchModalOpen, setIsSearchModalOpen] = useState(false);
+  const [searchCode, setSearchCode] = useState('');
+  const [searching, setSearching] = useState(false);
+  const [searchedTicket, setSearchedTicket] = useState(null);
+  const [actionLoading, setActionLoading] = useState(false);
+
+  // Form States
+  const [number, setNumber] = useState('');
+  const [amount, setAmount] = useState('');
+  const [betType, setBetType] = useState('triple');
+  const [combinationMode, setCombinationMode] = useState('direct');
+  const [runQuantity, setRunQuantity] = useState(5);
+
+  const [selectedRaffles, setSelectedRaffles] = useState([]);
+  const [ticket, setTicket] = useState([]);
+
+  useEffect(() => {
+    fetchTripleLotteries();
+    fetchDailySummary();
+  }, []);
+
+  const fetchTripleLotteries = async () => {
+    try {
+      setLoading(true);
+      const response = await axios.get('/triple-lotteries');
+      setTripleLotteries(response.data);
+    } catch (error) {
+      console.error('Error fetching triple lotteries:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchDailySummary = async () => {
+    try {
+      setLoadingSummary(true);
+      const response = await axios.get('/triple-lotteries/daily-summary');
+      setDailyData(response.data);
+    } catch (error) {
+      console.error('Error fetching daily summary:', error);
+    } finally {
+      setLoadingSummary(false);
+    }
+  };
+
+  // SEARCH TICKET HANDLER
+  const handleSearchTicket = async (e) => {
+    e?.preventDefault();
+    if (!searchCode.trim()) return;
+
+    try {
+      setSearching(true);
+      setSearchedTicket(null);
+      const response = await axios.post('/triple-lotteries/tickets/search', {
+        code: searchCode.trim(),
+      });
+      setSearchedTicket(response.data);
+    } catch (error) {
+      alert(error.response?.data?.message || 'Ticket not found.');
+    } finally {
+      setSearching(false);
+    }
+  };
+
+  // CANCEL TICKET HANDLER
+  const handleCancelTicket = async (ticketId) => {
+    if (!confirm('Are you sure you want to cancel this ticket?')) return;
+
+    try {
+      setActionLoading(true);
+      const response = await axios.patch(`/triple-lotteries/tickets/${ticketId}/cancel`);
+      alert(response.data.message);
+      setSearchedTicket(response.data.ticket);
+      fetchDailySummary();
+    } catch (error) {
+      alert(error.response?.data?.message || 'Error cancelling ticket.');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  // MARK TICKET AS PAID HANDLER
+  const handlePayTicket = async (ticketId) => {
+    if (!confirm('Mark this ticket as winning and paid?')) return;
+
+    try {
+      setActionLoading(true);
+      const response = await axios.patch(`/triple-lotteries/tickets/${ticketId}/pay`);
+      alert(response.data.message);
+      setSearchedTicket(response.data.ticket);
+      fetchDailySummary();
+    } catch (error) {
+      alert(error.response?.data?.message || 'Error processing payment.');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const toggleRaffle = (tripleRaffleId, lotteryName, drawTime) => {
+    const exists = selectedRaffles.some((r) => r.triple_raffle_id === tripleRaffleId);
+    if (exists) {
+      setSelectedRaffles(selectedRaffles.filter((r) => r.triple_raffle_id !== tripleRaffleId));
+    } else {
+      setSelectedRaffles([...selectedRaffles, { triple_raffle_id: tripleRaffleId, lotteryName, drawTime }]);
+    }
+  };
+
+  const isRaffleSelected = (tripleRaffleId) => {
+    return selectedRaffles.some((r) => r.triple_raffle_id === tripleRaffleId);
+  };
+
+  const calculatePermutations = (str) => {
+    if (str.length <= 1) return [str];
+    let permutations = new Set();
+    for (let i = 0; i < str.length; i++) {
+      const char = str[i];
+      const rest = str.slice(0, i) + str.slice(i + 1);
+      for (let p of calculatePermutations(rest)) {
+        permutations.add(char + p);
+      }
+    }
+    return Array.from(permutations);
+  };
+
+  const generateNumbers = () => {
+    const cleanNum = number.trim();
+    if (!cleanNum) return [];
+
+    let results = [];
+    if (combinationMode === 'permute') {
+      results = calculatePermutations(cleanNum);
+    } else if (combinationMode === 'series') {
+      if (betType === 'triple') {
+        const lastTwo = cleanNum.slice(-2).padStart(2, '0');
+        for (let i = 0; i <= 9; i++) results.push(`${i}${lastTwo}`);
+      } else {
+        const lastOne = cleanNum.slice(-1);
+        for (let i = 0; i <= 9; i++) results.push(`${i}${lastOne}`);
+      }
+    } else if (combinationMode === 'run') {
+      const start = parseInt(cleanNum, 10);
+      const padLen = betType === 'triple' ? 3 : 2;
+      for (let i = 0; i < runQuantity; i++) {
+        const val = (start + i) % (betType === 'triple' ? 1000 : 100);
+        results.push(val.toString().padStart(padLen, '0'));
+      }
+    } else {
+      results = [cleanNum];
+    }
+    return results;
+  };
+
+  const handleAddBet = (e) => {
+    e.preventDefault();
+    const parsedAmount = parseFloat(amount);
+
+    if (!number || isNaN(parsedAmount) || parsedAmount <= 0) {
+      alert('Please enter a valid number and amount.');
+      return;
+    }
+
+    if (selectedRaffles.length === 0) {
+      alert('Please select at least one raffle.');
+      return;
+    }
+
+    const generatedNumbers = generateNumbers();
+    const newBets = [];
+
+    selectedRaffles.forEach((raffle) => {
+      generatedNumbers.forEach((num) => {
+        newBets.push({
+          id: Math.random().toString(36).substring(2, 9),
+          triple_raffle_id: raffle.triple_raffle_id,
+          lotteryName: raffle.lotteryName,
+          drawTime: raffle.drawTime,
+          betType: betType,
+          number: num,
+          amount: parsedAmount,
+        });
+      });
+    });
+
+    setTicket([...ticket, ...newBets]);
+    setNumber('');
+  };
+
+  const handleRemoveBet = (id) => {
+    setTicket(ticket.filter((item) => item.id !== id));
+  };
+
+  const handleClearTicket = () => setTicket([]);
+
+  const totalTicketAmount = ticket.reduce((acc, curr) => acc + curr.amount, 0);
+
+  const handleProcessTicket = async () => {
+    if (ticket.length === 0) return;
+
+    try {
+      setSaving(true);
+      const payload = {
+        bets: ticket.map((item) => ({
+          triple_raffle_id: item.triple_raffle_id,
+          bet_type: item.betType,
+          number: item.number,
+          amount: item.amount,
+        })),
+      };
+
+      const response = await axios.post('/triple-lotteries/tickets', payload);
+
+      alert(`Ticket #${response.data.ticket_code} created successfully! Total: $${response.data.total_amount}`);
+      setTicket([]);
+      fetchDailySummary();
+    } catch (error) {
+      console.error(error);
+      alert('An error occurred while processing the ticket.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const toggleTicketDetails = (ticketId) => {
+    setExpandedTicketId(expandedTicketId === ticketId ? null : ticketId);
+  };
+
+  const lotteryKeys = Object.keys(dailyData.tickets_by_lottery || {});
+
+  // Helper badge renderer for status
+  const renderStatusBadge = (status, paidAt) => {
+    if (status === 'cancelled') {
+      return (
+        <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700 border border-rose-200 flex items-center gap-1 w-fit">
+          <Ban className="w-3.5 h-3.5" /> Cancelled
+        </span>
+      );
+    }
+    if (status === 'won' || paidAt) {
+      return (
+        <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 flex items-center gap-1 w-fit">
+          <CheckCircle2 className="w-3.5 h-3.5" /> Paid / Winner
+        </span>
+      );
+    }
+    return (
+      <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-100 text-blue-700 border border-blue-200 flex items-center gap-1 w-fit">
+        <AlertCircle className="w-3.5 h-3.5" /> Active
+      </span>
+    );
+  };
+
+  return (
+    <AuthenticatedLayout header={<h2 className="text-xl font-semibold text-gray-800"></h2>}>
+      <Head title={t('Triples')} />
+      <div className="min-h-screen bg-slate-100 p-4 md:p-6 font-sans text-slate-800">
+        <div className="max-w-7xl mx-auto space-y-6">
+
+          {/* HEADER & TOP BAR */}
+          <header className="bg-white rounded-xl shadow-sm p-4 border border-slate-200 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+            <div>
+              <h1 className="text-xl font-bold text-slate-800">Sales Terminal - Triple Lotteries</h1>
+              <p className="text-xs text-slate-500">External Sales Point</p>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setIsSearchModalOpen(true)}
+                className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-2 shadow transition-all"
+              >
+                <Search className="w-4 h-4" />
+                Search & Manage Ticket
+              </button>
+
+              <button
+                onClick={() => setIsModalOpen(true)}
+                className="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-2 shadow transition-all"
+              >
+                <FileText className="w-4 h-4 text-amber-400" />
+                Today's Tickets
+              </button>
+            </div>
+          </header>
+
+          {/* SECTION: DAILY SALES SUMMARY PER LOTTERY & RAFFLE */}
+          <section className="bg-white rounded-xl shadow-sm p-4 border border-slate-200 space-y-3">
+            <div className="flex justify-between items-center border-b pb-2">
+              <div className="flex items-center gap-2">
+                <BarChart3 className="w-4 h-4 text-emerald-600" />
+                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                  Today's Sales Summary
+                </h2>
+              </div>
+              <div className="flex items-center gap-3">
+                <span className="text-xs font-semibold text-slate-500">
+                  Total Today: <strong className="text-emerald-600 text-sm">${dailyData.grand_total?.toFixed(2) || '0.00'}</strong>
+                </span>
+                <button
+                  onClick={fetchDailySummary}
+                  disabled={loadingSummary}
+                  className="p-1 hover:bg-slate-100 rounded text-slate-500 transition-all"
+                  title="Refresh Summary"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${loadingSummary ? 'animate-spin' : ''}`} />
+                </button>
+              </div>
+            </div>
+
+            {loadingSummary ? (
+              <div className="py-4 text-center text-xs text-slate-400 flex justify-center items-center gap-2">
+                <Loader2 className="w-4 h-4 animate-spin" /> Updating summary...
+              </div>
+            ) : dailyData.daily_summary.length === 0 ? (
+              <p className="text-xs text-slate-400 py-2">No sales registered today yet.</p>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                {dailyData.daily_summary.map((item, idx) => (
+                  <div key={idx} className="p-3 bg-slate-50 border border-slate-200 rounded-lg space-y-1.5">
+                    <div className="flex justify-between items-center border-b border-slate-200 pb-1">
+                      <span className="font-bold text-xs text-slate-800 truncate">{item.lottery_name}</span>
+                      <span className="font-bold text-xs text-emerald-700">${item.total_amount.toFixed(2)}</span>
+                    </div>
+                    <div className="space-y-1">
+                      {item.raffles.map((raf, rIdx) => (
+                        <div key={rIdx} className="flex justify-between items-center text-[11px] text-slate-500">
+                          <span>{raf.draw_time}</span>
+                          <span className="font-semibold text-slate-700">${raf.total_amount.toFixed(2)}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
+          {/* MAIN FORM GRID */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            {/* COLUMN 1: TRIPLE LOTTERIES */}
+            <div className="lg:col-span-4 bg-white rounded-xl shadow-sm p-4 border border-slate-200 space-y-4">
+              <div className="flex justify-between items-center border-b pb-2">
+                <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500">
+                  1. Select Raffles
+                </h2>
+                <span className="text-xs font-bold bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full">
+                  {selectedRaffles.length} Active
+                </span>
+              </div>
+
+              {loading ? (
+                <div className="flex justify-center items-center py-12 text-slate-400 gap-2">
+                  <Loader2 className="w-5 h-5 animate-spin" /> Loading lotteries...
+                </div>
+              ) : (
+                <div className="space-y-4 max-h-[500px] overflow-y-auto pr-1">
+                  {tripleLotteries.map((lottery) => (
+                    <div key={lottery.id} className="border border-slate-200 rounded-lg p-3 bg-slate-50/50 space-y-2">
+                      <span className="text-xs font-bold text-slate-800 block border-b border-slate-200 pb-1">
+                        {lottery.name}
+                      </span>
+                      <div className="grid grid-cols-2 gap-2">
+                        {lottery.raffles.map((raffle) => {
+                          const selected = isRaffleSelected(raffle.id);
+                          return (
+                            <button
+                              key={raffle.id}
+                              type="button"
+                              onClick={() => toggleRaffle(raffle.id, lottery.name, raffle.draw_time)}
+                              className={`flex items-center gap-2 p-2 rounded-md text-xs font-semibold border transition-all text-left ${
+                                selected
+                                  ? 'bg-amber-500 border-amber-500 text-white shadow-sm'
+                                  : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'
+                              }`}
+                            >
+                              {selected ? (
+                                <CheckSquare className="w-4 h-4 shrink-0 text-white" />
+                              ) : (
+                                <Square className="w-4 h-4 shrink-0 text-slate-400" />
+                              )}
+                              <span className="truncate">{raffle.draw_time}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* COLUMN 2: BET CONFIGURATION */}
+            <div className="lg:col-span-4 bg-white rounded-xl shadow-sm p-4 border border-slate-200 space-y-5">
+              <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500 border-b pb-2">
+                2. Configure Bet
+              </h2>
+
+              <form onSubmit={handleAddBet} className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 mb-1">BASE NUMBER</label>
+                    <input
+                      type="number"
+                      value={number}
+                      onChange={(e) => setNumber(e.target.value)}
+                      maxLength={betType === 'triple' ? 3 : 2}
+                      placeholder={betType === 'triple' ? 'Ex: 123' : 'Ex: 12'}
+                      className="w-full text-base font-mono font-bold tracking-widest px-3 py-2 border rounded-lg border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 mb-1">AMOUNT</label>
+                    <input
+                      type="number"
+                      value={amount}
+                      onChange={(e) => setAmount(e.target.value)}
+                      placeholder="Ex: 30"
+                      className="w-full text-base font-mono font-bold px-3 py-2 border rounded-lg border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">BET TYPE</label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => { setBetType('triple'); setNumber(''); }}
+                      className={`py-2 text-xs font-bold rounded-lg border transition-all ${
+                        betType === 'triple'
+                          ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
+                          : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                      }`}
+                    >
+                      TRIPLE (3 Digits)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setBetType('terminal'); setNumber(''); }}
+                      className={`py-2 text-xs font-bold rounded-lg border transition-all ${
+                        betType === 'terminal'
+                          ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
+                          : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                      }`}
+                    >
+                      TERMINAL (2 Digits)
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">COMBINATION MODE</label>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                    {[
+                      { key: 'direct', label: 'Direct' },
+                      { key: 'series', label: 'Series (10)' },
+                      { key: 'run', label: 'Run' },
+                      { key: 'permute', label: 'Permute' },
+                    ].map((m) => (
+                      <button
+                        key={m.key}
+                        type="button"
+                        onClick={() => setCombinationMode(m.key)}
+                        className={`py-2 px-1 text-[11px] font-bold rounded-lg border transition-all ${
+                          combinationMode === m.key
+                            ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
+                            : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                        }`}
+                      >
+                        {m.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {combinationMode === 'run' && (
+                  <div className="p-2.5 bg-amber-50 border border-amber-200 rounded-lg flex items-center justify-between">
+                    <span className="text-xs font-semibold text-amber-800">Run Quantity:</span>
+                    <input
+                      type="number"
+                      min="2"
+                      max="20"
+                      value={runQuantity}
+                      onChange={(e) => setRunQuantity(parseInt(e.target.value) || 2)}
+                      className="w-16 px-2 py-1 font-bold text-center border border-amber-300 rounded focus:outline-none text-xs"
+                    />
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  className="w-full bg-blue-700 hover:bg-blue-800 text-white py-3 rounded-lg font-bold flex items-center justify-center gap-2 shadow transition-all text-sm"
+                >
+                  <Plus className="w-4 h-4" /> Add Bet
+                </button>
+              </form>
+            </div>
+
+            {/* COLUMN 3: TICKET SUMMARY */}
+            <div className="lg:col-span-4 bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex flex-col justify-between h-full">
+              <div>
+                <div className="p-3.5 bg-slate-800 text-white flex justify-between items-center">
+                  <div className="flex items-center gap-2">
+                    <TicketIcon className="w-4 h-4 text-amber-400" />
+                    <h3 className="font-bold text-xs uppercase tracking-wider">Ticket ({ticket.length} Bets)</h3>
+                  </div>
+                  {ticket.length > 0 && (
+                    <button
+                      onClick={handleClearTicket}
+                      className="text-xs text-rose-300 hover:text-rose-100 font-semibold flex items-center gap-1"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" /> Clear
+                    </button>
+                  )}
+                </div>
+
+                <div className="p-3">
+                  {ticket.length === 0 ? (
+                    <div className="text-center py-12 text-slate-400 text-xs">
+                      No bets added yet.
+                    </div>
+                  ) : (
+                    <div className="max-h-[400px] overflow-y-auto space-y-2 pr-1">
+                      <table className="w-full text-left text-xs text-slate-600">
+                        <thead className="bg-slate-100 text-slate-700 uppercase font-semibold sticky top-0">
+                          <tr>
+                            <th className="p-2">Raffle</th>
+                            <th className="p-2">Num.</th>
+                            <th className="p-2 text-right">Amount</th>
+                            <th className="p-2 text-center"></th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {ticket.map((item) => (
+                            <tr key={item.id} className="hover:bg-slate-50">
+                              <td className="p-2">
+                                <div className="font-bold text-slate-800 truncate max-w-[120px]">{item.lotteryName}</div>
+                                <div className="text-[10px] text-slate-400">{item.drawTime} | <span className="capitalize">{item.betType}</span></div>
+                              </td>
+                              <td className="p-2 font-mono font-bold text-blue-600 text-sm">{item.number}</td>
+                              <td className="p-2 text-right font-bold text-slate-700">${item.amount.toFixed(2)}</td>
+                              <td className="p-2 text-center">
+                                <button
+                                  onClick={() => handleRemoveBet(item.id)}
+                                  className="text-slate-400 hover:text-rose-600 p-1"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="p-4 bg-slate-50 border-t border-slate-200 space-y-3">
+                <div className="flex justify-between items-center text-sm">
+                  <span className="text-slate-600 font-semibold">Total Amount:</span>
+                  <span className="text-xl font-bold text-slate-900">${totalTicketAmount.toFixed(2)}</span>
+                </div>
+                <button
+                  onClick={handleProcessTicket}
+                  disabled={ticket.length === 0 || saving}
+                  className={`w-full py-3 rounded-lg font-bold text-white shadow transition-all text-sm flex items-center justify-center gap-2 ${
+                    ticket.length > 0 && !saving
+                      ? 'bg-emerald-600 hover:bg-emerald-700 cursor-pointer'
+                      : 'bg-slate-300 cursor-not-allowed'
+                  }`}
+                >
+                  {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : 'CREATE TICKET'}
+                </button>
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+      </div>
+
+      {/* MODAL 1: TODAY'S TICKETS WITH TABS AND EXPANDABLE LIST */}
+      {isModalOpen && (
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[85vh] flex flex-col overflow-hidden border border-slate-200">
+
+            {/* Modal Header */}
+            <div className="p-4 bg-slate-800 text-white flex justify-between items-center shrink-0">
+              <div className="flex items-center gap-2">
+                <FileText className="w-5 h-5 text-amber-400" />
+                <h3 className="font-bold text-sm uppercase tracking-wider">Today's Registered Tickets</h3>
+              </div>
+              <button
+                onClick={() => setIsModalOpen(false)}
+                className="text-slate-400 hover:text-white p-1 rounded transition-all"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Modal Tabs Bar */}
+            <div className="bg-slate-100 border-b border-slate-200 px-4 pt-3 flex gap-2 overflow-x-auto shrink-0 scrollbar-none">
+              <button
+                onClick={() => setSelectedLotteryFilter('ALL')}
+                className={`px-4 py-2 rounded-t-lg text-xs font-bold transition-all border-b-2 flex items-center gap-2 whitespace-nowrap ${
+                  selectedLotteryFilter === 'ALL'
+                    ? 'bg-white border-blue-600 text-blue-600 shadow-sm'
+                    : 'bg-transparent border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-200/60'
+                }`}
+              >
+                All Lotteries
+              </button>
+              {lotteryKeys.map((key) => {
+                const count = dailyData.tickets_by_lottery[key]?.length || 0;
+                return (
+                  <button
+                    key={key}
+                    onClick={() => setSelectedLotteryFilter(key)}
+                    className={`px-4 py-2 rounded-t-lg text-xs font-bold transition-all border-b-2 flex items-center gap-2 whitespace-nowrap ${
+                      selectedLotteryFilter === key
+                        ? 'bg-white border-blue-600 text-blue-600 shadow-sm'
+                        : 'bg-transparent border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-200/60'
+                    }`}
+                  >
+                    <span>{key}</span>
+                    <span className={`px-1.5 py-0.5 text-[10px] rounded-full ${
+                      selectedLotteryFilter === key ? 'bg-blue-100 text-blue-700' : 'bg-slate-200 text-slate-600'
+                    }`}>
+                      {count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Modal Body: Compact List */}
+            <div className="p-4 overflow-y-auto space-y-6 flex-1 bg-slate-50/50">
+              {lotteryKeys.length === 0 ? (
+                <div className="text-center py-12 text-slate-400 text-xs">
+                  No tickets generated today.
+                </div>
+              ) : (
+                lotteryKeys
+                  .filter((key) => selectedLotteryFilter === 'ALL' || selectedLotteryFilter === key)
+                  .map((lotteryName) => {
+                    const ticketsList = dailyData.tickets_by_lottery[lotteryName] || [];
+                    if (ticketsList.length === 0) return null;
+
+                    return (
+                      <div key={lotteryName} className="space-y-2">
+                        {/* Group Header */}
+                        <div className="flex justify-between items-center px-1">
+                          <h4 className="font-bold text-xs uppercase tracking-wider text-slate-500">{lotteryName}</h4>
+                          <span className="text-[11px] text-slate-400 font-semibold">{ticketsList.length} ticket(s)</span>
+                        </div>
+
+                        {/* List of Tickets */}
+                        <div className="bg-white rounded-lg border border-slate-200 divide-y divide-slate-100 shadow-sm">
+                          {ticketsList.map((tck) => {
+                            const isExpanded = expandedTicketId === tck.id;
+                            const betsCount = tck.bets?.length || 0;
+
+                            return (
+                              <div key={tck.id} className="transition-all">
+                                {/* Ticket Row Button */}
+                                <button
+                                  type="button"
+                                  onClick={() => toggleTicketDetails(tck.id)}
+                                  className={`w-full p-3 flex items-center justify-between text-left hover:bg-blue-50/50 transition-colors ${
+                                    isExpanded ? 'bg-blue-50/40' : ''
+                                  }`}
+                                >
+                                  <div className="flex items-center gap-3">
+                                    <div className="p-2 rounded-lg bg-slate-100 text-slate-600 font-mono text-xs font-bold flex items-center gap-1 border border-slate-200">
+                                      <Hash className="w-3.5 h-3.5 text-blue-600" />
+                                      {tck.ticket_code}
+                                    </div>
+                                    <div>
+                                      <div className="flex items-center gap-2">
+                                        <span className="text-xs font-bold text-slate-800">
+                                          Ticket #{tck.ticket_code}
+                                        </span>
+                                        {renderStatusBadge(tck.status, tck.paid_at)}
+                                      </div>
+                                      <span className="text-[11px] text-slate-400">
+                                        Time: {new Date(tck.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} • {betsCount} {betsCount === 1 ? 'bet' : 'bets'}
+                                      </span>
+                                    </div>
+                                  </div>
+
+                                  <div className="flex items-center gap-3">
+                                    <div className="text-right">
+                                      <span className="text-xs font-bold text-emerald-700 block">
+                                        ${parseFloat(tck.total_amount).toFixed(2)}
+                                      </span>
+                                      <span className="text-[10px] text-blue-600 font-semibold hover:underline">
+                                        {isExpanded ? 'Hide numbers' : 'Show numbers'}
+                                      </span>
+                                    </div>
+                                    {isExpanded ? (
+                                      <ChevronUp className="w-4 h-4 text-slate-400" />
+                                    ) : (
+                                      <ChevronDown className="w-4 h-4 text-slate-400" />
+                                    )}
+                                  </div>
+                                </button>
+
+                                {/* Collapsible Numbers Detail */}
+                                {isExpanded && (
+                                  <div className="p-3 bg-slate-50 border-t border-slate-100 space-y-2 text-xs">
+                                    <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                                      Played Numbers Detail:
+                                    </div>
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
+                                      {tck.bets?.map((b) => (
+                                        <div
+                                          key={b.id}
+                                          className="p-2 bg-white rounded border border-slate-200 flex justify-between items-center shadow-2xs"
+                                        >
+                                          <div>
+                                            <span className="font-mono font-bold text-blue-700 text-sm block">
+                                              {b.number}
+                                            </span>
+                                            <span className="text-[10px] text-slate-400">
+                                              {b.raffle?.draw_time} ({b.bet_type})
+                                            </span>
+                                          </div>
+                                          <span className="font-semibold text-slate-700">
+                                            ${parseFloat(b.amount).toFixed(2)}
+                                          </span>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })
+              )}
+            </div>
+
+            {/* Modal Footer */}
+            <div className="p-3 bg-white border-t border-slate-200 text-right shrink-0">
+              <button
+                onClick={() => setIsModalOpen(false)}
+                className="px-4 py-2 bg-slate-700 hover:bg-slate-800 text-white rounded-lg text-xs font-bold transition-all"
+              >
+                Close
+              </button>
+            </div>
+
+          </div>
+        </div>
+      )}
+
+      {/* MODAL 2: SEARCH & MANAGE TICKET */}
+      {isSearchModalOpen && (
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl shadow-2xl w-full max-w-2xl overflow-hidden border border-slate-200">
+
+            {/* Header */}
+            <div className="p-4 bg-slate-800 text-white flex justify-between items-center">
+              <div className="flex items-center gap-2">
+                <Search className="w-5 h-5 text-blue-400" />
+                <h3 className="font-bold text-sm uppercase tracking-wider">Search & Manage Ticket</h3>
+              </div>
+              <button
+                onClick={() => {
+                  setIsSearchModalOpen(false);
+                  setSearchedTicket(null);
+                  setSearchCode('');
+                }}
+                className="text-slate-400 hover:text-white p-1 rounded transition-all"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Search Input Bar */}
+            <div className="p-4 bg-slate-50 border-b border-slate-200">
+              <form onSubmit={handleSearchTicket} className="flex gap-2">
+                <input
+                  type="text"
+                  value={searchCode}
+                  onChange={(e) => setSearchCode(e.target.value)}
+                  placeholder="Enter Ticket Code (Ex: 1002)..."
+                  className="flex-1 font-mono font-bold text-sm px-3 py-2 border rounded-lg border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={searching || !searchCode.trim()}
+                  className="bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 text-white px-5 py-2 rounded-lg text-xs font-bold flex items-center gap-2 shadow transition-all"
+                >
+                  {searching ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
+                  Search
+                </button>
+              </form>
+            </div>
+
+            {/* Result Body */}
+            <div className="p-4 space-y-4 max-h-[60vh] overflow-y-auto">
+              {!searchedTicket ? (
+                <div className="text-center py-10 text-slate-400 text-xs">
+                  Enter a ticket code to manage status or declare prize.
+                </div>
+              ) : (
+                <div className="space-y-4">
+
+                  {/* Ticket Header Card */}
+                  <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl flex justify-between items-start">
+                    <div>
+                      <div className="flex items-center gap-2 mb-1">
+                        <span className="font-mono font-bold text-lg text-slate-800">#{searchedTicket.ticket_code}</span>
+                        {renderStatusBadge(searchedTicket.status, searchedTicket.paid_at)}
+                      </div>
+                      <p className="text-xs text-slate-500">
+                        Date: {new Date(searchedTicket.created_at).toLocaleString()}
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-xs text-slate-400 font-semibold uppercase block">Total Ticket</span>
+                      <span className="text-xl font-bold text-emerald-700">${parseFloat(searchedTicket.total_amount).toFixed(2)}</span>
+                    </div>
+                  </div>
+
+                  {/* Actions Bar */}
+                  <div className="p-3 bg-amber-50/60 border border-amber-200 rounded-lg flex flex-wrap gap-2 justify-between items-center">
+                    <span className="text-xs font-bold text-amber-900">Available Actions:</span>
+
+                    <div className="flex gap-2">
+                      {/* Action 1: Cancel Ticket */}
+                      {searchedTicket.status !== 'cancelled' && (
+                        <button
+                          type="button"
+                          onClick={() => handleCancelTicket(searchedTicket.id)}
+                          disabled={actionLoading}
+                          className="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 disabled:bg-slate-300 text-white text-xs font-bold rounded-md flex items-center gap-1.5 shadow-xs transition-all"
+                        >
+                          <Ban className="w-3.5 h-3.5" />
+                          Cancel Ticket
+                        </button>
+                      )}
+
+                      {/* Action 2: Pay Winner Ticket */}
+                      {searchedTicket.status !== 'cancelled' && !searchedTicket.paid_at && (
+                        <button
+                          type="button"
+                          onClick={() => handlePayTicket(searchedTicket.id)}
+                          disabled={actionLoading}
+                          className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white text-xs font-bold rounded-md flex items-center gap-1.5 shadow-xs transition-all"
+                        >
+                          <DollarSign className="w-3.5 h-3.5" />
+                          Pay Winner
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Bets Table */}
+                  <div className="space-y-1.5">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                      Played Bets ({searchedTicket.bets?.length || 0})
+                    </h4>
+                    <div className="border border-slate-200 rounded-lg overflow-hidden">
+                      <table className="w-full text-left text-xs">
+                        <thead className="bg-slate-100 text-slate-700 font-bold uppercase border-b border-slate-200">
+                          <tr>
+                            <th className="p-2.5">Raffle / Lottery</th>
+                            <th className="p-2.5">Type</th>
+                            <th className="p-2.5">Number</th>
+                            <th className="p-2.5 text-right">Amount</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100 bg-white">
+                          {searchedTicket.bets?.map((b) => (
+                            <tr key={b.id} className="hover:bg-slate-50">
+                              <td className="p-2.5">
+                                <div className="font-bold text-slate-800">{b.raffle?.lottery?.name || 'Lottery'}</div>
+                                <div className="text-[10px] text-slate-400">{b.raffle?.draw_time}</div>
+                              </td>
+                              <td className="p-2.5 capitalize">{b.bet_type}</td>
+                              <td className="p-2.5 font-mono font-bold text-blue-700 text-sm">{b.number}</td>
+                              <td className="p-2.5 text-right font-bold text-slate-800">${parseFloat(b.amount).toFixed(2)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                </div>
+              )}
+            </div>
+
+            {/* Footer */}
+            <div className="p-3 bg-white border-t border-slate-200 text-right">
+              <button
+                onClick={() => {
+                  setIsSearchModalOpen(false);
+                  setSearchedTicket(null);
+                  setSearchCode('');
+                }}
+                className="px-4 py-2 bg-slate-700 hover:bg-slate-800 text-white rounded-lg text-xs font-bold transition-all"
+              >
+                Close
+              </button>
+            </div>
+
+          </div>
+        </div>
+      )}
+
+    </AuthenticatedLayout>
+  );
+}

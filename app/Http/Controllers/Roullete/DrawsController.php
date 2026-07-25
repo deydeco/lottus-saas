@@ -69,6 +69,7 @@ class DrawsController extends Controller
                 ->where('user_id', $user_id)
                 ->where('lotto_id', $type_lotto)
                 ->whereIn('draw_id', $drawIds)
+                ->whereNull('animal_id')
                 ->get(['draw_id']);
 
             $deactivatedDrawsLookup = [];

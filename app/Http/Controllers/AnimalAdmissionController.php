@@ -171,7 +171,7 @@ class AnimalAdmissionController extends Controller
                     'message' => 'Usuario no autenticado',
                 ], 401);
             }
-
+            \Log::info(print_r($request->input(), true));
             $lottoId   = $request->input('lotto_id');
             $drawId    = $request->input('draw_id');
             $animalId  = $request->input('animal_id');
@@ -198,17 +198,22 @@ class AnimalAdmissionController extends Controller
             }
 
             // Buscar registro actual para la combinación user/lotto/draw/animal según el elemento
-            $query = DB::table('lotteries_activations')
-                ->where('user_id', $userId)
-                ->when($element === 'lottery', function($q) use ($lottoId) {
-                    $q->where('lotto_id', $lottoId)->whereNull('draw_id')->whereNull('animal_id');
-                })
-                ->when($element === 'draw', function($q) use ($lottoId, $drawId) {
-                    $q->where('lotto_id', $lottoId)->where('draw_id', $drawId)->whereNull('animal_id');
-                })
-                ->when($element === 'number', function($q) use ($lottoId, $drawId, $animalId) {
-                    $q->where('lotto_id', $lottoId)->where('draw_id', $drawId)->where('animal_id', $animalId);
-                });
+            $query = DB::table('lotteries_activations')->where('user_id', $userId);
+
+            if ($element === 'lottery') {
+                $query->where('lotto_id', $lottoId)
+                      ->whereNull('draw_id')
+                      ->whereNull('animal_id');
+            } elseif ($element === 'draw') {
+                $query->where('lotto_id', $lottoId)
+                      ->where('draw_id', $drawId)
+                      ->whereNull('animal_id');
+            } elseif ($element === 'number') {
+                $query->where('lotto_id', $lottoId)
+                      ->where('draw_id', $drawId)
+                      ->where('animal_id', $animalId);
+            }
+
 
             $activation = $query->first();
 
@@ -235,7 +240,7 @@ class AnimalAdmissionController extends Controller
                 $stored = true;
             } else {
                 if($element == 'lottery') {
-                    DB::table('lotteries_activations')->where('user_id', $userId)->where('lotto_id', $lottoId)->delete();
+                    DB::table('lotteries_activations')->where('user_id', $userId)->where('lotto_id', $lottoId)->whereNull('draw_id')->whereNull('animal_id')->delete();
                 } else if($element == 'draw') {
                     DB::table('lotteries_activations')->where('user_id', $userId)->where('lotto_id', $lottoId)->where('draw_id', $drawId)->whereNull('animal_id')->delete();
                 } else if($element == 'number') {
