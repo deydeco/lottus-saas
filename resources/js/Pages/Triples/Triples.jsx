@@ -7,7 +7,347 @@ import {
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head } from '@inertiajs/react';
 import { useTranslation } from '@/TranslationContext';
+import { getImage } from "@/Utils/GetImages";
 import axios from 'axios';
+import TripleResults from './TripleResults';
+import ModalCustom from "@/Components/ModalCustom";
+
+// ------ MODAL CONTENT COMPONENTS FOR REUSE --------
+
+// Modal for Today's Registered Tickets (listado tickets de hoy)
+function TicketsTodayModalContent({
+  dailyData,
+  lotteryKeys,
+  selectedLotteryFilter,
+  setSelectedLotteryFilter,
+  expandedTicketId,
+  toggleTicketDetails,
+  renderStatusBadge,
+  onClose,
+}) {
+  return (
+    <div className="p-0 flex flex-col h-[85dvh] overflow-auto">
+      {/* Modal Header */}
+      <div className="p-4 text-gray-900 flex justify-between items-center shrink-0">
+        <div className="flex items-center gap-2">
+          <FileText className="w-5 h-5 text-amber-400" />
+          <h3 className="font-bold text-sm uppercase tracking-wider">Today's Registered Tickets</h3>
+        </div>
+        <button
+          onClick={onClose}
+          className="text-slate-400 hover:text-white p-1 rounded transition-all"
+        >
+          <X className="w-5 h-5" />
+        </button>
+      </div>
+      {/* Modal Tabs Bar */}
+      <div className="bg-slate-100 border-b border-slate-200 px-4 pt-3 flex gap-2 overflow-x-auto shrink-0 scrollbar-none">
+        <button
+          onClick={() => setSelectedLotteryFilter('ALL')}
+          className={`px-4 py-2 rounded-t-lg text-xs font-bold transition-all border-b-2 flex items-center gap-2 whitespace-nowrap ${
+            selectedLotteryFilter === 'ALL'
+              ? 'bg-white border-blue-600 text-blue-600 shadow-sm'
+              : 'bg-transparent border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-200/60'
+          }`}
+        >
+          All Lotteries
+        </button>
+        {lotteryKeys.map((key) => {
+          const count = dailyData.tickets_by_lottery[key]?.length || 0;
+          return (
+            <button
+              key={key}
+              onClick={() => setSelectedLotteryFilter(key)}
+              className={`px-4 py-2 rounded-t-lg text-xs font-bold transition-all border-b-2 flex items-center gap-2 whitespace-nowrap ${
+                selectedLotteryFilter === key
+                  ? 'bg-white border-blue-600 text-blue-600 shadow-sm'
+                  : 'bg-transparent border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-200/60'
+              }`}
+            >
+              <span>{key}</span>
+              <span className={`px-1.5 py-0.5 text-[10px] rounded-full ${
+                selectedLotteryFilter === key ? 'bg-blue-100 text-blue-700' : 'bg-slate-200 text-slate-600'
+              }`}>
+                {count}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      {/* Modal Body: Compact List */}
+      <div className="p-4 overflow-y-auto space-y-6 flex-1 bg-slate-50/50">
+        {lotteryKeys.length === 0 ? (
+          <div className="text-center py-12 text-slate-400 text-xs">
+            No tickets generated today.
+          </div>
+        ) : (
+          lotteryKeys
+            .filter((key) => selectedLotteryFilter === 'ALL' || selectedLotteryFilter === key)
+            .map((lotteryName) => {
+              const ticketsList = dailyData.tickets_by_lottery[lotteryName] || [];
+              if (ticketsList.length === 0) return null;
+              return (
+                <div key={lotteryName} className="space-y-2">
+                  {/* Group Header */}
+                  <div className="flex justify-between items-center px-1">
+                    <h4 className="font-bold text-xs uppercase tracking-wider text-slate-500">{lotteryName}</h4>
+                    <span className="text-[11px] text-slate-400 font-semibold">{ticketsList.length} ticket(s)</span>
+                  </div>
+                  {/* List of Tickets */}
+                  <div className="bg-white rounded-lg border border-slate-200 divide-y divide-slate-100 shadow-sm">
+                    {ticketsList.map((tck) => {
+                      const isExpanded = expandedTicketId === tck.id;
+                      const betsCount = tck.bets?.length || 0;
+                      return (
+                        <div key={tck.id} className="transition-all">
+                          {/* Ticket Row Button */}
+                          <button
+                            type="button"
+                            onClick={() => toggleTicketDetails(tck.id)}
+                            className={`w-full p-3 flex items-center justify-between text-left hover:bg-blue-50/50 transition-colors ${
+                              isExpanded ? 'bg-blue-50/40' : ''
+                            }`}
+                          >
+                            <div className="flex items-center gap-3">
+                              <div className="p-2 rounded-lg bg-slate-100 text-slate-600 font-mono text-xs font-bold flex items-center gap-1 border border-slate-200">
+                                <Hash className="w-3.5 h-3.5 text-blue-600" />
+                                {tck.ticket_code}
+                              </div>
+                              <div>
+                                <div className="flex items-center gap-2">
+                                  <span className="text-xs font-bold text-slate-800">
+                                    Ticket #{tck.ticket_code}
+                                  </span>
+                                  {renderStatusBadge(tck.status, tck.paid_at)}
+                                </div>
+                                <span className="text-[11px] text-slate-400">
+                                  Time: {new Date(tck.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} • {betsCount} {betsCount === 1 ? 'bet' : 'bets'}
+                                </span>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-3">
+                              <div className="text-right">
+                                <span className="text-xs font-bold text-emerald-700 block">
+                                  ${parseFloat(tck.total_amount).toFixed(2)}
+                                </span>
+                                <span className="text-[10px] text-blue-600 font-semibold hover:underline">
+                                  {isExpanded ? 'Hide numbers' : 'Show numbers'}
+                                </span>
+                              </div>
+                              {isExpanded ? (
+                                <ChevronUp className="w-4 h-4 text-slate-400" />
+                              ) : (
+                                <ChevronDown className="w-4 h-4 text-slate-400" />
+                              )}
+                            </div>
+                          </button>
+                          {/* Collapsible Numbers Detail */}
+                          {isExpanded && (
+                            <div className="p-3 bg-slate-50 border-t border-slate-100 space-y-2 text-xs">
+                              <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                                Played Numbers Detail:
+                              </div>
+                              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
+                                {tck.bets?.map((b) => (
+                                  <div
+                                    key={b.id}
+                                    className="p-2 bg-white rounded border border-slate-200 flex justify-between items-center shadow-2xs"
+                                  >
+                                    <div>
+                                      <span className="font-mono font-bold text-blue-700 text-sm block">
+                                        {b.number}
+                                      </span>
+                                      <span className="text-[10px] text-slate-400">
+                                        {b.raffle?.draw_time} ({b.bet_type})
+                                      </span>
+                                    </div>
+                                    <span className="font-semibold text-slate-700">
+                                      ${parseFloat(b.amount).toFixed(2)}
+                                    </span>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })
+        )}
+      </div>
+      {/* Modal Footer */}
+      <div className="p-3 bg-white border-t border-slate-200 text-right shrink-0">
+        <button
+          onClick={onClose}
+          className="px-4 py-2 bg-slate-700 hover:bg-slate-800 text-white rounded-lg text-xs font-bold transition-all"
+        >
+          Close
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// Modal for Search & Manage Ticket (buscar y administrar ticket)
+function SearchManageTicketModalContent({
+  searching,
+  searchCode,
+  setSearchCode,
+  handleSearchTicket,
+  searchedTicket,
+  renderStatusBadge,
+  handleCancelTicket,
+  handlePayTicket,
+  actionLoading,
+  setIsSearchModalOpen,
+  setSearchedTicket,
+}) {
+  return (
+    <div className="p-0 flex flex-col h-[85dvh] overflow-auto">
+      {/* Header */}
+      <div className="p-4 bg-slate-800 text-white flex justify-between items-center">
+        <div className="flex items-center gap-2">
+          <Search className="w-5 h-5 text-blue-400" />
+          <h3 className="font-bold text-sm uppercase tracking-wider">Search & Manage Ticket</h3>
+        </div>
+        <button
+          onClick={() => {
+            setIsSearchModalOpen(false);
+            setSearchedTicket(null);
+            setSearchCode('');
+          }}
+          className="text-slate-400 hover:text-white p-1 rounded transition-all"
+        >
+          <X className="w-5 h-5" />
+        </button>
+      </div>
+      {/* Search Input Bar */}
+      <div className="p-4 bg-slate-50 border-b border-slate-200">
+        <form onSubmit={handleSearchTicket} className="flex gap-2">
+          <input
+            type="text"
+            value={searchCode}
+            onChange={(e) => setSearchCode(e.target.value)}
+            placeholder="Enter Ticket Code (Ex: 1002)..."
+            className="flex-1 font-mono font-bold text-sm px-3 py-2 border rounded-lg border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+          />
+          <button
+            type="submit"
+            disabled={searching || !searchCode.trim()}
+            className="bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 text-white px-5 py-2 rounded-lg text-xs font-bold flex items-center gap-2 shadow transition-all"
+          >
+            {searching ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
+            Search
+          </button>
+        </form>
+      </div>
+      {/* Result Body */}
+      <div className="p-4 space-y-4 max-h-[60vh] overflow-y-auto flex-1">
+        {!searchedTicket ? (
+          <div className="text-center py-10 text-slate-400 text-xs">
+            Enter a ticket code to manage status or declare prize.
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {/* Ticket Header Card */}
+            <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl flex justify-between items-start">
+              <div>
+                <div className="flex items-center gap-2 mb-1">
+                  <span className="font-mono font-bold text-lg text-slate-800">#{searchedTicket.ticket_code}</span>
+                  {renderStatusBadge(searchedTicket.status, searchedTicket.paid_at)}
+                </div>
+                <p className="text-xs text-slate-500">
+                  Date: {new Date(searchedTicket.created_at).toLocaleString()}
+                </p>
+              </div>
+              <div className="text-right">
+                <span className="text-xs text-slate-400 font-semibold uppercase block">Total Ticket</span>
+                <span className="text-xl font-bold text-emerald-700">${parseFloat(searchedTicket.total_amount).toFixed(2)}</span>
+              </div>
+            </div>
+            {/* Actions Bar */}
+            <div className="p-3 bg-amber-50/60 border border-amber-200 rounded-lg flex flex-wrap gap-2 justify-between items-center">
+              <span className="text-xs font-bold text-amber-900">Available Actions:</span>
+              <div className="flex gap-2">
+                {/* Action 1: Cancel Ticket */}
+                {searchedTicket.status !== 'cancelled' && (
+                  <button
+                    type="button"
+                    onClick={() => handleCancelTicket(searchedTicket.id)}
+                    disabled={actionLoading}
+                    className="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 disabled:bg-slate-300 text-white text-xs font-bold rounded-md flex items-center gap-1.5 shadow-xs transition-all"
+                  >
+                    <Ban className="w-3.5 h-3.5" />
+                    Cancel Ticket
+                  </button>
+                )}
+                {/* Action 2: Pay Winner Ticket */}
+                {searchedTicket.status !== 'cancelled' && !searchedTicket.paid_at && (
+                  <button
+                    type="button"
+                    onClick={() => handlePayTicket(searchedTicket.id)}
+                    disabled={actionLoading}
+                    className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white text-xs font-bold rounded-md flex items-center gap-1.5 shadow-xs transition-all"
+                  >
+                    <DollarSign className="w-3.5 h-3.5" />
+                    Pay Winner
+                  </button>
+                )}
+              </div>
+            </div>
+            {/* Bets Table */}
+            <div className="space-y-1.5">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                Played Bets ({searchedTicket.bets?.length || 0})
+              </h4>
+              <div className="border border-slate-200 rounded-lg overflow-hidden">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-slate-100 text-slate-700 font-bold uppercase border-b border-slate-200">
+                    <tr>
+                      <th className="p-2.5">Raffle / Lottery</th>
+                      <th className="p-2.5">Type</th>
+                      <th className="p-2.5">Number</th>
+                      <th className="p-2.5 text-right">Amount</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 bg-white">
+                    {searchedTicket.bets?.map((b) => (
+                      <tr key={b.id} className="hover:bg-slate-50">
+                        <td className="p-2.5">
+                          <div className="font-bold text-slate-800">{b.raffle?.lottery?.name || 'Lottery'}</div>
+                          <div className="text-[10px] text-slate-400">{b.raffle?.draw_time}</div>
+                        </td>
+                        <td className="p-2.5 capitalize">{b.bet_type}</td>
+                        <td className="p-2.5 font-mono font-bold text-blue-700 text-sm">{b.number}</td>
+                        <td className="p-2.5 text-right font-bold text-slate-800">${parseFloat(b.amount).toFixed(2)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+      {/* Footer */}
+      <div className="p-3 bg-white border-t border-slate-200 text-right">
+        <button
+          onClick={() => {
+            setIsSearchModalOpen(false);
+            setSearchedTicket(null);
+            setSearchCode('');
+          }}
+          className="px-4 py-2 bg-slate-700 hover:bg-slate-800 text-white rounded-lg text-xs font-bold transition-all"
+        >
+          Close
+        </button>
+      </div>
+    </div>
+  );
+}
 
 export default function TripleLotteriesApp() {
   const { t } = useTranslation();
@@ -26,6 +366,7 @@ export default function TripleLotteriesApp() {
 
   // SEARCH & MANAGEMENT MODAL STATES
   const [isSearchModalOpen, setIsSearchModalOpen] = useState(false);
+  const [isResultsModalOpen, setIsResultsModalOpen] = useState(false);
   const [searchCode, setSearchCode] = useState('');
   const [searching, setSearching] = useState(false);
   const [searchedTicket, setSearchedTicket] = useState(null);
@@ -74,7 +415,6 @@ export default function TripleLotteriesApp() {
   const handleSearchTicket = async (e) => {
     e?.preventDefault();
     if (!searchCode.trim()) return;
-
     try {
       setSearching(true);
       setSearchedTicket(null);
@@ -291,11 +631,19 @@ export default function TripleLotteriesApp() {
 
             <div className="flex items-center gap-2">
               <button
+                onClick={() => setIsResultsModalOpen(true)}
+                className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-2 shadow transition-all"
+              >
+                <Search className="w-4 h-4" />
+                {t('View results')}
+              </button>
+
+              <button
                 onClick={() => setIsSearchModalOpen(true)}
                 className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-2 shadow transition-all"
               >
                 <Search className="w-4 h-4" />
-                Search & Manage Ticket
+                {t('Search & Manage Ticket')}
               </button>
 
               <button
@@ -303,7 +651,7 @@ export default function TripleLotteriesApp() {
                 className="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-2 shadow transition-all"
               >
                 <FileText className="w-4 h-4 text-amber-400" />
-                Today's Tickets
+                {t("Today's Tickets")}
               </button>
             </div>
           </header>
@@ -382,8 +730,9 @@ export default function TripleLotteriesApp() {
                 <div className="space-y-4 max-h-[500px] overflow-y-auto pr-1">
                   {tripleLotteries.map((lottery) => (
                     <div key={lottery.id} className="border border-slate-200 rounded-lg p-3 bg-slate-50/50 space-y-2">
-                      <span className="text-xs font-bold text-slate-800 block border-b border-slate-200 pb-1">
-                        {lottery.name}
+                      <span className="text-md font-bold text-gray-600 flex border-b border-slate-200 pb-1 justify-between items-center">
+                        <span>{lottery.name}</span>
+                        <span><img src={getImage(`${lottery.logo}`, 'logo_triples')} className='w-24 h-auto' /></span>
                       </span>
                       <div className="grid grid-cols-2 gap-2">
                         {lottery.raffles.map((raffle) => {
@@ -606,341 +955,66 @@ export default function TripleLotteriesApp() {
         </div>
       </div>
 
-      {/* MODAL 1: TODAY'S TICKETS WITH TABS AND EXPANDABLE LIST */}
-      {isModalOpen && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[85vh] flex flex-col overflow-hidden border border-slate-200">
-
-            {/* Modal Header */}
-            <div className="p-4 bg-slate-800 text-white flex justify-between items-center shrink-0">
-              <div className="flex items-center gap-2">
-                <FileText className="w-5 h-5 text-amber-400" />
-                <h3 className="font-bold text-sm uppercase tracking-wider">Today's Registered Tickets</h3>
-              </div>
-              <button
-                onClick={() => setIsModalOpen(false)}
-                className="text-slate-400 hover:text-white p-1 rounded transition-all"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Modal Tabs Bar */}
-            <div className="bg-slate-100 border-b border-slate-200 px-4 pt-3 flex gap-2 overflow-x-auto shrink-0 scrollbar-none">
-              <button
-                onClick={() => setSelectedLotteryFilter('ALL')}
-                className={`px-4 py-2 rounded-t-lg text-xs font-bold transition-all border-b-2 flex items-center gap-2 whitespace-nowrap ${
-                  selectedLotteryFilter === 'ALL'
-                    ? 'bg-white border-blue-600 text-blue-600 shadow-sm'
-                    : 'bg-transparent border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-200/60'
-                }`}
-              >
-                All Lotteries
-              </button>
-              {lotteryKeys.map((key) => {
-                const count = dailyData.tickets_by_lottery[key]?.length || 0;
-                return (
-                  <button
-                    key={key}
-                    onClick={() => setSelectedLotteryFilter(key)}
-                    className={`px-4 py-2 rounded-t-lg text-xs font-bold transition-all border-b-2 flex items-center gap-2 whitespace-nowrap ${
-                      selectedLotteryFilter === key
-                        ? 'bg-white border-blue-600 text-blue-600 shadow-sm'
-                        : 'bg-transparent border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-200/60'
-                    }`}
-                  >
-                    <span>{key}</span>
-                    <span className={`px-1.5 py-0.5 text-[10px] rounded-full ${
-                      selectedLotteryFilter === key ? 'bg-blue-100 text-blue-700' : 'bg-slate-200 text-slate-600'
-                    }`}>
-                      {count}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Modal Body: Compact List */}
-            <div className="p-4 overflow-y-auto space-y-6 flex-1 bg-slate-50/50">
-              {lotteryKeys.length === 0 ? (
-                <div className="text-center py-12 text-slate-400 text-xs">
-                  No tickets generated today.
-                </div>
-              ) : (
-                lotteryKeys
-                  .filter((key) => selectedLotteryFilter === 'ALL' || selectedLotteryFilter === key)
-                  .map((lotteryName) => {
-                    const ticketsList = dailyData.tickets_by_lottery[lotteryName] || [];
-                    if (ticketsList.length === 0) return null;
-
-                    return (
-                      <div key={lotteryName} className="space-y-2">
-                        {/* Group Header */}
-                        <div className="flex justify-between items-center px-1">
-                          <h4 className="font-bold text-xs uppercase tracking-wider text-slate-500">{lotteryName}</h4>
-                          <span className="text-[11px] text-slate-400 font-semibold">{ticketsList.length} ticket(s)</span>
-                        </div>
-
-                        {/* List of Tickets */}
-                        <div className="bg-white rounded-lg border border-slate-200 divide-y divide-slate-100 shadow-sm">
-                          {ticketsList.map((tck) => {
-                            const isExpanded = expandedTicketId === tck.id;
-                            const betsCount = tck.bets?.length || 0;
-
-                            return (
-                              <div key={tck.id} className="transition-all">
-                                {/* Ticket Row Button */}
-                                <button
-                                  type="button"
-                                  onClick={() => toggleTicketDetails(tck.id)}
-                                  className={`w-full p-3 flex items-center justify-between text-left hover:bg-blue-50/50 transition-colors ${
-                                    isExpanded ? 'bg-blue-50/40' : ''
-                                  }`}
-                                >
-                                  <div className="flex items-center gap-3">
-                                    <div className="p-2 rounded-lg bg-slate-100 text-slate-600 font-mono text-xs font-bold flex items-center gap-1 border border-slate-200">
-                                      <Hash className="w-3.5 h-3.5 text-blue-600" />
-                                      {tck.ticket_code}
-                                    </div>
-                                    <div>
-                                      <div className="flex items-center gap-2">
-                                        <span className="text-xs font-bold text-slate-800">
-                                          Ticket #{tck.ticket_code}
-                                        </span>
-                                        {renderStatusBadge(tck.status, tck.paid_at)}
-                                      </div>
-                                      <span className="text-[11px] text-slate-400">
-                                        Time: {new Date(tck.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} • {betsCount} {betsCount === 1 ? 'bet' : 'bets'}
-                                      </span>
-                                    </div>
-                                  </div>
-
-                                  <div className="flex items-center gap-3">
-                                    <div className="text-right">
-                                      <span className="text-xs font-bold text-emerald-700 block">
-                                        ${parseFloat(tck.total_amount).toFixed(2)}
-                                      </span>
-                                      <span className="text-[10px] text-blue-600 font-semibold hover:underline">
-                                        {isExpanded ? 'Hide numbers' : 'Show numbers'}
-                                      </span>
-                                    </div>
-                                    {isExpanded ? (
-                                      <ChevronUp className="w-4 h-4 text-slate-400" />
-                                    ) : (
-                                      <ChevronDown className="w-4 h-4 text-slate-400" />
-                                    )}
-                                  </div>
-                                </button>
-
-                                {/* Collapsible Numbers Detail */}
-                                {isExpanded && (
-                                  <div className="p-3 bg-slate-50 border-t border-slate-100 space-y-2 text-xs">
-                                    <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                                      Played Numbers Detail:
-                                    </div>
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
-                                      {tck.bets?.map((b) => (
-                                        <div
-                                          key={b.id}
-                                          className="p-2 bg-white rounded border border-slate-200 flex justify-between items-center shadow-2xs"
-                                        >
-                                          <div>
-                                            <span className="font-mono font-bold text-blue-700 text-sm block">
-                                              {b.number}
-                                            </span>
-                                            <span className="text-[10px] text-slate-400">
-                                              {b.raffle?.draw_time} ({b.bet_type})
-                                            </span>
-                                          </div>
-                                          <span className="font-semibold text-slate-700">
-                                            ${parseFloat(b.amount).toFixed(2)}
-                                          </span>
-                                        </div>
-                                      ))}
-                                    </div>
-                                  </div>
-                                )}
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    );
-                  })
-              )}
-            </div>
-
-            {/* Modal Footer */}
-            <div className="p-3 bg-white border-t border-slate-200 text-right shrink-0">
-              <button
-                onClick={() => setIsModalOpen(false)}
-                className="px-4 py-2 bg-slate-700 hover:bg-slate-800 text-white rounded-lg text-xs font-bold transition-all"
-              >
-                Close
-              </button>
-            </div>
-
-          </div>
-        </div>
-      )}
+      {/* MODAL 1: TODAY'S TICKETS */}
+      <ModalCustom
+        open={isModalOpen}
+        closeable={true}
+        showBtnClose={false}
+        maxWidth="6xl"
+        dialogClassName='px-0 pt-0'
+        onClose={() => setIsModalOpen(false)}
+      >
+        <TicketsTodayModalContent
+          dailyData={dailyData}
+          lotteryKeys={lotteryKeys}
+          selectedLotteryFilter={selectedLotteryFilter}
+          setSelectedLotteryFilter={setSelectedLotteryFilter}
+          expandedTicketId={expandedTicketId}
+          toggleTicketDetails={toggleTicketDetails}
+          renderStatusBadge={renderStatusBadge}
+          onClose={() => setIsModalOpen(false)}
+        />
+      </ModalCustom>
 
       {/* MODAL 2: SEARCH & MANAGE TICKET */}
-      {isSearchModalOpen && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-2xl overflow-hidden border border-slate-200">
+      <ModalCustom
+        open={isSearchModalOpen}
+        closeable={true}
+        showBtnClose={false}
+        maxWidth="6xl"
+        dialogClassName='px-0 pt-0'
+        onClose={() => {
+          setIsSearchModalOpen(false);
+          setSearchedTicket(null);
+          setSearchCode('');
+        }}
+      >
+        <SearchManageTicketModalContent
+          searching={searching}
+          searchCode={searchCode}
+          setSearchCode={setSearchCode}
+          handleSearchTicket={handleSearchTicket}
+          searchedTicket={searchedTicket}
+          renderStatusBadge={renderStatusBadge}
+          handleCancelTicket={handleCancelTicket}
+          handlePayTicket={handlePayTicket}
+          actionLoading={actionLoading}
+          setIsSearchModalOpen={setIsSearchModalOpen}
+          setSearchedTicket={setSearchedTicket}
+        />
+      </ModalCustom>
 
-            {/* Header */}
-            <div className="p-4 bg-slate-800 text-white flex justify-between items-center">
-              <div className="flex items-center gap-2">
-                <Search className="w-5 h-5 text-blue-400" />
-                <h3 className="font-bold text-sm uppercase tracking-wider">Search & Manage Ticket</h3>
-              </div>
-              <button
-                onClick={() => {
-                  setIsSearchModalOpen(false);
-                  setSearchedTicket(null);
-                  setSearchCode('');
-                }}
-                className="text-slate-400 hover:text-white p-1 rounded transition-all"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Search Input Bar */}
-            <div className="p-4 bg-slate-50 border-b border-slate-200">
-              <form onSubmit={handleSearchTicket} className="flex gap-2">
-                <input
-                  type="text"
-                  value={searchCode}
-                  onChange={(e) => setSearchCode(e.target.value)}
-                  placeholder="Enter Ticket Code (Ex: 1002)..."
-                  className="flex-1 font-mono font-bold text-sm px-3 py-2 border rounded-lg border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none"
-                />
-                <button
-                  type="submit"
-                  disabled={searching || !searchCode.trim()}
-                  className="bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 text-white px-5 py-2 rounded-lg text-xs font-bold flex items-center gap-2 shadow transition-all"
-                >
-                  {searching ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
-                  Search
-                </button>
-              </form>
-            </div>
-
-            {/* Result Body */}
-            <div className="p-4 space-y-4 max-h-[60vh] overflow-y-auto">
-              {!searchedTicket ? (
-                <div className="text-center py-10 text-slate-400 text-xs">
-                  Enter a ticket code to manage status or declare prize.
-                </div>
-              ) : (
-                <div className="space-y-4">
-
-                  {/* Ticket Header Card */}
-                  <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl flex justify-between items-start">
-                    <div>
-                      <div className="flex items-center gap-2 mb-1">
-                        <span className="font-mono font-bold text-lg text-slate-800">#{searchedTicket.ticket_code}</span>
-                        {renderStatusBadge(searchedTicket.status, searchedTicket.paid_at)}
-                      </div>
-                      <p className="text-xs text-slate-500">
-                        Date: {new Date(searchedTicket.created_at).toLocaleString()}
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <span className="text-xs text-slate-400 font-semibold uppercase block">Total Ticket</span>
-                      <span className="text-xl font-bold text-emerald-700">${parseFloat(searchedTicket.total_amount).toFixed(2)}</span>
-                    </div>
-                  </div>
-
-                  {/* Actions Bar */}
-                  <div className="p-3 bg-amber-50/60 border border-amber-200 rounded-lg flex flex-wrap gap-2 justify-between items-center">
-                    <span className="text-xs font-bold text-amber-900">Available Actions:</span>
-
-                    <div className="flex gap-2">
-                      {/* Action 1: Cancel Ticket */}
-                      {searchedTicket.status !== 'cancelled' && (
-                        <button
-                          type="button"
-                          onClick={() => handleCancelTicket(searchedTicket.id)}
-                          disabled={actionLoading}
-                          className="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 disabled:bg-slate-300 text-white text-xs font-bold rounded-md flex items-center gap-1.5 shadow-xs transition-all"
-                        >
-                          <Ban className="w-3.5 h-3.5" />
-                          Cancel Ticket
-                        </button>
-                      )}
-
-                      {/* Action 2: Pay Winner Ticket */}
-                      {searchedTicket.status !== 'cancelled' && !searchedTicket.paid_at && (
-                        <button
-                          type="button"
-                          onClick={() => handlePayTicket(searchedTicket.id)}
-                          disabled={actionLoading}
-                          className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white text-xs font-bold rounded-md flex items-center gap-1.5 shadow-xs transition-all"
-                        >
-                          <DollarSign className="w-3.5 h-3.5" />
-                          Pay Winner
-                        </button>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Bets Table */}
-                  <div className="space-y-1.5">
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                      Played Bets ({searchedTicket.bets?.length || 0})
-                    </h4>
-                    <div className="border border-slate-200 rounded-lg overflow-hidden">
-                      <table className="w-full text-left text-xs">
-                        <thead className="bg-slate-100 text-slate-700 font-bold uppercase border-b border-slate-200">
-                          <tr>
-                            <th className="p-2.5">Raffle / Lottery</th>
-                            <th className="p-2.5">Type</th>
-                            <th className="p-2.5">Number</th>
-                            <th className="p-2.5 text-right">Amount</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100 bg-white">
-                          {searchedTicket.bets?.map((b) => (
-                            <tr key={b.id} className="hover:bg-slate-50">
-                              <td className="p-2.5">
-                                <div className="font-bold text-slate-800">{b.raffle?.lottery?.name || 'Lottery'}</div>
-                                <div className="text-[10px] text-slate-400">{b.raffle?.draw_time}</div>
-                              </td>
-                              <td className="p-2.5 capitalize">{b.bet_type}</td>
-                              <td className="p-2.5 font-mono font-bold text-blue-700 text-sm">{b.number}</td>
-                              <td className="p-2.5 text-right font-bold text-slate-800">${parseFloat(b.amount).toFixed(2)}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-
-                </div>
-              )}
-            </div>
-
-            {/* Footer */}
-            <div className="p-3 bg-white border-t border-slate-200 text-right">
-              <button
-                onClick={() => {
-                  setIsSearchModalOpen(false);
-                  setSearchedTicket(null);
-                  setSearchCode('');
-                }}
-                className="px-4 py-2 bg-slate-700 hover:bg-slate-800 text-white rounded-lg text-xs font-bold transition-all"
-              >
-                Close
-              </button>
-            </div>
-
-          </div>
-        </div>
-      )}
-
+      {/* MODAL 3: VIEW RESULTS*/}
+      <ModalCustom
+        open={isResultsModalOpen}
+        closeable={true}
+        showBtnClose={true}
+        onClose={() => setIsResultsModalOpen(false)}
+        maxWidth="6xl"
+        dialogClassName='px-0 pt-0 contents h-[100dvh] overfow-auto'
+      >
+        <TripleResults />
+      </ModalCustom>
     </AuthenticatedLayout>
   );
 }

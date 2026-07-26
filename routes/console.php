@@ -33,3 +33,8 @@ Schedule::command('app:ticket-winner')
     ->cron('10,15,20,25,40,45,50,55 * * * *') // Se ejecuta en el minuto 15, 20, 40, y en el 45
     ->between('07:00', '21:00')
     ->timezone('America/Caracas');
+
+Schedule::command('app:triples-result')
+    ->cron('5,10,15,20,35,40,45 * * * *')
+    ->between('07:00', '23:30')
+    ->timezone('America/Caracas');

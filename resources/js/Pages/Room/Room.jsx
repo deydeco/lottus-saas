@@ -202,7 +202,7 @@ export default function Room() {
       }}
     >
       {lotteries.map((lottery) => (
-        lottery.active === 1 && (
+        lottery.active === 1 && lottery.is_blocked === 0 && (
         <option
           key={lottery.id}
           value={lottery.id}

@@ -21,6 +21,7 @@ use App\Http\Controllers\BetMonitoringController;
 use App\Http\Controllers\AnimalAdmissionController;
 use App\Http\Controllers\DownloadImagesController;
 use App\Http\Controllers\Triples\TripleLotteryController;
+use App\Http\Controllers\Triples\TripleResultController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -213,6 +214,13 @@ Route::middleware('auth')->group(function () {
         Route::post('/tickets/search', [TripleLotteryController::class, 'searchTicket']);
         Route::patch('/tickets/{id}/cancel', [TripleLotteryController::class, 'cancelTicket']);
         Route::patch('/tickets/{id}/pay', [TripleLotteryController::class, 'markAsPaid']);
+
+        // Ruta de resultados
+        // Obtener resultados agrupados por lotería (soporta filtro por fecha ?date=YYYY-MM-DD)
+        Route::get('/results', [TripleResultController::class, 'getResults']);
+        // Obtener resultados de una lotería específica
+        Route::get('/results/{lotteryName}', [TripleResultController::class, 'getByLottery']);
+
     });
 });
 
