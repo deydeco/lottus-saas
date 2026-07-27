@@ -33,7 +33,6 @@ class TripleResultController extends Controller
      */
     public function getResults(Request $request): JsonResponse
     {
-
         // Usar la zona horaria de Caracas
         $caracasTz = 'America/Caracas';
 
@@ -48,26 +47,36 @@ class TripleResultController extends Controller
             $date = Carbon::now($caracasTz)->format('Y-m-d');
         }
 
-        // Obtener resultados filtrados por fecha
+        // Obtener resultados filtrados por fecha y ordenados por nombre de lotería y draw_time (de menor a mayor hora)
         $results = TripleResult::where('result_date', $date)
-            ->orderBy('lottery_name')
-            ->orderBy('draw_time')
+            ->orderBy('lottery_name', 'asc')
+            ->orderBy('draw_time', 'asc')
             ->get();
 
-        // Agrupar resultados por nombre de lotería
-        $groupedResults = $results->groupBy('lottery_name')->map(function ($items, $lotteryName) {
+        // Obtener los logos y nombres de las loterías asociadas en un solo query para evitar múltiples consultas a la DB
+        $lotteryInfo = \App\Models\TripleLottery::select('id', 'name', 'logo')->get()->keyBy('name');
+
+        // Agrupar resultados por nombre de lotería y añadir logo
+        $groupedResults = $results->groupBy('lottery_name')->map(function ($items, $lotteryName) use ($lotteryInfo) {
+            // Ya los items vienen ordenados por draw_time desde la consulta, así que no es necesario ordenarlos de nuevo
+            $sortedItems = $items->values();
+
+            // Obtener el logo de la lotería por nombre
+            $logo = $lotteryInfo[$lotteryName]->logo ?? null;
             return [
                 'lottery_name' => $lotteryName,
-                'draws'        => $items->map(function ($item) {
+                'logo'         => $logo,
+                'draws'        => $sortedItems->map(function ($item) {
                     return [
                         'id'             => $item->id,
+                        'draw'           => $item->draw, // <-- Agregado el valor de draw
                         'draw_time'      => $item->draw_time,
                         'winning_number' => $item->winning_number,
                         'zodiac_sign'    => $item->zodiac_sign,
                     ];
                 })->values(),
             ];
-        })->values();
+        })->sortBy('lottery_name')->values();
 
         return response()->json([
             'success'     => true,
@@ -83,7 +92,7 @@ class TripleResultController extends Controller
      * Usa la zona horaria de Caracas
      */
     public function getByLottery(Request $request, string $lotteryName): JsonResponse
-    {        dd($request->input());
+    {
         $caracasTz = 'America/Caracas';
 
         $request->validate([

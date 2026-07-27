@@ -8,7 +8,9 @@ class TripleResult extends Model
 {
     protected $fillable = [
         'lottery_name',
+        'lottery_id',
         'draw_time',
+        'draw',
         'winning_number',
         'zodiac_sign',
         'result_date',

@@ -49,6 +49,22 @@ class ScraperTriplesService
         return trim($str);
     }
 
+    /**
+     * Convierte un valor tipo "10:00 AM" o "9:25 PM" a formato de hora (HH:MM:SS)
+     */
+    protected function convertToTimeFormat(string $timeAMPM): ?string
+    {
+        // Si ya está en formato HH:MM:SS simplemente retorna.
+        if (preg_match('/^\d{2}:\d{2}:\d{2}$/', $timeAMPM)) return $timeAMPM;
+
+        $dt = date_create_from_format('h:i A', $timeAMPM);
+        if (!$dt) {
+            // Prueba formato alternativo con solo H:MM AM/PM
+            $dt = date_create_from_format('g:i A', $timeAMPM);
+        }
+        return $dt ? $dt->format('H:i:s') : null;
+    }
+
     public function scrapeAndStore(?string $date = null): int
     {
         $today = $date ? Carbon::parse($date)->format('Y-m-d') : Carbon::today()->format('Y-m-d');
@@ -152,7 +168,8 @@ class ScraperTriplesService
                         return;
                     }
 
-                    $drawTime = trim($timeNode->text());
+                    $draw = trim($timeNode->text());
+                    $draw_time = $this->convertToTimeFormat($draw);
 
                     // Capturar signo si la sección contiene columna Signo
                     $zodiacSign = null;
@@ -195,16 +212,19 @@ class ScraperTriplesService
                             TripleResult::updateOrCreate(
                                 [
                                     'lottery_name' => $dbLotteryName,
-                                    'draw_time'    => $drawTime,
+                                    'lottery_id' => DB::table('triple_lotteries')->where('name', $dbLotteryName)->value('id'),
+                                    'draw_time'    => $draw_time,
+                                    'draw'    => $draw,
                                     'result_date'  => $today,
                                 ],
                                 [
                                     'winning_number' => $winningNumber,
                                     'zodiac_sign'    => $zodiacSign,
+                                    'draw'           => $draw,
                                 ]
                             );
                             $savedCount++;
-                            Log::info("[ScraperOk] {$dbLotteryName} | Hora: {$drawTime} | Num: {$winningNumber} | Signo: " . ($zodiacSign ?? 'N/A'));
+                            Log::info("[ScraperOk] {$dbLotteryName} | Hora: {$draw_time} (draw: {$draw}) | Num: {$winningNumber} | Signo: " . ($zodiacSign ?? 'N/A'));
                         } catch (\Throwable $e) {
                             Log::error("[ScraperError] " . $e->getMessage());
                         }

@@ -9,7 +9,8 @@ return new class extends Migration {
         Schema::create('triple_raffles', function (Blueprint $table) {
             $table->id();
             $table->foreignId('triple_lottery_id')->constrained('triple_lotteries')->onDelete('cascade');
-            $table->string('draw_time'); // e.g. '10:00 AM'
+            $table->time('draw_time');
+            $table->string('draw'); // e.g. '10:00 AM'
             $table->boolean('is_active')->default(true);
             $table->timestamps();
         });

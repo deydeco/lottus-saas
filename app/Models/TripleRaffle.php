@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class TripleRaffle extends Model
 {
-    protected $fillable = ['triple_lottery_id', 'draw_time', 'is_active'];
+    protected $fillable = ['triple_lottery_id', 'draw_time', 'draw', 'is_active'];
 
     public function lottery(): BelongsTo
     {

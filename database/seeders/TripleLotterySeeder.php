@@ -70,11 +70,15 @@ class TripleLotterySeeder extends Seeder
             );
 
             // Asocia los sorteos a la lotería
-            foreach ($lotteryData['raffles'] as $time) {
+            foreach ($lotteryData['raffles'] as $raffleDisplayTime) {
+                // Convertir '03:00 PM' => '15:00:00'
+                $drawTime = \Carbon\Carbon::createFromFormat('h:i A', $raffleDisplayTime)->format('H:i:s');
+
                 TripleRaffle::firstOrCreate(
                     [
                         'triple_lottery_id' => $lottery->id,
-                        'draw_time' => $time,
+                        'draw_time' => $drawTime,
+                        'draw' => $raffleDisplayTime
                     ],
                     ['is_active' => true]
                 );

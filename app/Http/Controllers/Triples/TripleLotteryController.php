@@ -16,7 +16,21 @@ class TripleLotteryController extends Controller
      */
     public function index()
     {
-        $lotteries = TripleLottery::with('raffles')->get();
+        // Ahora puedes comparar directamente con el formato 'H:i:s'
+        $now = now()->setTimezone('America/Caracas');
+        $horaLimite = $now->copy()->addMinutes(10)->format('H:i:s');
+
+        // Nunca dejar que pase de las 23:30:00
+        if ($horaLimite > '23:30:00') {
+            $horaLimite = '23:30:00';
+        }
+
+        // Filtrar por draw_time > hora límite y sorteos activos
+        $lotteries = TripleLottery::with(['raffles' => function ($query) use ($horaLimite) {
+            $query->where('is_active', 1)
+                  ->where('draw_time', '>', $horaLimite);
+        }])->get();
+
         return response()->json($lotteries);
     }
 

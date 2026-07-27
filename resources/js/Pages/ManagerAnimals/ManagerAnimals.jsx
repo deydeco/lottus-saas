@@ -394,7 +394,7 @@ export default function ManagerAnimals() {
     >
       <Head title={t("Manager Animals")} />
       <div>
-        <div className="p-6 bg-gray-50 min-h-screen font-sans text-slate-800">
+        <div className="p-6 !h-[100%] bg-gray-50 font-sans text-slate-800">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 pb-4 border-b border-gray-200 gap-4">
             <div>
               <h2 className="text-xl font-bold text-[#0f2447] flex items-center gap-2">
@@ -500,92 +500,95 @@ export default function ManagerAnimals() {
               </div>
             </div>
           </div>
-          {message && (
-            <div className={`p-3 mb-4 rounded-lg text-xs font-semibold flex items-center gap-2 transition-all ${
-              message.type === 'success' ? 'bg-emerald-50 border border-emerald-200 text-emerald-800' : 'bg-red-50 border border-red-200 text-red-800'
-            }`}>
-              {message.type === 'success' ? <CheckCircle className="w-4 h-4" /> : <ShieldAlert className="w-4 h-4" />}
-              {message.text}
-            </div>
-          )}
-          {loading ? (
-            <div className="flex flex-col items-center justify-center p-20 bg-white rounded-xl border border-gray-100 shadow-sm">
-              <RefreshCw className="w-8 h-8 text-[#0f2447] animate-spin mb-2" />
-              <span className="text-sm text-gray-500 font-medium">{t('Loading control board')}...</span>
-            </div>
-          ) : (
-            Array.isArray(animals) && animals.length > 0 ? (
-              <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8 3xl:grid-cols-12 gap-4">
-                {animals.map((animal) => {
-                  // isBlocked: true -> activo, false -> bloqueado
-                  const isActive = animal.isBlocked === true;
-                  const isProcessing = actionLoadingId === animal.id;
-
-                  return (
-                    <div
-                      key={animal.id}
-                      className={`relative bg-white rounded-xl border p-4 max-w-auto flex flex-col items-center justify-between transition-all shadow-sm ${
-                        !isActive
-                          ? 'border-red-200 bg-red-50/40 opacity-75 shadow-none'
-                          : 'border-gray-200 hover:border-gray-300 hover:shadow-md'
-                      }`}
-                    >
-                      <span className={`text-[11px] font-bold uppercase tracking-wide truncate w-full text-center mb-1 ${
-                        !isActive ? 'text-red-700' : 'text-slate-700'
-                      }`}>
-                        {animal.name}
-                      </span>
-                      <div className="relative flex justify-center items-center my-2">
-                        <AnimalImage
-                          number={animal.number}
-                          alt={animal.name}
-                          className={!isActive ? "grayscale opacity-70" : ""}
-                          folder={folder}
-                        />
-                        {!isActive && (
-                          <div className="absolute inset-0 bg-red-600/10 flex items-center justify-center rounded-full pointer-events-none">
-                            <Lock className="w-5 h-5 text-red-600 drop-shadow-sm" />
-                          </div>
-                        )}
-                      </div>
-                      <div className="font-mono font-black text-sm px-2.5 py-0.5 rounded-md bg-gray-100 text-gray-800 shadow-inner mb-3">
-                        {animal.number}
-                      </div>
-                      <button
-                        onClick={() => handleToggleBlock(animal)}
-                        disabled={isProcessing}
-                        className={`w-full py-1 px-2 rounded-lg text-[10px] font-bold uppercase transition-all flex items-center justify-center gap-1.5 border select-none ${
-                          isProcessing
-                            ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
-                            : isActive
-                            ? 'bg-white text-red-600 border-red-200 hover:bg-red-50'
-                            : 'bg-white text-emerald-600 border-emerald-200 hover:bg-emerald-50'
-                        }`}
-                      >
-                        {isProcessing ? (
-                          <RefreshCw className="w-3 h-3 animate-spin" />
-                        ) : isActive ? (
-                          <>
-                            <Lock className="w-3 h-3" /> {t('Block')}
-                          </>
-                        ) : (
-                          <>
-                            <Unlock className="w-3 h-3" /> {t('Enable')}
-                          </>
-                        )}
-                      </button>
-                    </div>
-                  );
-                })}
+          <div className='h-[65dvh] overflow-auto'>
+            {message && (
+              <div className={`p-3 mb-4 rounded-lg text-xs font-semibold flex items-center gap-2 transition-all ${
+                message.type === 'success' ? 'bg-emerald-50 border border-emerald-200 text-emerald-800' : 'bg-red-50 border border-red-200 text-red-800'
+              }`}>
+                {message.type === 'success' ? <CheckCircle className="w-4 h-4" /> : <ShieldAlert className="w-4 h-4" />}
+                {message.text}
+              </div>
+            )}
+            {loading ? (
+              <div className="flex flex-col items-center justify-center p-20 bg-white rounded-xl border border-gray-100 shadow-sm">
+                <RefreshCw className="w-8 h-8 text-[#0f2447] animate-spin mb-2" />
+                <span className="text-sm text-gray-500 font-medium">{t('Loading control board')}...</span>
               </div>
             ) : (
-              <div className="text-center py-10 text-gray-400 text-sm">
-                {Array.isArray(animals) && animals.length === 0
-                  ? t("There are no animals to show")
-                  : t("An error occurred with the animal list")}
-              </div>
-            )
-          )}
+              Array.isArray(animals) && animals.length > 0 ? (
+                <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8 3xl:grid-cols-12 gap-4">
+
+                  {animals.map((animal) => {
+                    // isBlocked: true -> activo, false -> bloqueado
+                    const isActive = animal.isBlocked === true;
+                    const isProcessing = actionLoadingId === animal.id;
+
+                    return (
+                      <div
+                        key={animal.id}
+                        className={`relative bg-white rounded-xl border p-4 max-w-auto flex flex-col items-center justify-between transition-all shadow-sm ${
+                          !isActive
+                            ? 'border-red-200 bg-red-50/40 opacity-75 shadow-none'
+                            : 'border-gray-200 hover:border-gray-300 hover:shadow-md'
+                        }`}
+                      >
+                        <span className={`text-[11px] font-bold uppercase tracking-wide truncate w-full text-center mb-1 ${
+                          !isActive ? 'text-red-700' : 'text-slate-700'
+                        }`}>
+                          {animal.name}
+                        </span>
+                        <div className="relative flex justify-center items-center my-2">
+                          <AnimalImage
+                            number={animal.number}
+                            alt={animal.name}
+                            className={!isActive ? "grayscale opacity-70" : ""}
+                            folder={folder}
+                          />
+                          {!isActive && (
+                            <div className="absolute inset-0 bg-red-600/10 flex items-center justify-center rounded-full pointer-events-none">
+                              <Lock className="w-5 h-5 text-red-600 drop-shadow-sm" />
+                            </div>
+                          )}
+                        </div>
+                        <div className="font-mono font-black text-sm px-2.5 py-0.5 rounded-md bg-gray-100 text-gray-800 shadow-inner mb-3">
+                          {animal.number}
+                        </div>
+                        <button
+                          onClick={() => handleToggleBlock(animal)}
+                          disabled={isProcessing}
+                          className={`w-full py-1 px-2 rounded-lg text-[10px] font-bold uppercase transition-all flex items-center justify-center gap-1.5 border select-none ${
+                            isProcessing
+                              ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
+                              : isActive
+                              ? 'bg-white text-red-600 border-red-200 hover:bg-red-50'
+                              : 'bg-white text-emerald-600 border-emerald-200 hover:bg-emerald-50'
+                          }`}
+                        >
+                          {isProcessing ? (
+                            <RefreshCw className="w-3 h-3 animate-spin" />
+                          ) : isActive ? (
+                            <>
+                              <Lock className="w-3 h-3" /> {t('Block')}
+                            </>
+                          ) : (
+                            <>
+                              <Unlock className="w-3 h-3" /> {t('Enable')}
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="text-center py-10 text-gray-400 text-sm">
+                  {Array.isArray(animals) && animals.length === 0
+                    ? t("There are no animals to show")
+                    : t("An error occurred with the animal list")}
+                </div>
+              )
+            )}
+          </div>
         </div>
       </div>
     </AuthenticatedLayout>

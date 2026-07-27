@@ -9,7 +9,9 @@ return new class extends Migration {
         Schema::create('triple_results', function (Blueprint $table) {
             $table->id();
             $table->string('lottery_name');  // Ej: TRIPLE TÁCHIRA A, CHANCE EN LÍNEA A, etc.
-            $table->string('draw_time');     // Ej: 01:00 PM, 04:30 PM, 07:00 PM
+            $table->foreignId('lottery_id')->constrained('triple_lotteries')->onDelete('cascade');
+            $table->time('draw_time');
+            $table->string('draw');     // Ej: 01:00 PM, 04:30 PM, 07:00 PM
             $table->string('winning_number');// Ej: 123
             $table->string('zodiac_sign')->nullable(); // Para el signo o elemento si aplica (Ej: Leo, Tauro)
             $table->date('result_date');     // Fecha del resultado

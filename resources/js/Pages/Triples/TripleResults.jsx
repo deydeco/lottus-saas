@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
+import { getImage } from "@/Utils/GetImages";
+import { RefreshCw, BarChart2 } from 'lucide-react'; // Iconos similares a los de la imagen
 
 export default function TripleResults() {
   const [results, setResults] = useState([]);
@@ -12,7 +14,7 @@ export default function TripleResults() {
     return today.toISOString().split('T')[0];
   });
 
-  // Filtro de búsqueda por nombre de lotería en cliente
+  // Filtro de búsqueda por nombre de lotería o logo
   const [searchTerm, setSearchTerm] = useState('');
 
   // Cargar resultados al montar o al cambiar la fecha
@@ -26,7 +28,6 @@ export default function TripleResults() {
     setError(null);
 
     try {
-      // Ajusta la URL según la IP/Dominio de tu API Laravel
       const response = await axios.get(`/triple-lotteries/results?date=${date}`);
       const json = response.data;
 
@@ -44,121 +45,130 @@ export default function TripleResults() {
   };
 
   // Filtrar resultados en pantalla según el buscador
-  const filteredResults = results.filter((group) =>
-    group.lottery_name.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  // Ahora filtramos usando tanto lottery_name como logo
+  const filteredResults = results.filter((group) => {
+    const nameMatch = group.lottery_name.toLowerCase().includes(searchTerm.toLowerCase());
+    const logoMatch =
+      typeof group.logo === 'string'
+        ? group.logo.toLowerCase().includes(searchTerm.toLowerCase())
+        : false;
+    return nameMatch || logoMatch;
+  });
 
   return (
-    <div className="max-w-6xl mx-auto p-4 md:p-6 bg-slate-50 min-h-screen text-slate-800">
+    <div className="min-h-screen p-0 md:p-2 font-sans text-slate-700">
 
-      {/* Encabezado Principal */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6 bg-white p-6 rounded-xl shadow-sm border border-slate-200">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Resultados de Triples</h1>
-          <p className="text-sm text-slate-500">Consulta los números ganadores y signos por fecha</p>
-        </div>
+      {/* Panel Contenedor Principal (Tarjeta General) */}
+      <div className="max-w-7xl mx-auto bg-white rounded-2xl shadow-sm border border-slate-100 p-6 md:p-8">
 
-        {/* Panel de Controles: Fecha + Filtro */}
-        <div className="flex flex-wrap items-center gap-3">
-          {/* Campo de Fecha */}
-          <div className="flex flex-col">
-            <label htmlFor="date-picker" className="text-xs font-semibold text-slate-500 mb-1">
-              Seleccionar Fecha:
-            </label>
+        {/* Encabezado Superior (Estilo Dashboard) */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between pb-6 mb-6 border-b border-slate-100 gap-2">
+
+          {/* Título e Icono */}
+          <div className="flex items-center gap-2">
+            <BarChart2 className="w-5 h-5 text-emerald-600" />
+            <h1 className="text-sm font-bold tracking-wider text-slate-600 uppercase">
+              Resultados de Triples
+            </h1>
+          </div>
+
+          {/* Filtros y Acciones */}
+          <div className="flex flex-wrap items-center gap-4">
+
+            {/* Buscador */}
             <input
-              id="date-picker"
+              type="text"
+              placeholder="Buscar lotería..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-md focus:outline-none focus:border-emerald-500 text-slate-600 placeholder-slate-400"
+            />
+
+            {/* Selector de Fecha */}
+            <input
               type="date"
               value={selectedDate}
               onChange={(e) => setSelectedDate(e.target.value)}
-              className="px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none"
+              className="px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-md focus:outline-none focus:border-emerald-500 text-slate-600"
             />
+
+            {/* Botón Refrescar con Icono Giratorio */}
+            <button
+              onClick={() => fetchResults(selectedDate)}
+              className="p-1.5 text-slate-400 hover:text-emerald-600 transition-colors rounded-md hover:bg-slate-50"
+              title="Refrescar resultados"
+            >
+              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-emerald-600' : ''}`} />
+            </button>
           </div>
+        </div>
 
-          {/* Campo de Búsqueda */}
-          <div className="flex flex-col">
-            <label htmlFor="search-input" className="text-xs font-semibold text-slate-500 mb-1">
-              Buscar Lotería:
-            </label>
-            <input
-              id="search-input"
-              type="text"
-              placeholder="Ej: Chance, Táchira..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"
-            />
+        {/* Estado de Carga */}
+        {loading && (
+          <div className="flex justify-center items-center py-20">
+            <div className="animate-spin rounded-full h-8 w-8 border-2 border-emerald-500 border-t-transparent"></div>
+            <span className="ml-3 text-xs text-slate-500 font-medium">Cargando resultados...</span>
           </div>
+        )}
 
-          {/* Botón Refrescar */}
-          <button
-            onClick={() => fetchResults(selectedDate)}
-            className="mt-5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium transition-colors shadow-sm"
-          >
-            Refrescar
-          </button>
-        </div>
-      </div>
+        {/* Estado de Error */}
+        {error && !loading && (
+          <div className="bg-red-50 text-red-600 text-xs px-4 py-3 rounded-lg text-center my-6">
+            {error}
+          </div>
+        )}
 
-      {/* Estado de Carga */}
-      {loading && (
-        <div className="flex justify-center items-center py-16">
-          <div className="animate-spin rounded-full h-10 w-10 border-4 border-blue-500 border-t-transparent"></div>
-          <span className="ml-3 text-slate-600 font-medium">Cargando resultados...</span>
-        </div>
-      )}
+        {/* Si no hay datos */}
+        {!loading && !error && filteredResults.length === 0 && (
+          <div className="py-16 text-center">
+            <p className="text-slate-400 text-xs">No hay resultados registrados para esta búsqueda o fecha.</p>
+          </div>
+        )}
 
-      {/* Estado de Error */}
-      {error && !loading && (
-        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-center my-6">
-          {error}
-        </div>
-      )}
-
-      {/* Si no hay datos */}
-      {!loading && !error && filteredResults.length === 0 && (
-        <div className="bg-white border border-slate-200 rounded-xl p-12 text-center my-6">
-          <p className="text-slate-500 text-lg">No se encontraron resultados para esta fecha o búsqueda.</p>
-        </div>
-      )}
-
-      <div className='contents h-[100dvh] overfow-auto'>
-        {/* Grid de Tarjetas de Loterías */}
+        {/* Grid de Loterías (4 columnas en pantallas grandes como la imagen) */}
         {!loading && !error && filteredResults.length > 0 && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
             {filteredResults.map((group) => (
               <div
                 key={group.lottery_name}
-                className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden hover:shadow-md transition-shadow"
+                className="bg-[#fafbfb] rounded-xl p-4 border border-slate-100 flex flex-col justify-between  hover:bg-gray-100"
               >
-                {/* Título de la Lotería */}
-                <div className="bg-slate-800 text-white px-4 py-3 font-semibold text-base flex justify-between items-center">
-                  <span>{group.lottery_name}</span>
-                  <span className="text-xs font-normal text-slate-300 bg-slate-700 px-2 py-0.5 rounded">
-                    {group.draws.length} sorteo(s)
-                  </span>
+                {/* Cabecera del Card (Nombre de Lotería y Logo) */}
+                <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-100">
+                  <div className="flex items-center justify-between w-full gap-2">
+                    <span className="text-xs font-bold text-slate-800 uppercase tracking-wide">
+                      {group.lottery_name}
+                    </span>
+                    {group.logo && (
+                        <img
+                          src={getImage(group.logo, 'logo_triples')}
+                          alt={`Logo ${group.lottery_name}`}
+                          className="h-12 w-12 object-contain"
+                        />
+                    )}
+                  </div>
                 </div>
 
-                {/* Lista / Tabla de Sorteos */}
-                <div className="divide-y divide-slate-100">
+                {/* Lista de Sorteos (Filas con Hora y Resultado) */}
+                <div className="">
                   {group.draws.map((draw) => (
-                    <div key={draw.id} className="p-4 flex items-center justify-between hover:bg-slate-50 transition-colors">
-                      {/* Hora del sorteo */}
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-semibold px-2.5 py-1 bg-slate-100 text-slate-600 rounded-md">
-                          {draw.draw_time}
-                        </span>
-                      </div>
+                    <div
+                      key={draw.id}
+                      className="flex items-center justify-between text-xs hover:rounded-md hover:bg-white py-1"
+                    >
+                      {/* Hora */}
+                      <span className="text-slate-400 font-medium tracking-tight">
+                        {draw.draw}
+                      </span>
 
-                      {/* Número Ganador y Signo */}
-                      <div className="flex items-center gap-3">
-                        <span className="text-xl font-bold tracking-wider text-slate-900 bg-amber-50 text-amber-900 px-3 py-1 rounded-lg border border-amber-200">
+                      {/* Resultado (Número Ganador + Signo si aplica) */}
+                      <div className="flex items-center">
+                        <span className="font-semibold text-emerald-600 border-[1px] border-orange-100 rounded-md bg-yellow-50 py-[1px] px-[2px]">
                           {draw.winning_number}
                         </span>
-
-                        {/* Mostrar Badge de Signo Zodiacal solo si existe */}
                         {draw.zodiac_sign && (
-                          <span className="text-xs font-medium px-2.5 py-1 bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-md">
-                            {draw.zodiac_sign}
+                          <span className="text-[10px] text-slate-400 uppercase font-normal">
+                            ({draw.zodiac_sign})
                           </span>
                         )}
                       </div>
@@ -169,6 +179,7 @@ export default function TripleResults() {
             ))}
           </div>
         )}
+
       </div>
     </div>
   );

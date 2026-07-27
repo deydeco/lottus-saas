@@ -264,7 +264,7 @@ export default function TicketManagerDashboard({ tickets: initialTickets = [], d
       }
     >
       <Head title={t("Tickets")} />
-      <div className="p-6 bg-gray-50 min-h-screen text-slate-800">
+      <div className="p-6 bg-gray-50 h-[100%] text-slate-800">
         {/* Encabezado del Módulo */}
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 pb-4 border-b border-gray-200">
           <div>
