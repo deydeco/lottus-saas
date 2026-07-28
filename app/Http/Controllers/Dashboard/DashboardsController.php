@@ -391,6 +391,7 @@ class DashboardsController extends Controller
         return null;
     }
 
+    /*
     public function getTodayBets()
     {
         $today = Carbon::now('America/Caracas')->format('Y-m-d');
@@ -675,6 +676,303 @@ class DashboardsController extends Controller
 
         return $tickets;
     }
+*/
+
+public function getTodayBets()
+{
+    $today = Carbon::now('America/Caracas')->format('Y-m-d');
+    $now = Carbon::now('America/Caracas');
+    $userId = Auth::user()->id;
+
+    // Definimos el rango para todo el día
+    $startOfDay = $today . ' 00:00:00';
+    $endOfDay = $today . ' 23:59:59';
+
+    // Traer TODAS las apuestas del día
+    $bets = Bets::where('user_id', $userId)
+        ->whereBetween('date_bet', [$startOfDay, $endOfDay])
+        ->orderByDesc('created_at')
+        ->get([
+            'id', 'lotto_id', 'draw_id', 'draw', 'number', 'name',
+            'amount', 'date_bet', 'hour_bet', 'user_id', 'serial',
+            'nticket', 'prize', 'award', 'paid', 'created_at'
+        ]);
+
+    $betsCombinations = BetsCombination::where('user_id', $userId)
+        ->whereBetween('date_bet', [$startOfDay, $endOfDay])
+        ->orderByDesc('created_at')
+        ->get([
+            'id', 'lotto_id', 'combination', 'amount', 'date_bet',
+            'hour_bet', 'user_id', 'serial', 'prize', 'award',
+            'paid', 'position', 'created_at'
+        ]);
+
+    $lotteries = Lottery::pluck('name', 'id');
+    $betsBySerial = [];
+
+    // Agrupar por serial
+    $betsGroupedBySerial = [];
+    foreach ($bets as $bet) {
+        $betsGroupedBySerial[$bet->serial][] = $bet;
+    }
+
+    $betsCombinationsGroupedBySerial = [];
+    foreach ($betsCombinations as $comb) {
+        $betsCombinationsGroupedBySerial[$comb->serial][] = $comb;
+    }
+
+    // Procesar jugadas simples (Bets)
+    foreach ($betsGroupedBySerial as $serial => $betsGroup) {
+        $prizeSum = 0;
+        $amountSum = 0;
+        $draws = [];
+        $details = [];
+        $drawInfoList = [];
+        $hasGanador = false;
+
+        foreach ($betsGroup as $bet) {
+            $amountSum += $bet->amount;
+
+            $draw = $this->getDraw($bet->draw_id);
+            $hourToUse = null;
+
+            if ($draw && !empty($draw['hours'])) {
+                $sortHours = is_array($draw['hours']) ? $draw['hours'] : [$draw['hours']];
+                $betDrawFormatted = Carbon::parse($bet->draw)->format('H:i');
+                foreach ($sortHours as $possibleHour) {
+                    $possibleHourFormatted = Carbon::parse($possibleHour)->format('H:i');
+                    if ($betDrawFormatted === $possibleHourFormatted) {
+                        $hourToUse = $possibleHour;
+                        break;
+                    }
+                }
+                if (!$hourToUse) {
+                    $hourToUse = $sortHours[0];
+                }
+            }
+            if (!$hourToUse) {
+                $hourToUse = $bet->draw ?: $bet->hour_bet;
+            }
+
+            try {
+                $drawDateTime = Carbon::parse($today . ' ' . $hourToUse, 'America/Caracas');
+            } catch (\Exception $e) {
+                $drawDateTime = null;
+            }
+
+            $cleanHourView = $drawDateTime ? $drawDateTime->format('H:i:s') : $hourToUse;
+            $drawKey = [
+                'draw' => $bet->draw,
+                'hour_bet' => $cleanHourView
+            ];
+
+            // Agregar a draws si no está
+            $alreadyInDraws = false;
+            foreach($draws as $drawItem) {
+                if ($drawItem['draw'] == $drawKey['draw'] && $drawItem['hour_bet'] == $drawKey['hour_bet']) {
+                    $alreadyInDraws = true;
+                    break;
+                }
+            }
+            if (!$alreadyInDraws) {
+                $draws[] = $drawKey;
+            }
+
+            $drawInfoList[] = [
+                'draw_id' => $bet->draw_id,
+                'draw_time' => $hourToUse,
+                'draw_datetime' => $drawDateTime,
+                'passed' => $drawDateTime ? $now->gte($drawDateTime) : false,
+            ];
+
+            $details[] = [
+                'type' => 'simple',
+                'id' => $bet->id,
+                'draw_id' => $bet->draw_id,
+                'draw' => $bet->draw,
+                'number' => $bet->number,
+                'name' => $bet->name,
+                'amount' => $bet->amount,
+                'prize' => $bet->prize,
+                'award' => $bet->award,
+                'paid' => $bet->paid,
+                'lottery_id' => $bet->lotto_id,
+                'hour_bet' => $bet->hour_bet,
+                'created_at' => $bet->created_at,
+            ];
+
+            $prizeSum += max(0, floatval($bet->award));
+
+            if ($bet->award > 0 || $bet->prize > 0) {
+                $hasGanador = true;
+            }
+        }
+
+        $betsBySerial[$serial] = [
+            'amount' => $amountSum,
+            'lottery' => $lotteries[$betsGroup[0]->lotto_id] ?? null,
+            'draws' => $draws,
+            'serial' => $serial,
+            'date_bet' => $betsGroup[0]->date_bet,
+            'prize' => $prizeSum,
+            'details' => $details,
+            'status' => 0,
+            '__draw_info' => $drawInfoList,
+            '__has_ganador' => $hasGanador,
+            '__is_combination' => false,
+        ];
+    }
+
+    // Procesar combinaciones
+    foreach ($betsCombinationsGroupedBySerial as $serial => $combGroup) {
+        $prizeSum = 0;
+        $amountSum = 0;
+        $draws = [];
+        $details = [];
+        $drawInfoList = [];
+        $hasGanador = false;
+
+        foreach ($combGroup as $comb) {
+            $amountSum += $comb->amount;
+            $hourToUse = $comb->hour_bet;
+
+            try {
+                $drawDateTime = Carbon::parse($today . ' ' . $hourToUse, 'America/Caracas');
+            } catch (\Exception $e) {
+                $drawDateTime = null;
+            }
+
+            $drawKey = [
+                'draw' => 'Combinada',
+                'hour_bet' => $drawDateTime ? $drawDateTime->format('H:i:s') : $hourToUse,
+            ];
+
+            $alreadyInDraws = false;
+            foreach($draws as $drawItem) {
+                if ($drawItem['draw'] == $drawKey['draw'] && $drawItem['hour_bet'] == $drawKey['hour_bet']) {
+                    $alreadyInDraws = true;
+                    break;
+                }
+            }
+            if (!$alreadyInDraws) {
+                $draws[] = $drawKey;
+            }
+
+            $drawInfoList[] = [
+                'draw_id' => $comb->draw_id ?? null,
+                'draw_time' => $hourToUse,
+                'draw_datetime' => $drawDateTime,
+                'passed' => $drawDateTime ? $now->gte($drawDateTime) : false,
+            ];
+
+            $details[] = [
+                'type' => 'combination',
+                'id' => $comb->id,
+                'combination' => $comb->combination,
+                'position' => $comb->position,
+                'amount' => $comb->amount,
+                'prize' => $comb->prize,
+                'award' => $comb->award,
+                'paid' => $comb->paid,
+                'hour_bet' => $comb->hour_bet,
+                'lottery_id' => $comb->lotto_id,
+                'created_at' => $comb->created_at,
+            ];
+
+            $prizeSum += max(0, floatval($comb->prize)) + max(0, floatval($comb->award));
+
+            if ($comb->prize > 0 || $comb->award > 0) {
+                $hasGanador = true;
+            }
+        }
+
+        if (!isset($betsBySerial[$serial])) {
+            $betsBySerial[$serial] = [
+                'amount' => $amountSum,
+                'lottery' => $lotteries[$combGroup[0]->lotto_id] ?? null,
+                'draws' => $draws,
+                'serial' => $serial,
+                'date_bet' => $combGroup[0]->date_bet,
+                'prize' => $prizeSum,
+                'details' => $details,
+                'status' => 0,
+                '__draw_info' => $drawInfoList,
+                '__has_ganador' => $hasGanador,
+                '__is_combination' => true,
+            ];
+        } else {
+            $betsBySerial[$serial]['amount'] += $amountSum;
+            $betsBySerial[$serial]['prize'] += $prizeSum;
+            $betsBySerial[$serial]['details'] = array_merge($betsBySerial[$serial]['details'], $details);
+            $betsBySerial[$serial]['draws'] = array_merge($betsBySerial[$serial]['draws'], $draws);
+            $betsBySerial[$serial]['__draw_info'] = array_merge($betsBySerial[$serial]['__draw_info'], $drawInfoList);
+            $betsBySerial[$serial]['__has_ganador'] = $betsBySerial[$serial]['__has_ganador'] || $hasGanador;
+            $betsBySerial[$serial]['__is_combination'] = true;
+        }
+    }
+
+    // Evaluación final del status
+    foreach ($betsBySerial as $serial => &$ticket) {
+        if (!empty($ticket['__draw_info'])) {
+            // Verificar si EXISTE AL MENOS UN SORTEO PENDIENTE (que no ha pasado)
+            $hasPendingDraws = false;
+            foreach ($ticket['__draw_info'] as $info) {
+                if (!$info['passed']) {
+                    $hasPendingDraws = true;
+                    break;
+                }
+            }
+
+            if (isset($ticket['__is_combination']) && $ticket['__is_combination']) {
+                $limiteHoraCombinada = Carbon::parse($today . ' 22:00:00', 'America/Caracas');
+                if ($now->lt($limiteHoraCombinada)) {
+                    $ticket['status'] = $ticket['__has_ganador'] ? 1 : 0;
+                } else {
+                    $ticket['status'] = $ticket['__has_ganador'] ? 1 : 2;
+                }
+            } else {
+                // Si aún hay sorteos pendientes por realizarse en este ticket:
+                if ($hasPendingDraws) {
+                    // Status 3: Tiene sorteos premiados y aún faltan sorteos activos por jugar
+                    // Status 0: Pendiente sin premios aun
+                    $ticket['status'] = $ticket['__has_ganador'] ? 3 : 0;
+                } else {
+                    // Si ya pasaron TODOS los sorteos del ticket:
+                    // Status 1: Ganador (todos jugados)
+                    // Status 2: Perdedor (todos jugados)
+                    $ticket['status'] = $ticket['__has_ganador'] ? 1 : 2;
+                }
+            }
+        }
+
+        unset($ticket['__draw_info']);
+        unset($ticket['__has_ganador']);
+        unset($ticket['__is_combination']);
+    }
+    unset($ticket);
+
+    // Reordenar por la fecha de creación más reciente
+    $tickets = array_values($betsBySerial);
+
+    usort($tickets, function ($a, $b) {
+        $maxA = null;
+        $maxB = null;
+
+        foreach ($a['details'] as $detail) {
+            if (is_null($maxA) || $detail['created_at'] > $maxA) {
+                $maxA = $detail['created_at'];
+            }
+        }
+        foreach ($b['details'] as $detail) {
+            if (is_null($maxB) || $detail['created_at'] > $maxB) {
+                $maxB = $detail['created_at'];
+            }
+        }
+        return strcmp($maxB, $maxA);
+    });
+
+    return $tickets;
+}
 
     /**
      * Estrategias Especiales
@@ -716,7 +1014,7 @@ class DashboardsController extends Controller
             });
 
             // Limitar a los 3 animalitos más frecuentes
-            $topAnimals = array_slice($animals, 0, 6);
+            $topAnimals = array_slice($animals, 0, 9);
 
             foreach ($topAnimals as $a) {
                 $result[] = [
