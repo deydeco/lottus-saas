@@ -87,6 +87,20 @@ class PreloadDrawsSeeder extends Seeder
             ['id' => 59, 'lotto_id' => 5, 'number_draws' => 10, 'description' => '5 Pm', 'hours' => '17:00:00', 'active' => 1],
             ['id' => 60, 'lotto_id' => 5, 'number_draws' => 11, 'description' => '6 Pm', 'hours' => '18:00:00', 'active' => 1],
             ['id' => 61, 'lotto_id' => 5, 'number_draws' => 12, 'description' => '7 Pm', 'hours' => '19:00:00', 'active' => 1],
+
+            // lotto_id = 6 (Loto Chaima)
+            ['id' => 62, 'lotto_id' => 6, 'number_draws' => 1, 'description' => '8 Am', 'hours' => '08:00:00', 'active' => 1],
+            ['id' => 63, 'lotto_id' => 6, 'number_draws' => 2, 'description' => '9 Am', 'hours' => '09:00:00', 'active' => 1],
+            ['id' => 64, 'lotto_id' => 6, 'number_draws' => 3, 'description' => '10 Am', 'hours' => '10:00:00', 'active' => 1],
+            ['id' => 65, 'lotto_id' => 6, 'number_draws' => 4, 'description' => '11 Am', 'hours' => '11:00:00', 'active' => 1],
+            ['id' => 66, 'lotto_id' => 6, 'number_draws' => 5, 'description' => '12 Pm', 'hours' => '12:00:00', 'active' => 1],
+            ['id' => 67, 'lotto_id' => 6, 'number_draws' => 6, 'description' => '1 Pm', 'hours' => '13:00:00', 'active' => 1],
+            ['id' => 68, 'lotto_id' => 6, 'number_draws' => 7, 'description' => '2 Pm', 'hours' => '14:00:00', 'active' => 1],
+            ['id' => 69, 'lotto_id' => 6, 'number_draws' => 8, 'description' => '3 Pm', 'hours' => '15:00:00', 'active' => 1],
+            ['id' => 70, 'lotto_id' => 6, 'number_draws' => 9, 'description' => '4 Pm', 'hours' => '16:00:00', 'active' => 1],
+            ['id' => 71, 'lotto_id' => 6, 'number_draws' => 10, 'description' => '5 Pm', 'hours' => '17:00:00', 'active' => 1],
+            ['id' => 72, 'lotto_id' => 6, 'number_draws' => 11, 'description' => '6 Pm', 'hours' => '18:00:00', 'active' => 1],
+            ['id' => 73, 'lotto_id' => 6, 'number_draws' => 12, 'description' => '7 Pm', 'hours' => '19:00:00', 'active' => 1],
         ]);
     }
 }

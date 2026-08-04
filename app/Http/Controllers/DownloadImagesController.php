@@ -11,11 +11,11 @@ class DownloadImagesController extends Controller
         // Crear array de imágenes desde 01.jpg hasta 75.jpg (origen en jpg, destino en png)
         $images = [];
         // Agregamos 0.jpg y 00.jpg al arreglo
-        $images[] = "0.jpg";
-        $images[] = "00.jpg";
+        $images[] = "0.png";
+        $images[] = "00.png";
         for ($i = 1; $i <= 75; $i++) {
             $number = str_pad($i, 2, '0', STR_PAD_LEFT);
-            $images[] = "{$number}.jpg";
+            $images[] = "{$number}.png";
         }
 
         $savePath = public_path('imgNumber');
@@ -33,7 +33,7 @@ class DownloadImagesController extends Controller
         $errors = [];
 
         foreach ($images as $img) {
-            $url = "https://www.selvaplus.com/images/animalitos/$img";
+            $url = "https://www.lotochaima.com/images/animalitos/$img";
             // Cambiamos la extensión a .png para el guardado local
             $filenameWithoutExt = pathinfo($img, PATHINFO_FILENAME);
             $pngFilename = $filenameWithoutExt . '.png';

@@ -146,7 +146,7 @@ export default function SpecialStrategies({ dataStrategies = [], lottery }) {
     return (
       <div
         key={data.number + data.name}
-        className="bg-white rounded-xl p-4 border border-gray-100 flex flex-col items-center justify-between shadow-2xs hover:border-blue-200 hover:shadow-xs transition-all group"
+        className="bg-white rounded-xl p-2 min-w-[160px] xs:w-full 4xl:w-full border border-gray-100 flex flex-col items-center justify-between shadow-2xs hover:border-blue-200 hover:shadow-xs transition-all group"
       >
         {/* Cabecera de la Tarjeta del Animalito */}
         <div className="flex flex-col items-center gap-3 w-full pb-2 border-b border-gray-50">
@@ -316,7 +316,7 @@ export default function SpecialStrategies({ dataStrategies = [], lottery }) {
                     </button>
                   </NavLink>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 xl:grid-cols-3 gap-4 overflow-auto">
+                <div className="grid grid-cols-1 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-3 2xl:grid-cols-4 3xl:grid-cols-5 4xl:grid-cols-6 gap-6 overflow-auto place-items-center">
                   {strategies.map(data => (
                     <StrategyCard key={data.number + data.name + data.lotto_id} data={data} />
                   ))}

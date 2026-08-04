@@ -42,6 +42,8 @@
   "Terms of service": "Términos de servicio",
   "Privacy policy": "Política de privacidad",
   "Balance current": "Saldo actual",
+  "Balance": "Saldo",
+  "Winning tickets":"Tickets ganadores",
   "Only content": "Solo agregar contenido",
   "My last plays": "Mis últimas apuestas",
   "My sports data": "Mis datos deportivos",
@@ -405,5 +407,11 @@
   "now disabled":"ahora deshabilitado",
   "Select a lottery":"Seleccione una lotería",
   "Box":"Caja",
-  "Show poster":"Mostrar afiche"
+  "Show poster":"Mostrar afiche",
+  "Triple Results":"Resultados de Triples",
+  "Search lottery...":"Buscar lotería...",
+  "Refresh results":"Refrescar resultados",
+  "Loading results...":"Cargando resultados...",
+  "Server connection error.":"Error de conexión con el servidor",
+  "No results found for this search or date":"No hay resultados registrados para esta búsqueda o fecha"
 }

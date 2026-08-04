@@ -18,6 +18,8 @@ return new class extends Migration {
             $table->enum('bet_type', ['triple', 'terminal']);
             $table->string('number', 3);
             $table->decimal('amount', 10, 2);
+            $table->string('status')->default('pending');
+            $table->timestamp('paid_at')->nullable();
             $table->timestamps();
 
             // Place constraints with checks in case tables exist

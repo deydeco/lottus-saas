@@ -38,3 +38,8 @@ Schedule::command('app:triples-result')
     ->cron('5,10,15,20,35,40,45 * * * *')
     ->between('07:00', '23:30')
     ->timezone('America/Caracas');
+
+Schedule::command('tickets:check-winners')
+    ->cron('0,15,30,45 * * * *')
+    ->between('07:00', '23:30')
+    ->timezone('America/Caracas');

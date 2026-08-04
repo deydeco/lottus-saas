@@ -409,7 +409,8 @@ export default function RecentBets({ dataBets, dataLottery }) {
       <div className="mt-4 flex flex-wrap justify-between">
         <div className='flex text-xs justify-between gap-20 items-center'>
           <span className='text-gray-600 font-bold'>{t('Total bet')}: <span className='text-blue-600'>{ formatAmount(totalAmount)}</span></span>
-          <span className='text-gray-600 font-bold'>{t('Total earnings')}: <span className='text-green-600'>{ formatAmount(totalPrize)}</span></span>
+          <span className='text-gray-600 font-bold'>{t('Winning tickets')}: <span className='text-green-600'>{ formatAmount(totalPrize)}</span></span>
+          <span className='text-gray-600 font-bold'>{t('Balance')}: <span className={totalAmount - totalPrize > 0 ? 'text-green-600' : 'text-red-600'}>{ formatAmount(totalAmount - totalPrize)}</span></span>
         </div>
         <NavLink
           href={route('plays')}
