@@ -6,7 +6,8 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import Animal from '@/Pages/Room/Roulette/Animal/Animal';
 import Draws from '@/Pages/Room/Roulette/Animal/Draws';
 import Bets from '@/Pages/Room/Roulette/Animal/Bets';
-import HistoryBets from '@/Pages/Plays/HistoryBets';
+// import HistoryBets from '@/Pages/Plays/HistoryBets';
+import TodayBets from '@/Pages/Plays/TodayBets';
 import Section from '@/Components/Section';
 import { useDrawsSelection } from './Actions/useDrawsSelection';
 import { useTranslation } from '../../TranslationContext';
@@ -58,6 +59,7 @@ export default function Room() {
     setCheckedDraws,
   } = useDrawsSelection(draws);
   const [tabActive, setTabActive] = useState('plays');
+  const [activeLotteryTab, setActiveLotteryTab] = useState(null);
 
   // Mutable ref for timeDraws (to avoid closure bugs)
   const timeDrawsRef = React.useRef();
@@ -73,6 +75,10 @@ export default function Room() {
 
       dispatch({ type: 'SET_FOLDER', payload: folderImg });
       dispatch({ type: 'SET_LOTTERIES', payload: response.data });
+
+      // Inicializar el tab activo al primer lottery válido (activo y no bloqueado)
+      const firstActive = response.data.find(lot => lot.active === 1 && lot.is_blocked === 0);
+      if (firstActive) setActiveLotteryTab(firstActive.id);
 
       if (lottoId && lottoName) {
         fetchDraws(lottoId, lottoName);
@@ -170,6 +176,14 @@ export default function Room() {
     };
   }, []);
 
+  // Manejar cuando cambia el tab de lottery
+  const handleLotteryTabChange = (lottery) => {
+    setActiveLotteryTab(lottery.id);
+    dispatch({ type: 'SET_FOLDER', payload: lottery.folder });
+    fetchDraws(lottery.id, lottery.name);
+    setFinalSelection();
+  };
+
   if (loading) {
     return (
       <div className="flex justify-center items-center h-screen bg-gray-100">
@@ -189,31 +203,36 @@ export default function Room() {
     );
   }
 
-  const listLotteries = (
-    <select
-      id="lotterries"
-      className='border-none rounded-md'
-      onChange={(e) => {
-        const selectedOption = e.target.options[e.target.selectedIndex];
-        const nameLotto = selectedOption.getAttribute('data-name');
-        dispatch({ type: 'SET_FOLDER', payload: selectedOption.getAttribute('data-folder') });
-        fetchDraws(e.target.value, nameLotto);
-        setFinalSelection();
-      }}
-    >
-      {lotteries.map((lottery) => (
-        lottery.active === 1 && lottery.is_blocked === 0 && (
-        <option
-          key={lottery.id}
-          value={lottery.id}
-          data-name={lottery.name}
-          data-folder={lottery.folder}
-        >
-          {lottery.name}
-          </option>
-        )
-      ))}
-    </select>
+  // TABS EN VEZ DE SELECT
+  const lotteriesTabs = (
+    <div className="flex flex-wrap gap-2 text-[13px]">
+      {lotteries
+        .filter(lottery => lottery.active === 1 && lottery.is_blocked === 0)
+        .map((lottery) => (
+          <button
+            key={lottery.id}
+            className={`px-2 rounded-md border transition-all duration-200
+                ${activeLotteryTab === lottery.id
+                  ? 'bg-blue-600 text-white font-bold border-blue-700'
+                  : 'bg-blue-200 text-blue-800 border-blue-200 hover:bg-blue-300'
+                }
+              `}
+            style={{ minWidth: 100 }}
+            onClick={() => handleLotteryTabChange(lottery)}
+          >
+            <span className="flex items-center gap-2">
+              <img
+                src={getImage('logo_' + lottery.folder, lottery.folder)}
+                alt={lottery.name}
+                className="w-7 h-7 object-contain rounded-full border border-blue-200 bg-white shadow-sm"
+                style={{ minWidth: '1.75rem', minHeight: '1.75rem', maxWidth: '28px', maxHeight: '28px' }}
+              />
+              <span className="truncate">{lottery.name}</span>
+            </span>
+
+          </button>
+        ))}
+    </div>
   );
 
   const openModalImage = (folder) => {
@@ -251,8 +270,6 @@ export default function Room() {
             <Section
               title={
                 <>
-                  <span className='pe-4'>{t("Agency")}</span>
-                  {listLotteries}
                   <button
                     onClick={() => openModalImage(folder)}
                     className='float-end'
@@ -260,6 +277,8 @@ export default function Room() {
                   >
                     <FontAwesomeIcon icon="image" className='w-auto float-end pr-4 pt-2 items-center' />
                   </button>
+                  <span className='pe-4 hidden'>{t("Agency")}</span>
+                  {lotteriesTabs}
                 </>
               }
 
@@ -323,7 +342,7 @@ export default function Room() {
                       />
                     )}
                     {tabActive === 'history' && (
-                      <HistoryBets type="bs" nreg="9" />
+                      <TodayBets typePlay="simple" />
                     )}
                   </div>
 

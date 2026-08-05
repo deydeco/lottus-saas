@@ -185,6 +185,7 @@ Route::middleware('auth')->group(function () {
 
     /*Dashboards*/
     Route::get('/dashboard/data', [DashboardsController::class, 'getDashboard']);
+    Route::get('/today-bets', [DashboardsController::class, 'getBetsOfDay']);
     Route::post('/dashboard/info', [DashboardsController::class, 'toggleInfo']);
 
     /*Monitor de animalitos*/

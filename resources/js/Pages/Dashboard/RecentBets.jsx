@@ -248,7 +248,7 @@ export default function RecentBets({ dataBets, dataLottery }) {
   };
 
   return (
-    <div className="w-full bg-[#f4f6fa] rounded-xl p-5 border border-gray-200 shadow-sm flex flex-col h-[540px]">
+    <div className="w-full bg-[#f4f6fa] rounded-xl p-5 border border-gray-200 shadow-sm flex flex-col !h-[90dvh]">
       {notify.status && (
         <Alert
           className="mb-4 fixed !z-[1001] top-[2px] right-[8px] shadow-lg shadow-gray-400"
@@ -313,7 +313,7 @@ export default function RecentBets({ dataBets, dataLottery }) {
           {t('My latest bets')}
         </h2>
         <span className="text-xs text-gray-500 bg-white px-2 py-1 rounded-md border border-gray-100 font-medium">
-          {t('Today')}: {formatDate(new Date().toLocaleDateString('es-VE'), language)}
+          {t('Today')}: {formatDate(new Date(), language)}
         </span>
       </div>
 
@@ -322,65 +322,62 @@ export default function RecentBets({ dataBets, dataLottery }) {
         {dataBets.map((bet) => (
           <div
             key={String(bet.id) + '-' + String(bet.serial)}
-            className="bg-white rounded-lg p-3.5 border border-gray-100 shadow-xs flex flex-col sm:flex-row sm:flex-wrap sm:justify-between items-start sm:items-center gap-4 transition-all duration-200 hover:border-blue-200 hover:shadow-sm w-full max-w-full overflow-x-auto"
+            className="bg-white rounded-lg p-3.5 border border-gray-100 shadow-xs flex flex-row items-center gap-4 transition-all duration-200 hover:border-blue-200 hover:shadow-sm overflow-x-auto"
           >
-            {/* Detalle Izquierdo: Icono y Nombre del Animalito */}
-            <div className="flex items-center gap-3.5 w-full sm:w-auto min-w-0">
-              <div className="w-12 h-12 rounded-full bg-slate-50 border border-gray-100 flex items-center justify-center text-2xl shadow-xs min-w-[3rem] min-h-[3rem]">
-                <img
-                  src={
-                    bet.details && bet.details[0]?.lottery_id && selectLottery(bet.details[0].lottery_id)
-                      ? `${baseUrl}/${selectLottery(bet.details[0].lottery_id).folder}/logo_${selectLottery(bet.details[0].lottery_id).folder}.png`
-                      : '/img/lottoactivo/lottoactivo.png'
-                  }
-                  className="w-12 h-12 object-contain rounded-full"
-                  style={{ minWidth: '3rem', minHeight: '3rem', maxWidth: '36px', maxHeight: '36px' }}
-                  alt="lottery-logo"
-                />
-              </div>
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2 min-w-0">
-                  <h3 className="font-bold text-base text-[#0f172a] truncate">
-                    #{bet.serial}
-                  </h3>
-                  <span className="text-[10px] text-gray-400 font-medium px-1.5 py-0.5 bg-gray-50 rounded border border-gray-100 truncate">
-                    {bet.lottery}
+            {/* Imagen a la izquierda, detalles en todo el ancho disponible a la derecha */}
+            <div className="flex-shrink-0 rounded-full bg-slate-50 border border-gray-100 flex items-center justify-center text-2xl shadow-xs w-12 h-12 min-w-[3rem] min-h-[3rem] max-w-[36px] max-h-[36px]">
+              <img
+                src={
+                  bet.details && bet.details[0]?.lottery_id && selectLottery(bet.details[0].lottery_id)
+                    ? `${baseUrl}/${selectLottery(bet.details[0].lottery_id).folder}/logo_${selectLottery(bet.details[0].lottery_id).folder}.png`
+                    : '/img/lottoactivo/lottoactivo.png'
+                }
+                className="w-12 h-12 object-contain rounded-full"
+                style={{ minWidth: '3rem', minHeight: '3rem', maxWidth: '36px', maxHeight: '36px' }}
+                alt="lottery-logo"
+              />
+            </div>
+            <div className="flex flex-col flex-1  min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="font-bold text-base text-[#0f172a] truncate">
+                  #{bet.serial}
+                </h3>
+                <span className="text-[10px] text-gray-400 font-medium px-1.5 py-0.5 bg-gray-50 rounded border border-gray-100 truncate">
+                  {bet.lottery}
+                </span>
+                {bet?.draws && bet.draws.length > 1 && (
+                  <span
+                    key={`multi_play_${bet.id}_${bet.serial}`}
+                    className='bg-blue-50 border-[1px] border-blue-100 px-1 rounded-lg text-blue-500 text-[10px] truncate'
+                  >
+                    {t('Multiple play')}
                   </span>
-                  {/* Add unique key to the optional span */}
-                  {bet?.draws && bet.draws.length > 1 && (
-                    <span
-                      key={`multi_play_${bet.id}_${bet.serial}`}
-                      className='bg-blue-50 border-[1px] border-blue-100 px-1 rounded-lg text-blue-500 text-[10px] truncate'
-                    >
-                      {t('Multiple play')}
+                )}
+              </div>
+              <div className="text-xs text-gray-500 mt-0.5 truncate">
+                {t('Amount')}: <span className="font-semibold text-gray-700">{formatAmount(bet.amount, language)}</span>
+              </div>
+              <div className="text-[11px] text-gray-400 mt-0.5 truncate">
+                {bet.prize > 0 && (
+                  <>
+                    {bet.status ? t('Prize') : t('Potential Prize')}: <span className={bet.status === 1 ? 'text-emerald-600 font-bold' : 'font-medium'}>
+                      {formatAmount(bet.prize, language)}
                     </span>
-                  )}
-                </div>
-                <p className="text-xs text-gray-500 mt-0.5 truncate">
-                  {t('Amount')}: <span className="font-semibold text-gray-700">{formatAmount(bet.amount, language)}</span>
-                </p>
-                <p className="text-[11px] text-gray-400 mt-0.5 truncate">
-                  {bet.prize > 0 && (
-                    <>
-                      {bet.status ? t('Prize') : t('Potential Prize')}: <span className={bet.status === 1 ? 'text-emerald-600 font-bold' : 'font-medium'}>
-                        {formatAmount(bet.prize, language)}
-                      </span>
-                    </>
-                  )}
-                </p>
+                  </>
+                )}
+              </div>
+              <div className='flex flex-wrap w-full justify-between mt-2'>
                 <button
-                  className="contents border-[1px] border-white text-[11px] text-gray-400 hover:text-blue-400 hover:border-blue-200 px-1 rounded-lg"
+                  className="text-[11px] text-gray-600 hover:text-blue-400 hover:border-blue-200 rounded-lg"
                   onClick={() => viewTicket(bet.serial)}
                 >
                   <FontAwesomeIcon icon="list" className="me-2" />
                   <span>{t('View ticket')}</span>
                 </button>
-
+                <div className="flex sm:flex-col items-end justify-between sm:justify-center w-full sm:w-auto gap-2 border-t sm:border-t-0 pt-2 sm:pt-0 border-gray-50 min-w-[96px] sm:min-w-0">
+                  {getStatusBadge(bet.status === 1 ? 'won' : (bet.status === 0) ? 'pending' : (bet.status === 3) ? 'winner-pending' : 'finalized')}
+                </div>
               </div>
-            </div>
-            {/* Acciones y Estado Derecho */}
-            <div className="flex sm:flex-col items-end justify-between sm:justify-center w-full sm:w-auto gap-2 border-t sm:border-t-0 pt-2 sm:pt-0 border-gray-50 min-w-[96px] sm:min-w-0">
-              {getStatusBadge(bet.status === 1 ? 'won' : (bet.status === 0) ? 'pending' : (bet.status === 3) ? 'winner-pending' : 'finalized')}
             </div>
           </div>
         ))}
@@ -390,20 +387,19 @@ export default function RecentBets({ dataBets, dataLottery }) {
             <div className='mt-8 grid place-items-center w-full'>
               <FontAwesomeIcon icon="warning" className='flex text-4xl text-yellow-400' />
               <span className="flex text-center text-gray-400 py-4">{t('No bets to show')}.</span>
-
-             <NavLink
-              href={route('room')}
-              active={route().current('room')}
+              <NavLink
+                href={route('room')}
+                active={route().current('room')}
               >
                 <button className="mt-8 w-fit flex items-center gap-1.5 text-sm font-medium text-blue-600 hover:text-white bg-blue-50 hover:bg-blue-600 border border-blue-100 hover:border-blue-600 px-3 py-1.5 rounded-md transition-all duration-200 shadow-2xs">
                   {t('I want to place a bet')}
                 </button>
-            </NavLink>
+              </NavLink>
             </div>
           )
         }
-
       </div>
+
 
       {/* Pie del Módulo */}
       <div className="mt-4 flex flex-wrap justify-between">

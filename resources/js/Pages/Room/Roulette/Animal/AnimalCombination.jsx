@@ -192,7 +192,7 @@ export default function AnimalCombination({ lottery, folder, finalSelectionCombi
               </div>
 
               <div className="overflow-x-hidden overflow-y-auto min-h-fit py-4 bg-green-100 rounded-lg">
-                <div className={`relative grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-4 xl:grid-cols-6 2xl:grid-cols-8 4xl:grid-cols-12 place-items-center min-h-[100%] lg:px-6  gap-2`}>
+                <div className={`relative grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-4 xl:grid-cols-6 2xl:grid-cols-7 4xl:grid-cols-12 place-items-center min-h-[100%] lg:px-6  gap-2`}>
                   <div className={`${drawsSelected.length === 0 ? 'absolute -top-[3%] left-0 w-[100%] h-[106%] bg-black/40 rounded-md items-center flex justify-center min-w-min' : 'hidden'}`}>
                     <p className=" text-shadow-sm text-white bg-gray-900 lg:p-4 lg:w-[auto] rounded-md p-2 text-center w-[90%]">
                       {t("You must select a draw before choosing a number to bet")}

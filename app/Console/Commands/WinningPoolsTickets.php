@@ -72,6 +72,7 @@ class WinningPoolsTickets extends Command
         }
         $myTicket = [];
         $myTicketComb = [];
+        $myTicketLotto = []; // Ensure variable defined
         $ticketPlays=0;
         $contGlobal=0;
         $contGlobalWin=0;
@@ -120,16 +121,23 @@ class WinningPoolsTickets extends Command
         foreach ($myTicket as $userId => $tickets) {
             foreach ($tickets as $serial => $total_combinations) {
                 if ($total_combinations >= 5) {
-                    $dataToProcess[] = [
+                    // Remove 'lotto_id' from the insert if WinnerBetsCombination table/Model DOES NOT HAVE 'lotto_id'
+                    $insertData = [
                         'serial'             => $serial,
                         'user_id'            => $userId,
-                        'lotto_id'            => $myTicketLotto[$userId][$serial],
+                        // 'lotto_id'            => $myTicketLotto[$userId][$serial], // Remove this line if column doesn't exist
                         'total_combinations' => $total_combinations,
                         'date_bet'           => $dateCurrent,
                         'correct'            => json_encode($myTicketComb[$userId][$serial]),
                         'created_at'         => now(),
                         'updated_at'         => now(),
                     ];
+                    // Only include lotto_id if WinnerBetsCombination actually has that column!
+                    if (in_array('lotto_id', \Schema::getColumnListing((new WinnerBetsCombination)->getTable()))) {
+                        $insertData['lotto_id'] = $myTicketLotto[$userId][$serial];
+                    }
+
+                    $dataToProcess[] = $insertData;
 
                     if ($total_combinations == 5) $win5++;
                     if ($total_combinations == 6) $win6++;
@@ -146,10 +154,24 @@ class WinningPoolsTickets extends Command
         $chunks = array_chunk($dataToProcess, 500);
 
         foreach ($chunks as $chunk) {
+            // Remove 'lotto_id' from the unique/update columns if not present
+            $uniqueBy = ['serial'];
+            $updateColumns = ['user_id', 'total_combinations', 'correct', 'updated_at'];
+
+            if (isset($chunk[0]) && array_key_exists('lotto_id', $chunk[0])) {
+                // Include lotto_id only if present
+                if (!in_array('lotto_id', $uniqueBy)) $uniqueBy[] = 'lotto_id';
+                if (!in_array('lotto_id', $updateColumns)) $updateColumns[] = 'lotto_id';
+            } else {
+                // Make sure it's NOT in the arrays
+                $uniqueBy = array_diff($uniqueBy, ['lotto_id']);
+                $updateColumns = array_diff($updateColumns, ['lotto_id']);
+            }
+
             WinnerBetsCombination::upsert(
                 $chunk,
-                ['serial'], // Columna única para identificar el registro
-                ['user_id', 'total_combinations', 'correct', 'updated_at'] // Qué actualizar
+                $uniqueBy,
+                $updateColumns
             );
         }
         $this->info('Total de tickets generados ' . $ticketPlays);
@@ -199,15 +221,26 @@ class WinningPoolsTickets extends Command
         $this->info('Premio Base: ' . $awardCombination);
 
         /* Generar monto de apuesta */
-        $win6 = WinnerBetsCombination::where('date_bet', $dateCurrent)
-            ->where('lotto_id', $lottoId)
-            ->where('total_combinations', 6)
-            ->count();
-
-        $win5 = WinnerBetsCombination::where('date_bet', $dateCurrent)
-            ->where('lotto_id', $lottoId)
-            ->where('total_combinations', 5)
-            ->count();
+        $win6 = 0;
+        $win5 = 0;
+        // WinnerBetsCombination likely does NOT have lotto_id, so avoid filtering by it if not present
+        if (in_array('lotto_id', \Schema::getColumnListing((new WinnerBetsCombination)->getTable()))) {
+            $win6 = WinnerBetsCombination::where('date_bet', $dateCurrent)
+                ->where('lotto_id', $lottoId)
+                ->where('total_combinations', 6)
+                ->count();
+            $win5 = WinnerBetsCombination::where('date_bet', $dateCurrent)
+                ->where('lotto_id', $lottoId)
+                ->where('total_combinations', 5)
+                ->count();
+        } else {
+            $win6 = WinnerBetsCombination::where('date_bet', $dateCurrent)
+                ->where('total_combinations', 6)
+                ->count();
+            $win5 = WinnerBetsCombination::where('date_bet', $dateCurrent)
+                ->where('total_combinations', 5)
+                ->count();
+        }
 
         $ticketBetwinner = [
             'win6' => $win6,

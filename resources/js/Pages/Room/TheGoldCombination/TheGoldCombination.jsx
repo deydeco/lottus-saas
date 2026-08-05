@@ -6,11 +6,13 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import AnimalCombination from '@/Pages/Room/Roulette/Animal/AnimalCombination';
 import DrawsCombination from '@/Pages/Room/Roulette/Animal/DrawsCombination';
 import BetsCombination from '@/Pages/Room/Roulette/Animal/BetsCombination';
-import HistoryBets from '@/Pages/Plays/HistoryBets';
+// import HistoryBets from '@/Pages/Plays/HistoryBets';
+import TodayBets from '@/Pages/Plays/TodayBets';
 import Section from '@/Components/Section';
 import { useDrawsSelection } from './../Actions/useDrawsSelection';
 import { useTranslation } from '../../../TranslationContext';
 import SecondaryButton from '@/Components/SecondaryButton';
+import { getImage  } from "@/Utils/GetImages";
 import { route } from 'ziggy-js';
 
 const initialState = {
@@ -38,7 +40,6 @@ function reducerFn(state, action) {
   }
 }
 
-// Remove the unused eslint-disable directive (as required by linter warning)
 export default function TheGoldCombination() {
   const { t } = useTranslation();
   const [state, dispatch] = useReducer(reducerFn, initialState);
@@ -51,6 +52,8 @@ export default function TheGoldCombination() {
   const [accumulatedPrize, setAccumulatedPrize] = useState({});
   const [betsAmountMin, setBetsAmountMin] = useState(0);
   const [tabActive, setTabActive] = useState('plays');
+  // Cambia el estado inicial a null para saber si debe ser asignado después
+  const [activeLotteryTab, setActiveLotteryTab] = useState(null);
   const {
     checkedDrawsCombination,
     allCheckedCombination,
@@ -60,8 +63,24 @@ export default function TheGoldCombination() {
     setCheckedDrawsCombination,
   } = useDrawsSelection(draws);
 
-  // Mutable ref for timeDraws (to avoid closure bugs)
   const timeDrawsRef = React.useRef();
+
+  // Para que el tab de la lotería por defecto esté seleccionado visualmente
+  // Si activeLotteryTab es null y tienes lotteries cargados, lo seleccionas automáticamente al primero activo/desbloqueado
+  useEffect(() => {
+    if (
+      activeLotteryTab === null &&
+      Array.isArray(lotteries) &&
+      lotteries.length > 0
+    ) {
+      const firstActiveLottery = lotteries.find(
+        l => l.active === 1 && l.is_blocked === 0
+      );
+      if (firstActiveLottery) {
+        setActiveLotteryTab(firstActiveLottery.id);
+      }
+    }
+  }, [lotteries, activeLotteryTab]);
 
   const fetchLotteries = async () => {
     const apiUrl = `/roullete/listlottery`;
@@ -176,6 +195,14 @@ export default function TheGoldCombination() {
     };
   }, []);
 
+  // Manejar cuando cambia el tab de lottery
+  const handleLotteryTabChange = (lottery) => {
+    setActiveLotteryTab(lottery.id);
+    dispatch({ type: 'SET_FOLDER', payload: lottery.folder });
+    fetchDraws(lottery.id, lottery.name);
+    setFinalSelectionCombination();
+  };
+
   if (loading) {
     return (
       <div className="flex justify-center items-center h-screen bg-gray-100">
@@ -195,31 +222,35 @@ export default function TheGoldCombination() {
     );
   }
 
-  const listLotteries = (
-    <select
-      id="lotterries"
-      className='border-none rounded-md'
-      disabled={listBets.length > 0}
-      onChange={(e) => {
-        const selectedOption = e.target.options[e.target.selectedIndex];
-        const nameLotto = selectedOption.getAttribute('data-name');
-        dispatch({ type: 'SET_FOLDER', payload: selectedOption.getAttribute('data-folder') });
-        fetchDraws(e.target.value, nameLotto);
-        fetchBets();
-        setFinalSelectionCombination();
-      }}
-    >
-      {lotteries.map((lottery) => (
-        <option
-          key={lottery.id}
-          value={lottery.id}
-          data-name={lottery.name}
-          data-folder={lottery.folder}
-        >
-          {lottery.name}
-        </option>
-      ))}
-    </select>
+  // TABS EN VEZ DE SELECT
+  const lotteriesTabs = (
+    <div className="flex flex-wrap gap-2 text-[13px]">
+      {lotteries
+        .filter(lottery => lottery.active === 1 && lottery.is_blocked === 0)
+        .map((lottery) => (
+          <button
+            key={lottery.id}
+            className={`px-2 rounded-md border transition-all duration-200
+                ${activeLotteryTab === lottery.id
+                  ? 'bg-blue-600 text-white font-bold border-blue-700'
+                  : 'bg-blue-200 text-blue-800 border-blue-200 hover:bg-blue-300'
+                }
+              `}
+            style={{ minWidth: 100 }}
+            onClick={() => handleLotteryTabChange(lottery)}
+          >
+            <span className="flex items-center gap-2">
+              <img
+                src={getImage('logo_' + lottery.folder, lottery.folder)}
+                alt={lottery.name}
+                className="w-7 h-7 object-contain rounded-full border border-blue-200 bg-white shadow-sm"
+                style={{ minWidth: '1.75rem', minHeight: '1.75rem', maxWidth: '28px', maxHeight: '28px' }}
+              />
+              <span className="truncate">{lottery.name}</span>
+            </span>
+          </button>
+        ))}
+    </div>
   );
 
   const drawsForBets = Array.isArray(draws)
@@ -242,7 +273,20 @@ export default function TheGoldCombination() {
         <div className="mx-auto max-w-full sm:px-6 lg:px-8">
           <div className="overflow-hidden bg-white shadow-sm sm:rounded-lg">
             <Section
-              title={<> <span className='pe-4'>{t("Agency")}</span> {listLotteries} <a href="resources/img/ruleta_lotto_activo.jpg" target="blank_" title="Ruleta animalitos"><FontAwesomeIcon icon="image" className='float-end pr-4 pt-2 items-center' /></a></>}
+              title={
+                <>
+                  <button
+                    onClick={() => openModalImage(folder)}
+                    className='float-end'
+                    title={ t('Show poster')}
+                  >
+                    <FontAwesomeIcon icon="image" className='w-auto float-end pr-4 pt-2 items-center' />
+                  </button>
+                  <span className='pe-4 hidden'>{t("Agency")}</span>
+                  {lotteriesTabs}
+                </>
+              }
+
               className='!shadow-none'
               classTitle='!bg-blue-100 !text-blue-800 !text-left ps-8'
             >
@@ -315,7 +359,7 @@ export default function TheGoldCombination() {
                       />
                     )}
                     {tabActive === 'history' && (
-                      <HistoryBets type="bc" />
+                      <TodayBets typePlay="combination" />
                     )}
                   </div>
 
