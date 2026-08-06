@@ -67,8 +67,14 @@ class ScraperTriplesService
 
     public function scrapeAndStore(?string $date = null): int
     {
-        $today = $date ? Carbon::parse($date)->format('Y-m-d') : Carbon::today()->format('Y-m-d');
-        $url = "https://www.tuazar.com/loteria/resultados/";
+        $ayer = '';
+        if ($date != 'ayer') {
+            $today = $date ? Carbon::parse($date)->format('Y-m-d') : Carbon::today()->format('Y-m-d');
+            } else {
+            $today = Carbon::yesterday()->format('Y-m-d');
+            $ayer = $date;
+        }
+        $url = "https://www.tuazar.com/loteria/resultados/" . $ayer;
 
         try {
             $response = Http::withHeaders([

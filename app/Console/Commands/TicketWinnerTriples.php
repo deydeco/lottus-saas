@@ -13,7 +13,7 @@ class TicketWinnerTriples extends Command
      *
      * @var string
      */
-    protected $signature = 'app:triples-result {--date= : Fecha específica YYYY-MM-DD}';
+    protected $signature = 'app:triples-result {date?}';
 
     /**
      * The console command description.
@@ -29,9 +29,9 @@ class TicketWinnerTriples extends Command
     {
         $this->info('Iniciando extracción de resultados desde TuAzar...');
 
-        $date = $this->option('date');
-        $count = $scraper->scrapeAndStore($date);
+        $date = $this->argument('date');
 
+        $count = $scraper->scrapeAndStore($date);
         $this->info("¡Proceso completado! Se procesaron/actualizaron {$count} resultados.");
 
         return Command::SUCCESS;

@@ -23,6 +23,8 @@ Schedule::command('app:update-animals-result')
 // Se ejecuta una sola vez al día a las 7:10 AM
 Schedule::command('app:update-animals-result', ['', 'ayer'])
     ->dailyAt('07:00');
+Schedule::command('app:triples-result', ['ayer'])
+    ->dailyAt('07:01');
 
 // Comando 2: Se ejecuta a las :15 de cada hora, entre las 7am y las 9pm
 // Schedule::command('app:ticket-winner')
