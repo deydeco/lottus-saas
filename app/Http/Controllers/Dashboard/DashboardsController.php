@@ -250,19 +250,6 @@ class DashboardsController extends Controller
         }
         unset($info);
 
-        // foreach ($activeBetsByDay as $row) {
-        //     $idx = (int)$row->weekday;
-        //     if (isset($weeklyReport[$idx])) {
-        //         $weeklyReport[$idx]['active'] += (int)$row->active;
-        //     }
-        // }
-        // foreach ($activeBetsCombinationByDay as $row) {
-        //     $idx = (int)$row->weekday;
-        //     if (isset($weeklyReport[$idx])) {
-        //         $weeklyReport[$idx]['active'] += (int)$row->active;
-        //     }
-        // }
-
         // Convierte a un array en el orden habitual (lunes a domingo)
         $weeklyReportOrdered = [];
         foreach ($weekDays as $i => $dayName) {
@@ -290,21 +277,40 @@ class DashboardsController extends Controller
         return response()->json(['success' => true, $data]);
     }
 
+    public function getDrawId($lotto_id, $draw_id) {
+        $draw = Draw::where('lotto_id', $lotto_id)->where('number_draws', $draw_id)->first();
+        return $draw;
+    }
+
     public function resultOfDay()
     {
-         $today = Carbon::today('America/Caracas');
-         $winners = WinningNumber::where('date_draw', $today)
-             ->orderBy('lotto_id')
-             ->orderBy('draw_id')
-             ->orderBy('hour_draw')
-             ->get();
+        $today = Carbon::today('America/Caracas');
+        $winners = WinningNumber::where('date_draw', $today)
+            ->orderBy('lotto_id')
+            ->orderBy('draw_id')
+            ->orderBy('hour_draw')
+            ->get();
 
-         $activeLotteries = Lottery::where('active', 1)
-             ->orderBy('id')
-             ->get();
+        foreach ($winners as $winner) {
+            $draw_id = $this->getDrawId($winner->lotto_id, $winner->draw_id)->id;
+            $winningTicketsCount = \DB::table('bets')
+                ->where('date_bet', $today)
+                ->where('prize', 1)
+                ->where('number', $this->fixNumber($winner->number))
+                ->where('draw_id', $draw_id)
+                ->where('lotto_id', $winner->lotto_id)
+                ->where('user_id', Auth::user()->id)
+                ->count();
+            $winner->winning_tickets_count = $winningTicketsCount > 0 ? $winningTicketsCount: null;
+        }
 
-         return [$winners, $activeLotteries];
-     }
+
+        $activeLotteries = Lottery::where('active', 1)
+            ->orderBy('id')
+            ->get();
+
+        return [$winners, $activeLotteries];
+    }
 
 
     public function getMostDelayedAnimalitos()

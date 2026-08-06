@@ -2,7 +2,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { Clock, Search } from 'lucide-react';
 import NavLink from '@/Components/NavLink';
 import { useTranslation } from "@/TranslationContext";
-import { fixNumber } from "@/Utils/Formats";
+import { fixNumber, formatAmount } from "@/Utils/Formats";
 // Formatear hora de 24h a 12h AM/PM
 function formatHour(hourStr) {
   if (!hourStr) return '';
@@ -43,6 +43,7 @@ export default function DrawResults({ data, lottery, lotteryName, lotteryFolder 
 
   // Agrupar resultados por lotería usando los nombres
   const groupedResults = useMemo(() => {
+
     if (!Array.isArray(data)) return {};
     return data.reduce((acc, draw) => {
       // Combina nombre e id para una clave única, pero preservando el nombre visual
@@ -133,7 +134,7 @@ export default function DrawResults({ data, lottery, lotteryName, lotteryFolder 
             <div className="bg-white rounded-xl w-full h-full">
               {/* Círculo del Animalito */}
               <div className='flex items-center justify-center'>
-                <div className={`w-16 h-16 rounded-full flex items-center justify-center text-2xl border ${
+                <div className={`w-16 h-16 rounded-full flex items-center justify-center text-2xl border  relative ${
                   index === 0
                     ? 'bg-emerald-100 border-emerald-200 text-emerald-800 scale-105 shadow-2xs'
                     : 'bg-slate-50 border-gray-100 group-hover:bg-blue-50/50'
@@ -175,6 +176,13 @@ export default function DrawResults({ data, lottery, lotteryName, lotteryFolder 
                     {draw.name}
                   </span>
                 </h4>
+                {draw.winning_tickets_count ? (
+                  <div className='bg-green-100 border-[1px] border-green-200 px-1 rounded-md text-[11.5px]  justify-center items-center flex text-green-800 mt-2'>
+                    {t('Winners')}: <span className='font-bold'>{formatAmount(draw.winning_tickets_count, language, 2)}</span>
+                  </div>
+                ): (
+                  <div className='py-3'></div>
+                )}
                 <p className="text-center mt-1 text-[10px] text-gray-400 font-medium">{activeTab}</p>
               </div>
             </div>
