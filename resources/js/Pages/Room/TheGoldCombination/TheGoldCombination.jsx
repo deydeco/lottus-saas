@@ -262,8 +262,8 @@ export default function TheGoldCombination() {
       header={
         <h2 className="text-xl font-semibold leading-tight text-gray-800">
           <FontAwesomeIcon icon="gamepad" /> {t("The gold combination")}
-          <Link href={route('room')}><SecondaryButton className='float-end'>{t('Game room')}</SecondaryButton></Link>
-          <Link href={route('parlay')}><SecondaryButton className='float-end mr-4'>{t('Parlay')}</SecondaryButton></Link>
+          <Link href={route('room')}><SecondaryButton className='float-end'>{t('Little animals')}</SecondaryButton></Link>
+          {/* <Link href={route('parlay')}><SecondaryButton className='float-end mr-4'>{t('Parlay')}</SecondaryButton></Link> */}
         </h2>
       }
     >

@@ -179,7 +179,7 @@ export default function AuthenticatedLayout({ header, children }) {
                 </NavLink>
 
 
-                {boxStatusMenu && (
+                {/* {boxStatusMenu && (
                   <NavLink
                     href={route('monitor')}
                     active={route().current('monitor')}
@@ -204,7 +204,7 @@ export default function AuthenticatedLayout({ header, children }) {
                   >
                     {t("Tickets")}
                   </NavLink>
-                )}
+                )} */}
 
 
                   {/* <NavLink
@@ -222,12 +222,84 @@ export default function AuthenticatedLayout({ header, children }) {
                   </NavLink> */}
 
                 {boxStatusMenu && (
-                  <NavLink
-                    href={route('room')}
-                    active={route().current('room')}
-                  >
-                    {t("Game room")}
-                  </NavLink>
+                  <div className="relative group flex">
+                    <NavLink
+                      href={route('room')}
+                      active={route().current('room')}
+                      className="flex items-center gap-1"
+                    >
+                      {t("Little animals")}
+                      <svg className="w-3 h-3 ml-1 opacity-80 group-hover:opacity-100" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                        <path d="M19 9l-7 7-7-7" />
+                      </svg>
+                    </NavLink>
+                    <div className="absolute top-[60px] left-0 z-20 mt-1 w-48 bg-white border border-gray-200 rounded shadow-xl opacity-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto transition-all duration-150">
+                      <ul className="py-1">
+                        <li>
+                          <NavLink
+                            href={route('thegoldcombination')}
+                            active={route().current('thegoldcombination')}
+                            className={`block px-4 !py-3 w-full hover:bg-slate-50 hover:!text-gray-600 focus:!text-blue-600 ${
+                              route().current('thegoldcombination')
+                                && 'bg-blue-50 !text-indigo-600 font-semibold border-l-4 !border-b-0 !border-indigo-600'
+                            }`}
+                          >
+                            {t("The gold combination")}
+                          </NavLink>
+                        </li>
+                        <li>
+                          <NavLink
+                            href={route('results')}
+                            active={route().current('results')}
+                            className={`block px-4 !py-3 w-full hover:bg-slate-50 hover:!text-gray-600 focus:!text-blue-600 ${
+                              route().current('results')
+                                && 'bg-blue-50 !text-indigo-600 font-semibold border-l-4 !border-b-0 !border-indigo-600'
+                            }`}
+                          >
+                            {t("Game results")}
+                          </NavLink>
+                        </li>
+                        <li>
+                          <NavLink
+                            href={route('manager/animals')}
+                            active={route().current('manager/animals')}
+                            className={`block px-4 !py-3 w-full hover:bg-slate-50 hover:!text-gray-600 focus:!text-blue-600 ${
+                              route().current('manager/animals')
+                                && 'bg-blue-50 !text-indigo-600 font-semibold border-l-4 !border-b-0 !border-indigo-600'
+                            }`}
+
+                          >
+                            {t("Manager Animals")}
+                          </NavLink>
+                        </li>
+                        <li>
+                          <NavLink
+                            href={route('tickets')}
+                            active={route().current('tickets')}
+                            className={`block px-4 !py-3 w-full hover:bg-slate-50 hover:!text-gray-600 focus:!text-blue-600 ${
+                              route().current('tickets')
+                                && 'bg-blue-50 !text-indigo-600 font-semibold border-l-4 !border-b-0 !border-indigo-600'
+                            }`}
+                          >
+                            {t("Tickets")}
+                          </NavLink>
+                        </li>
+                        <li>
+                          <NavLink
+                            href={route('plays')}
+                            active={route().current('plays')}
+                            className={`block px-4 !py-3 w-full hover:bg-slate-50 hover:!text-gray-600 focus:!text-blue-600 ${
+                              route().current('plays')
+                                && 'bg-blue-50 !text-indigo-600 font-semibold border-l-4 !border-b-0 !border-indigo-600'
+                            }`}
+                          >
+                            {t("Plays")}
+                          </NavLink>
+                        </li>
+                      </ul>
+                    </div>
+                  </div>
+
                 )}
 
                 {boxStatusMenu && (
@@ -246,23 +318,26 @@ export default function AuthenticatedLayout({ header, children }) {
                   {t("Parlay")}
                 </NavLink> */}
 
-                {boxStatusMenu && (
+                {/* {boxStatusMenu && (
                   <NavLink
                     href={route('results')}
                     active={route().current('results')}
                   >
                     {t("Game results")}
                   </NavLink>
-                )}
+                )} */}
 
-                {boxStatusMenu && (
+                {/*
+                  {boxStatusMenu && (
                   <NavLink
-                    href={route('plays')}
-                    active={route().current('plays')}
-                  >
-                    {t("Plays")}
-                  </NavLink>
-                )}
+                      href={route('plays')}
+                      active={route().current('plays')}
+                    >
+                      {t("Plays")}
+                    </NavLink>
+
+                  )}
+                */}
 
 
                 {/* <NavLink

@@ -246,7 +246,7 @@ export default function Room() {
         <h2 className="text-xl font-semibold leading-tight text-gray-800">
           <FontAwesomeIcon icon="gamepad" /> {t("Game room")}
           <Link href={route('thegoldcombination')}><SecondaryButton className='float-end'>{t('The gold combination')}</SecondaryButton></Link>
-          <Link href={route('parlay')}><SecondaryButton className='float-end mr-4'>{t('Parlay')}</SecondaryButton></Link>
+          {/* <Link href={route('parlay')}><SecondaryButton className='float-end mr-4'>{t('Parlay')}</SecondaryButton></Link> */}
         </h2>
       }
     >
