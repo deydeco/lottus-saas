@@ -41,16 +41,14 @@ class TripleLotteryController extends Controller
     {
         $userId = $request->user()->id;
 
-        // Obtener solo los tickets creados hoy por el usuario autenticado
-        // NOTA: quitamos 'bets.raffle.lottery' ya que 'raffle' no existe en TripleBet
+        // Obtener todos los tickets creados hoy por el usuario autenticado
         $ticketsToday = TripleTicket::where('user_id', $userId)
             ->whereDate('created_at', now()->today())
-            ->where('status', '!=', 'cancelled') // Excluir cancelados del resumen
-            ->with(['bets']) // cargar sólo las apuestas
+            ->where('status', '!=', 'cancelled')
+            ->with(['bets'])
             ->get();
 
-        // Cargar información de los raffles y loterías relacionadas a cada apuesta
-        // Esto evita el problema del with(['bets.raffle.lottery']) y realiza la carga manualmente.
+        // Preparar ids de raffle requeridos
         $raffleIds = [];
         foreach ($ticketsToday as $ticket) {
             foreach ($ticket->bets as $bet) {
@@ -73,8 +71,19 @@ class TripleLotteryController extends Controller
         $grandTotal = 0;
 
         foreach ($ticketsToday as $ticket) {
+            // Clonar el ticket y agregar los datos de draw_time y draw a cada bet
+            $betsWithDrawData = [];
             foreach ($ticket->bets as $bet) {
-                // Obtener raffle y lottery
+                $betArray = $bet->toArray();
+                $raffle = isset($raffleModels[$bet->triple_raffle_id]) ? $raffleModels[$bet->triple_raffle_id] : null;
+                $betArray['draw_time'] = $raffle ? $raffle->draw_time : null;
+                $betArray['draw'] = $raffle ? $raffle->draw : null;
+                $betsWithDrawData[] = $betArray;
+            }
+            $ticketWithBets = $ticket->toArray();
+            $ticketWithBets['bets'] = $betsWithDrawData;
+
+            foreach ($ticket->bets as $bet) {
                 $raffle = isset($raffleModels[$bet->triple_raffle_id]) ? $raffleModels[$bet->triple_raffle_id] : null;
                 $lotteryName = $raffle && $raffle->lottery ? $raffle->lottery->name : 'Otra';
                 $drawTime = $raffle ? $raffle->draw_time : 'N/A';
@@ -98,7 +107,7 @@ class TripleLotteryController extends Controller
                 }
                 $dailySummary[$lotteryName]['raffles'][$drawTime] += $amount;
 
-                // Agrupar Tickets por Lotería
+                // Agrupar Tickets por Lotería, usando ticketWithBets
                 if (!isset($ticketsByLottery[$lotteryName])) {
                     $ticketsByLottery[$lotteryName] = [];
                 }
@@ -106,7 +115,7 @@ class TripleLotteryController extends Controller
                 // Evitar duplicar el ticket en el array de la lotería
                 $exists = collect($ticketsByLottery[$lotteryName])->contains('id', $ticket->id);
                 if (!$exists) {
-                    $ticketsByLottery[$lotteryName][] = $ticket;
+                    $ticketsByLottery[$lotteryName][] = $ticketWithBets;
                 }
             }
         }

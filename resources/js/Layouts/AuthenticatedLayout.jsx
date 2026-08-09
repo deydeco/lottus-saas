@@ -15,6 +15,7 @@ import OfficialRate from '@/Utils/OfficialRate';
 import ScrollToTopButton from "@/Components/ScrollToTopButton";
 import ModalCustom from "@/Components/ModalCustom";
 import BoxManager from "@/Pages/Box/BoxManager";
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 export default function AuthenticatedLayout({ header, children }) {
   const { t, changeLanguage, language } = useTranslation();
   const [balance, setBalance] = useState([]);
@@ -233,17 +234,18 @@ export default function AuthenticatedLayout({ header, children }) {
                         <path d="M19 9l-7 7-7-7" />
                       </svg>
                     </NavLink>
-                    <div className="absolute top-[60px] left-0 z-20 mt-1 w-48 bg-white border border-gray-200 rounded shadow-xl opacity-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto transition-all duration-150">
+                    <div className="absolute top-[60px] left-0 z-20 mt-1 min-w-[240px] bg-white border border-gray-200 rounded shadow-xl opacity-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto transition-all duration-150">
                       <ul className="py-1">
                         <li>
                           <NavLink
                             href={route('thegoldcombination')}
                             active={route().current('thegoldcombination')}
-                            className={`block px-4 !py-3 w-full hover:bg-slate-50 hover:!text-gray-600 focus:!text-blue-600 ${
+                            className={`block px-4 !py-3 w-full hover:bg-slate-50 hover:!text-gray-600 !border-b-0 !border-l-4 hover:border-gray-400 ${
                               route().current('thegoldcombination')
                                 && 'bg-blue-50 !text-indigo-600 font-semibold border-l-4 !border-b-0 !border-indigo-600'
                             }`}
                           >
+                            <FontAwesomeIcon icon='shield-dog' className='me-2 text-2xl' />
                             {t("The gold combination")}
                           </NavLink>
                         </li>
@@ -251,11 +253,12 @@ export default function AuthenticatedLayout({ header, children }) {
                           <NavLink
                             href={route('results')}
                             active={route().current('results')}
-                            className={`block px-4 !py-3 w-full hover:bg-slate-50 hover:!text-gray-600 focus:!text-blue-600 ${
+                            className={`block px-4 !py-3 w-full hover:bg-slate-50 hover:!text-gray-600 !border-b-0 !border-l-4 hover:border-gray-400 ${
                               route().current('results')
                                 && 'bg-blue-50 !text-indigo-600 font-semibold border-l-4 !border-b-0 !border-indigo-600'
                             }`}
                           >
+                            <FontAwesomeIcon icon='list-ol' className='me-2 text-2xl' />
                             {t("Game results")}
                           </NavLink>
                         </li>
@@ -263,12 +266,13 @@ export default function AuthenticatedLayout({ header, children }) {
                           <NavLink
                             href={route('manager/animals')}
                             active={route().current('manager/animals')}
-                            className={`block px-4 !py-3 w-full hover:bg-slate-50 hover:!text-gray-600 focus:!text-blue-600 ${
+                            className={`block px-4 !py-3 w-full hover:bg-slate-50 hover:!text-gray-600 !border-b-0 !border-l-4 hover:border-gray-400 ${
                               route().current('manager/animals')
                                 && 'bg-blue-50 !text-indigo-600 font-semibold border-l-4 !border-b-0 !border-indigo-600'
                             }`}
 
                           >
+                            <FontAwesomeIcon icon='gears' className='me-2 text-2xl' />
                             {t("Manager Animals")}
                           </NavLink>
                         </li>
@@ -276,11 +280,12 @@ export default function AuthenticatedLayout({ header, children }) {
                           <NavLink
                             href={route('tickets')}
                             active={route().current('tickets')}
-                            className={`block px-4 !py-3 w-full hover:bg-slate-50 hover:!text-gray-600 focus:!text-blue-600 ${
+                            className={`block px-4 !py-3 w-full hover:bg-slate-50 hover:!text-gray-600 !border-b-0 !border-l-4 hover:border-gray-400 ${
                               route().current('tickets')
                                 && 'bg-blue-50 !text-indigo-600 font-semibold border-l-4 !border-b-0 !border-indigo-600'
                             }`}
                           >
+                            <FontAwesomeIcon icon='ticket' className='me-2 text-2xl' />
                             {t("Tickets")}
                           </NavLink>
                         </li>
@@ -288,11 +293,12 @@ export default function AuthenticatedLayout({ header, children }) {
                           <NavLink
                             href={route('plays')}
                             active={route().current('plays')}
-                            className={`block px-4 !py-3 w-full hover:bg-slate-50 hover:!text-gray-600 focus:!text-blue-600 ${
+                            className={`block px-4 !py-3 w-full hover:bg-slate-50 hover:!text-gray-600 !border-b-0 !border-l-4 hover:border-gray-400 ${
                               route().current('plays')
                                 && 'bg-blue-50 !text-indigo-600 font-semibold border-l-4 !border-b-0 !border-indigo-600'
                             }`}
                           >
+                            <FontAwesomeIcon icon='history' className='me-2 text-2xl' />
                             {t("Plays")}
                           </NavLink>
                         </li>
