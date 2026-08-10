@@ -311,10 +311,10 @@ export default function SpecialStrategies({ dataStrategies = [], lottery }) {
                     href={route('room')}
                     active={route().current('room')}
                   >
-                    <button className="w-full mt-1 flex items-center justify-center gap-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 px-3 py-2 rounded-lg transition-all shadow-2xs hover:shadow-xs">
+                    {/* <button className="w-full mt-1 flex items-center justify-center gap-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 px-3 py-2 rounded-lg transition-all shadow-2xs hover:shadow-xs">
                       <TrendingUp size={13} />
                       {t('Bet on these data')}
-                    </button>
+                    </button> */}
                   </NavLink>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-3 2xl:grid-cols-4 3xl:grid-cols-5 4xl:grid-cols-6 gap-6 overflow-auto place-items-center">
