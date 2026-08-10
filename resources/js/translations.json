@@ -243,6 +243,7 @@
   "Reference exchange rates": "Tasas de cambio referencial",
   "Source": "Fuente",
   "Today": "Hoy",
+  "Today's Tickets": "Tickets de hoy",
   "You will recharge": "Usted recargará",
   "equivalent to": "equivalente a",
   "Once the deposit is approved, the equivalent amount in USD will be reflected in your digital wallet.": "Una vez aprobado el depósito, el monto equivalente en USD se verá reflejado en su billetera digital.",
@@ -477,5 +478,6 @@
   "Clear":"Limpiar",
   "Total Amount:":"Monto Total:",
   "Select/Deselect All":"Seleccionar/Deseleccionar todo",
+  "Press":"Presionar",
   "An error occurred while processing the ticket.":"Ocurrió un error procesando el ticket."
 }

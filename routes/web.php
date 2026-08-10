@@ -198,6 +198,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/printer', [PrinterController::class, 'generateTicket']);
 
     /*Box*/
+    Route::get('/box/operators', [CashRegisterController::class, 'getOperators']);
     Route::get('/box/status', [CashRegisterController::class, 'currentStatus']);
     Route::post('/box/open', [CashRegisterController::class, 'open']);
     Route::post('/box/close', [CashRegisterController::class, 'close']);

@@ -1197,7 +1197,11 @@ export default function TripleLotteriesApp() {
                   <span className="text-xl font-bold text-slate-900">{formatAmount(totalTicketAmount, language)}</span>
                 </div>
                 <button
-                  onClick={handleProcessTicket}
+                  onClick={(e) => {
+                    handleProcessTicket();
+                  }}
+                  accessKey='+'
+                  tabIndex={0}
                   disabled={ticket.length === 0 || saving}
                   className={`w-full py-3 rounded-lg font-bold text-white shadow transition-all text-sm flex items-center justify-center gap-2 ${
                     ticket.length > 0 && !saving
@@ -1205,8 +1209,20 @@ export default function TripleLotteriesApp() {
                       : 'bg-slate-300 cursor-not-allowed'
                   }`}
                 >
-                  {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : t('CREATE TICKET')}
+                  {saving ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <div className="flex flex-col items-center w-full">
+                      <span>{t('CREATE TICKET')}</span>
+                      <span className='text-[10px] block bg-gray-200 px-2 text-gray-700 rounded-lg'>
+                        {t('Press')} (<span className='text-xs text-blue-600'>Alt</span> + <span className='text-[16px] text-blue-600'>+</span>)
+                      </span>
+                    </div>
+                  )}
+
+
                 </button>
+
               </div>
             </div>
 
