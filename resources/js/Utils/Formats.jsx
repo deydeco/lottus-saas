@@ -39,6 +39,7 @@ export const formatDate = (dateStr, language = 'es') => {
 };
 
 export const fixNumber = (value) => {
+
   if (typeof value === 'string' && value.length === 2) {
     return value;
   } else if (value !== '00' && parseInt(value) > 0 && parseInt(value) <= 9) {

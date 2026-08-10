@@ -350,11 +350,11 @@ export default function TodayBets({ typePlay = "simple"}) {
           .map((bet) => (
             <div
               key={String(bet.id) + '-' + String(bet.serial)}
-              className="bg-white rounded-lg p-3.5 border border-gray-100 shadow-xs flex flex-col sm:flex-row sm:flex-wrap sm:justify-between items-start sm:items-center gap-4 transition-all duration-200 hover:border-blue-200 hover:shadow-sm w-full max-w-full overflow-x-auto"
+              className="bg-white rounded-lg p-3.5 border border-gray-100 shadow-xs flex flex-1  sm:flex-wrap sm:justify-between items-start sm:items-center gap-4 transition-all duration-200 hover:border-blue-200 hover:shadow-sm w-full max-w-full overflow-x-auto"
             >
               {/* Detalle Izquierdo: Icono y Nombre del Animalito */}
-              <div className="flex items-center gap-3.5 w-full sm:w-auto min-w-0">
-                <div className="min-w-0 justify-between">
+              <div className="flex justify-between items-center gap-3.5 w-full min-w-0">
+                <div className="min-w-0 justify-between flex flex-1 flex-col">
                   <div className="flex flex-wrap items-center gap-2 min-w-0">
 
                     <div className="flex w-full items-center justify-between">
@@ -417,7 +417,7 @@ export default function TodayBets({ typePlay = "simple"}) {
                   </div>
 
                   <button
-                    className="contents border-[1px] border-white text-[11px] text-gray-400 hover:text-blue-400 hover:border-blue-200 px-1 rounded-lg"
+                    className="flex w-fit border-[1px] border-white text-[11px] text-gray-400 hover:text-blue-400 px-1 rounded-lg mt-1"
                     onClick={() => viewTicket(bet.serial)}
                   >
                     <FontAwesomeIcon icon="list" className="me-2" />
@@ -433,14 +433,14 @@ export default function TodayBets({ typePlay = "simple"}) {
           <div className='mt-8 grid place-items-center w-full'>
             <FontAwesomeIcon icon="warning" className='flex text-4xl text-yellow-400' />
             <span className="flex text-center text-gray-400 py-4">{t('No bets to show')}.</span>
-            <NavLink
+            {/* <NavLink
               href={route('room')}
               active={route().current('room')}
             >
               <button className="mt-8 w-fit flex items-center gap-1.5 text-sm font-medium text-blue-600 hover:text-white bg-blue-50 hover:bg-blue-600 border border-blue-100 hover:border-blue-600 px-3 py-1.5 rounded-md transition-all duration-200 shadow-2xs">
                 {t('I want to place a bet')}
               </button>
-            </NavLink>
+            </NavLink> */}
           </div>
         )}
       </div>

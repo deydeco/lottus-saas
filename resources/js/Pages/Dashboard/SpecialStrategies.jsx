@@ -141,6 +141,7 @@ export default function SpecialStrategies({ dataStrategies = [], lottery }) {
 
   // Componente de tarjeta de estrategia individual
   function StrategyCard({ data }) {
+
     const folder = LOTTO_ID_TO_FOLDER[data.lotto_id];
     const lottoLogo = getLottoLogoImgSrc(data);
     return (

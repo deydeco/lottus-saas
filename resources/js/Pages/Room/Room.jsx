@@ -47,7 +47,6 @@ export default function Room() {
   const [state, dispatch] = useReducer(reducerFn, initialState);
   const { bets, draws, lottery, folder, idLotto, lotteries, loading, error } = state;
   const [ minMaxAmount, setMinMaxAmount] = useState([]);
-  const [imageCartel, setImageCartel] = useState('');
   const [openModalInfo, setOpenModalInfo] = useState(false);
 
   const {

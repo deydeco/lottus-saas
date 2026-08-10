@@ -367,10 +367,10 @@ export default function AuthenticatedLayout({ header, children }) {
                     position="absolute"
                     changeLanguage={changeLanguage}
                     language={language} />
-                  <WalletDinamic
+                  {/* <WalletDinamic
                     className="w-auto !h-6"
                     value={`${balance}`}
-                    onClick={() => fetchBalance()} />
+                    onClick={() => fetchBalance()} /> */}
                   <Notification className="" />
                 </div>
               </div>

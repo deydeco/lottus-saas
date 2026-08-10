@@ -748,7 +748,7 @@ public function getTodayBets()
 
             foreach ($topAnimals as $a) {
                 $result[] = [
-                    'number' => str_pad($a['number'], 2, '0', STR_PAD_LEFT),
+                    'number' => $a['number'],
                     'name' => strtoupper($a['name']),
                     'lotto_id' => (int)$lottoId,
                     'probability' => round(($a['count'] / $total) * 100, 1)

@@ -479,5 +479,9 @@
   "Total Amount:":"Monto Total:",
   "Select/Deselect All":"Seleccionar/Deseleccionar todo",
   "Press":"Presionar",
+  "Winner / pending":"Ganador / pendiente",
+  "Total historical winning bets":"Total de apuestas ganadoras históricas",
+  "Effectiveness (Number of historical winning bets)":"Efectividad (Nº de jugadas ganadoras históricas)",
+  "Effectiveness (Number of bets won today)":"Efectividad (Nº de jugadas ganadaras hoy)",
   "An error occurred while processing the ticket.":"Ocurrió un error procesando el ticket."
 }

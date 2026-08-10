@@ -1,8 +1,7 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import PropTypes from 'prop-types';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useTranslation } from '../../../../TranslationContext';
-// import Tooltip from '@/Components/Tooltip/Tooltip';
 
 function Draws({
   lottery,
@@ -31,27 +30,53 @@ function Draws({
             <div className="bg-violet-100 shadow-xl sm:rounded-b-lg p-6 mt-0">
               <div className="sm:text-sm text-md font-bold mb-4 border-b pb-2 text-violet-600 flex justify-between items-center">
                 <div>
-                  {t("Hours of draws")} <span className='badge badge-active flex justify-start'>{Array.isArray(draws) ? draws.length : 0}</span>
+                  {t("Hours of draws")}{' '}
+                  <span className="badge badge-active flex justify-start">
+                    {Array.isArray(draws) ? draws.length : 0}
+                  </span>
                 </div>
-                <button
-                  type="button"
-                  onClick={Array.isArray(draws) && draws.length > 0 ? handleCheckAll : undefined}
-                  className={`${
-                    Array.isArray(draws) && draws.length > 0 ? '' : 'hidden'
-                  } text-xs text-violet-600 font-bold rounded-lg hover:text-violet-800 transition duration-300`}
-                >
-                  {!allChecked ? (
-                    <>
-                      <FontAwesomeIcon icon="circle-check" className="!bg-transparent text-green-400" />
-                      {' '}{t('Check all')}
-                    </>
-                  ) : (
-                    <>
-                      <FontAwesomeIcon icon="circle" className="!bg-transparent text-white" />
-                      {' '}{t('Uncheck all')}
-                    </>
-                  )}
-                </button>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={
+                      Array.isArray(draws) && draws.length > 0
+                        ? handleCheckAll
+                        : undefined
+                    }
+                    className={`${
+                      Array.isArray(draws) && draws.length > 0 ? '' : 'hidden'
+                    } text-xs text-violet-600 font-bold rounded-lg hover:text-violet-800 transition duration-300`}
+                  >
+                    {!allChecked ? (
+                      <>
+                        <FontAwesomeIcon
+                          icon="circle-check"
+                          className="!bg-transparent text-green-400"
+                        />
+                        {' '}{t('Check all')}
+                      </>
+                    ) : (
+                      <>
+                        <FontAwesomeIcon
+                          icon="circle"
+                          className="!bg-transparent text-white"
+                        />
+                        {' '}{t('Uncheck all')}
+                      </>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => selectFirstDraw(draws, handleCheckboxChange)}
+                    className={`${
+                      Array.isArray(draws) && draws.length > 0 ? '' : 'hidden'
+                    } text-xs text-blue-500 font-bold rounded-lg hover:text-blue-700 transition duration-300`}
+                    title={t('Select first draw')}
+                  >
+                    <FontAwesomeIcon icon="arrow-down-1-9" className="mr-1" />
+                    {t('First')}
+                  </button>
+                </div>
               </div>
               <div className={`overflow-x-hidden overflow-y-auto h-[75vh] ${classBox}`}>
                 <div className={`grid grid-cols-1 gap-2 min-h-[100%] lg:px-2 px-auto content-start ${classColumn}`}>
