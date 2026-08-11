@@ -38,6 +38,52 @@ export const formatDate = (dateStr, language = 'es') => {
   }).format(date);
 };
 
+/**
+ * Formatea una fecha y hora según el idioma proporcionado.
+ * @param {Date | string} dateStr - La fecha a formatear (puede ser string o Date).
+ * @param {string} language - Código del idioma ('es', 'en', etc.)
+ * @returns {string} Fecha y hora formateada.
+ */
+export const formatDateTime = (dateStr, language = 'es') => {
+  if (!dateStr) return '';
+
+  let parsedDateStr = dateStr;
+  // Detecta si tiene formato YYYY-MM-DD (sin T ni timezone)
+  const isoNoTimeRegex = /^\d{4}-\d{2}-\d{2}$/;
+  if (isoNoTimeRegex.test(dateStr)) {
+    parsedDateStr = dateStr + 'T00:00';
+  }
+
+  const date = new Date(parsedDateStr);
+
+  if (isNaN(date.getTime())) return dateStr;
+
+  if (language === 'es') {
+    return new Intl.DateTimeFormat('es-ES', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false,
+      timeZone: 'America/Caracas',
+    }).format(date);
+  }
+
+  return new Intl.DateTimeFormat('en-CA', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+    timeZone: 'America/Caracas',
+  }).format(date);
+};
+
+
 export const fixNumber = (value) => {
 
   if (typeof value === 'string' && value.length === 2) {

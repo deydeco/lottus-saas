@@ -20,6 +20,7 @@ class CashRegister extends Model
         'closed_at',
         'status',
         'notes',
+        'operator_id',
     ];
 
     protected function casts(): array

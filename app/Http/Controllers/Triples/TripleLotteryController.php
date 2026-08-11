@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Triples;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Operators\OperatorTransactionController;
 use App\Models\TripleLottery;
 use App\Models\TripleTicket;
 use App\Models\TripleBet;
@@ -189,6 +190,24 @@ class TripleLotteryController extends Controller
                     'amount' => $betData['amount'],
                 ]);
             }
+
+            // Corrección: OperatorTransactionController::store espera un objeto Request, no un array.
+            $registerTransaction = new OperatorTransactionController;
+            $transactionData = [
+                'type'             => 'sale',
+                'payment_method'   => 'cash',
+                'ticket_code'      => (string) $nextCode,
+                'amount'           => $totalAmount,
+                'description'      => 'Lottery sales (Triples/Terminals)',
+            ];
+            $fakeRequest = new \Illuminate\Http\Request();
+            $fakeRequest->replace($transactionData);
+            // Setear el usuario autenticado para el request falso (solo si es necesario)
+            $fakeRequest->setUserResolver(function () use ($request) {
+                return $request->user();
+            });
+            $registerTransaction->store($fakeRequest);
+
 
             DB::commit();
 

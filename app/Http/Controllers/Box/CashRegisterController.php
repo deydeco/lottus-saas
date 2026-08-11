@@ -8,7 +8,6 @@ use App\Models\Operator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 use Exception;
@@ -17,15 +16,9 @@ class CashRegisterController extends Controller
 {
     /**
      * Obtener los operadores vinculados al usuario autenticado.
-     * NOTA: Para acceder desde frontend, la ruta es /box/operators,
-     * no /user/operators.
      */
     public function getOperators(Request $request): JsonResponse
     {
-        // Aclaración: Si recibes "The route user/operators could not be found."
-        // es porque la ruta correcta definida es /box/operators,
-        // ve routes/web.php: Route::get('/box/operators', ...
-
         $operators = Operator::where('user_id', $request->user()->id)
             ->where('status', 'active')
             ->select(['id', 'name', 'username'])
@@ -35,7 +28,10 @@ class CashRegisterController extends Controller
     }
 
     /**
-     * Obtener el estado actual de la caja del usuario.
+     * Obtener el estado actual de la caja para UN OPERADOR ESPECÍFICO en este equipo/navegador.
+     * Ejemplo de consumo desde React: GET /box/status?operator_id=2
+     *
+     * CORREGIDO: Ahora sí toma en cuenta correctamente el estado cerrado y NO muestra caja como abierta tras el cierre.
      */
     public function currentStatus(Request $request): JsonResponse
     {
@@ -48,40 +44,57 @@ class CashRegisterController extends Controller
                 ], 401);
             }
 
-            // Hay que evitar llamar a una relación que no exista en el modelo CashRegister.
-            // En vez de with('operator'), hacemos el join manualmente para obtener los datos del operador.
-            $activeRegister = CashRegister::where('user_id', $user->id)
-                ->where('status', 'open')
-                ->first();
+            $operatorId = $request->query('operator_id');
 
-            if (!$activeRegister) {
+            if ($operatorId) {
+                // Buscar la caja MÁS RECIENTE (no solo abierta), por usuario y operador
+                $register = CashRegister::where('user_id', $user->id)
+                    ->where('operator_id', $operatorId)
+                    ->orderByDesc('id')
+                    ->first();
+            } else {
+                // Buscar la caja MÁS RECIENTE (de cualquier operador)
+                $register = CashRegister::where('user_id', $user->id)
+                    ->orderByDesc('id')
+                    ->first();
+            }
+
+            if (!$register) {
                 return response()->json([
                     'is_open' => false,
-                    'message' => 'No hay ninguna caja abierta.'
+                    'message' => 'No hay ninguna caja registrada para este operador/usuario.'
                 ]);
             }
 
-            // Buscar información del operador asociada (puede venir null)
-            $operator = null;
-            if ($activeRegister->operator_id) {
+            // Cargar datos reducidos del operador si existe
+            $operatorModel = null;
+            if ($register->operator_id) {
                 $operatorModel = Operator::select('id', 'name', 'username')
-                    ->where('id', $activeRegister->operator_id)
+                    ->where('id', $register->operator_id)
                     ->first();
-                $operator = $operatorModel ? [
-                    'id' => $operatorModel->id,
-                    'name' => $operatorModel->name,
-                    'username' => $operatorModel->username
-                ] : null;
             }
 
-            // Devolver solo los campos relevantes más el operador (si existe)
-            $cash_register = $activeRegister->toArray();
-            $cash_register['operator'] = $operator;
+            $cash_register = $register->toArray();
+            $cash_register['operator'] = $operatorModel ? [
+                'id'       => $operatorModel->id,
+                'name'     => $operatorModel->name,
+                'username' => $operatorModel->username
+            ] : null;
 
-            return response()->json([
-                'is_open' => true,
-                'cash_register' => $cash_register
-            ]);
+            // Si la caja está ABIERTA
+            if ($register->status === 'open') {
+                return response()->json([
+                    'is_open' => true,
+                    'cash_register' => $cash_register
+                ]);
+            } else {
+                // Si la caja está cerrada o con otro estado, NUNCA retornar como abierta
+                return response()->json([
+                    'is_open' => false,
+                    'cash_register' => $cash_register,
+                    'message' => 'No hay ninguna caja abierta para este operador.'
+                ]);
+            }
         } catch (Exception $e) {
             return response()->json([
                 'is_open' => false,
@@ -99,18 +112,7 @@ class CashRegisterController extends Controller
             return response()->json(['message' => 'Método no permitido.'], 405);
         }
 
-        // 1. Verificar si el usuario principal ya posee una caja abierta
-        $hasOpenRegister = CashRegister::where('user_id', $request->user()->id)
-            ->where('status', 'open')
-            ->exists();
-
-        if ($hasOpenRegister) {
-            return response()->json([
-                'message' => 'Ya tienes una caja activa abierta.'
-            ], 422);
-        }
-
-        // 2. Validar los datos recibidos desde la vista React
+        // 1. Validar los datos recibidos desde la vista React
         try {
             $validated = $request->validate([
                 'initial_amount'    => ['required', 'numeric', 'min:0'],
@@ -124,6 +126,17 @@ class CashRegisterController extends Controller
             return response()->json([
                 'message' => $e->validator->errors()->first() ?: 'Error de validación.',
                 'errors'  => $e->validator->errors()->toArray()
+            ], 422);
+        }
+
+        // 2. Verificar si ESTE OPERADOR ESPECÍFICO ya posee una caja abierta en cualquier equipo
+        $operatorHasOpenRegister = CashRegister::where('operator_id', $validated['operator_id'])
+            ->where('status', 'open')
+            ->exists();
+
+        if ($operatorHasOpenRegister) {
+            return response()->json([
+                'message' => 'El operador seleccionado ya tiene una caja abierta activa en otra sesión o equipo.'
             ], 422);
         }
 
@@ -156,12 +169,12 @@ class CashRegisterController extends Controller
             'user_id'         => $request->user()->id,
             'operator_id'     => $operator->id,
             'opening_balance' => $validated['initial_amount'],
-            'opened_at'        => Carbon::now(),
+            'opened_at'       => Carbon::now(),
             'status'          => 'open',
-            'notes'           => ($validated['notes'] ?? '') . " | Turno: " . $validated['turno'],
+            'notes'           => $operator->name,
         ]);
 
-        // 5. Retornar la respuesta adaptable al frontend React
+        // 5. Retornar la respuesta
         return response()->json([
             'message'        => 'Caja abierta con éxito.',
             'id'             => $cashRegister->id,
@@ -171,13 +184,13 @@ class CashRegisterController extends Controller
                 'name'     => $operator->name,
                 'username' => $operator->username,
             ],
-            'movimientos'    => [],
+            'movimientos'   => [],
             'cash_register'  => $cashRegister
         ], 201);
     }
 
     /**
-     * Cerrar la caja activa.
+     * Cerrar la caja activa del operador en sesión.
      */
     public function close(Request $request): JsonResponse
     {
@@ -185,18 +198,9 @@ class CashRegisterController extends Controller
             return response()->json(['message' => 'Método no permitido.'], 405);
         }
 
-        $cashRegister = CashRegister::where('user_id', $request->user()->id)
-            ->where('status', 'open')
-            ->first();
-
-        if (!$cashRegister) {
-            return response()->json([
-                'message' => 'No hay ninguna caja abierta para cerrar.'
-            ], 404);
-        }
-
         try {
             $validated = $request->validate([
+                'operator_id'             => ['required', 'exists:operators,id'],
                 'declared_cash'           => ['required', 'numeric', 'min:0'],
                 'declared_mobile_payment' => ['required', 'numeric', 'min:0'],
                 'notes'                   => ['nullable', 'string', 'max:500'],
@@ -208,7 +212,19 @@ class CashRegisterController extends Controller
             ], 422);
         }
 
-        // Lógica de cálculo acumulado (Modificar según se integren ventas/premios)
+        // Buscar la caja abierta correspondiente a ESTE usuario y ESTE operador
+        $cashRegister = CashRegister::where('user_id', $request->user()->id)
+            ->where('operator_id', $validated['operator_id'])
+            ->where('status', 'open')
+            ->first();
+
+        if (!$cashRegister) {
+            return response()->json([
+                'message' => 'No hay ninguna caja abierta registrada para este operador.'
+            ], 404);
+        }
+
+        // Lógica de cálculo acumulado
         $expectedCash = $cashRegister->opening_balance;
         $expectedPm   = 0;
 

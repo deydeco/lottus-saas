@@ -1,12 +1,25 @@
-import React, { useState, useMemo, useEffect } from 'react';
-import { Lock, Unlock, DollarSign, ArrowUpRight, ArrowDownLeft, Receipt, AlertTriangle, CheckCircle2, RefreshCw, UserCheck, KeyRound } from 'lucide-react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import {
+  Lock, Unlock, DollarSign, ArrowUpRight, ArrowDownLeft,
+  Receipt, AlertTriangle, CheckCircle2, RefreshCw, UserCheck,
+  KeyRound, Menu, LayoutDashboard, History, PlusCircle, LogOut, X, ArrowLeft, MoreVertical
+} from 'lucide-react';
 import axios from 'axios';
+import { formatDate, formatDateTime } from "@/Utils/Formats";
+import { useTranslation } from '@/TranslationContext';
 
-export default function BoxManager({ status = 'closed' }) {
+export default function BoxManager({ status = 'closed', onClose }) {
+  const { t, language } = useTranslation();
 
   // Estados de la Caja: 'closed' | 'open' | 'closing'
   const [cajaEstado, setCajaEstado] = useState(status);
   const [boxId, setBoxId] = useState(null);
+
+  // Control de visibilidad del menú desplegable "boxStatusMenu"
+  const [showMenu, setShowMenu] = useState(false);
+
+  // Sub-menú / Pestañas de la Caja Abierta: 'resumen' | 'ajuste' | 'movimientos'
+  const [activeTab, setActiveTab] = useState('resumen');
 
   // Operadores
   const [operadores, setOperadores] = useState([]);
@@ -17,13 +30,18 @@ export default function BoxManager({ status = 'closed' }) {
 
   // Datos de Apertura
   const [montoInicial, setMontoInicial] = useState('');
-  const [turno, setTurno] = useState('Mañana');
+  const [turno, setTurno] = useState(t('Morning'));
 
   // Movimientos
   const [movimientos, setMovimientos] = useState([]);
 
-  // Formulario de Ajuste de Caja (Gastos / Inyecciones)
-  const [nuevoMovimiento, setNuevoMovimiento] = useState({ tipo: 'egreso', concepto: '', monto: '', metodo: 'Efectivo' });
+  // Data de /operator/transactions API
+  const [operatorTransSummary, setOperatorTransSummary] = useState(null);
+  const [operatorTransList, setOperatorTransList] = useState([]);
+  const [operatorTransMessage, setOperatorTransMessage] = useState('');
+
+  // Formulario de Ajuste de Caja
+  const [nuevoMovimiento, setNuevoMovimiento] = useState({ tipo: 'egreso', concepto: '', monto: '', metodo: t('Cash') });
 
   // Formulario de Arqueo Ciego
   const [efectivoDeclarado, setEfectivoDeclarado] = useState('');
@@ -36,13 +54,12 @@ export default function BoxManager({ status = 'closed' }) {
   const [errorMessage, setErrorMessage] = useState('');
 
   // ---------------------------------------------------------------------------
-  // 1. CARGA INICIAL: Obtener Operadores y Verificar Estado Actual de Caja
+  // 1. CARGA INICIAL
   // ---------------------------------------------------------------------------
   useEffect(() => {
     const initBox = async () => {
       setLoading(true);
       try {
-        // Cargar operadores asignados
         const resOperators = await axios.get('/box/operators');
         if (Array.isArray(resOperators.data)) {
           setOperadores(resOperators.data);
@@ -52,29 +69,32 @@ export default function BoxManager({ status = 'closed' }) {
           }
         }
 
-        // Consultar si hay una caja abierta previamente
-        const resStatus = await axios.get('/box/status');
+        const localOperatorId = sessionStorage.getItem('active_operator_id');
+        const statusUrl = localOperatorId ? `/box/status?operator_id=${localOperatorId}` : '/box/status';
+
+        const resStatus = await axios.get(statusUrl);
+
         if (resStatus.data.is_open && resStatus.data.cash_register) {
           const reg = resStatus.data.cash_register;
           setBoxId(reg.id);
           setCajaEstado('open');
           setMontoInicial(reg.opening_balance);
-          setActiveOperator(reg.operator || { name: 'Operador Activo' });
-          if (Array.isArray(reg.movimientos)) {
-            setMovimientos(reg.movimientos);
-          }
+          setActiveOperator(reg.operator || { name: t('Active Operator') });
+          // -- No fetch de movimientos aquí, porque ahora vienen de /operator/transactions cuando sea necesario
+        } else {
+          setCajaEstado('closed');
+          sessionStorage.removeItem('active_operator_id');
         }
       } catch (err) {
-        console.error('Error durante la inicialización:', err);
+        console.error(t('Error during initialization:'), err);
       } finally {
         setLoading(false);
       }
     };
 
     initBox();
-  }, []);
+  }, [t]);
 
-  // Al cambiar el selector de operador
   const handleOperatorChange = (e) => {
     const opId = e.target.value;
     setSelectedOperatorId(opId);
@@ -84,55 +104,89 @@ export default function BoxManager({ status = 'closed' }) {
     }
   };
 
-  // Cálculo visual de resumenes locales
-  const resumenCaja = useMemo(() => {
-    let ventasEfectivo = 0;
-    let ventasPagoMovil = 0;
-    let inyecciones = 0;
-    let premiosPagados = 0;
-    let egresosGastos = 0;
+  // Fetch /operator/transactions SOLO CUANDO:
+  // 1) Se abra la caja (cajaEstado === 'open'), Y
+  // 2) Se seleccione la pestaña de movimientos ('movimientos') O resumen ('resumen')
+  const fetchOperatorTransactions = useCallback(async () => {
+    setLoading(true);
+    setOperatorTransSummary(null);
+    setOperatorTransList([]);
+    setOperatorTransMessage('');
+    try {
+      const res = await axios.get('/operator/active-sales');
+      if (res.data && res.data.success && res.data.data) {
+        setActiveOperator(res.data.data.operator);
+        setBoxId(res.data.data.cash_register_id);
+        setOperatorTransSummary(res.data.data.summary);
 
-    movimientos.forEach(mov => {
-      if (mov.tipo === 'venta') {
-        if (mov.metodo === 'Efectivo') ventasEfectivo += Number(mov.monto);
-        if (mov.metodo === 'Pago Móvil') ventasPagoMovil += Number(mov.monto);
-      } else if (mov.tipo === 'ingreso') {
-        inyecciones += Number(mov.monto);
-      } else if (mov.tipo === 'premio') {
-        premiosPagados += Number(mov.monto);
-      } else if (mov.tipo === 'egreso') {
-        egresosGastos += Number(mov.monto);
+        // Es importante: aunque transactions sea un array vacío, message puede existir.
+        setOperatorTransList(Array.isArray(res.data.data.transactions) ? res.data.data.transactions : []);
+        setOperatorTransMessage(
+          (Array.isArray(res.data.data.transactions) && res.data.data.transactions.length === 0)
+            ? (res.data.data.message ?? t('No transactions.'))
+            : ''
+        );
+      } else {
+        setOperatorTransSummary(null);
+        setOperatorTransList([]);
+        setOperatorTransMessage(t('No transactions.'));
       }
-    });
+    } catch (err) {
+      setOperatorTransSummary(null);
+      setOperatorTransList([]);
+      setOperatorTransMessage(err?.response?.data?.message || t('Could not load operator transactions.'));
+    }
+    setLoading(false);
+  }, [t]);
 
-    const baseInic = Number(montoInicial) || 0;
-    const efectivoEsperado = baseInic + ventasEfectivo + inyecciones - premiosPagados - egresosGastos;
-    const pagoMovilEsperado = ventasPagoMovil;
+  // Lanzar fetch cuando la caja se abre Y el menú "resumen" o "movimientos" está activo
+  useEffect(() => {
+    if (cajaEstado === 'open' && (activeTab === 'movimientos' || activeTab === 'resumen')) {
+      fetchOperatorTransactions();
+    }
+  }, [cajaEstado, activeTab, fetchOperatorTransactions]);
 
+  // Calculo de resumenCaja (usando summary de API /operator/transactions)
+  const resumenCaja = useMemo(() => {
+    if (operatorTransSummary) {
+      const ventasEfectivo = operatorTransSummary.sales_cash || 0;
+      const ventasPagoMovil = operatorTransSummary.sales_mobile_payment || 0;
+      const premiosPagados = operatorTransSummary.total_payouts || 0;
+      const inyecciones = 0; // Asumir no vienen de API; puede agregarse si el modelo cambia.
+      const egresosGastos = 0;
+      const efectivoEsperado = ventasEfectivo + inyecciones - premiosPagados - egresosGastos;
+      const pagoMovilEsperado = ventasPagoMovil;
+      return {
+        ventasEfectivo,
+        ventasPagoMovil,
+        inyecciones,
+        premiosPagados,
+        egresosGastos,
+        efectivoEsperado,
+        pagoMovilEsperado,
+      };
+    }
     return {
-      ventasEfectivo,
-      ventasPagoMovil,
-      inyecciones,
-      premiosPagados,
-      egresosGastos,
-      efectivoEsperado,
-      pagoMovilEsperado,
+      ventasEfectivo: 0,
+      ventasPagoMovil: 0,
+      inyecciones: 0,
+      premiosPagados: 0,
+      egresosGastos: 0,
+      efectivoEsperado: 0,
+      pagoMovilEsperado: 0,
     };
-  }, [movimientos, montoInicial]);
+  }, [operatorTransSummary]);
+
 
   // ---------------------------------------------------------------------------
-  // 2. APERTURA DE CAJA (Llamada al Endpoint /box/open)
+  // 2. APERTURA Y CIERRE DE CAJA
   // ---------------------------------------------------------------------------
   const handleApertura = async (e) => {
     e.preventDefault();
     setErrorMessage('');
 
-    if (!montoInicial || isNaN(montoInicial)) {
-      return setErrorMessage('Ingrese un monto inicial válido.');
-    }
-    if (!operatorUsername || !operatorPassword) {
-      return setErrorMessage('Complete las credenciales del operador.');
-    }
+    if (!montoInicial || isNaN(montoInicial)) return setErrorMessage(t('Enter a valid initial amount.'));
+    if (!operatorUsername || !operatorPassword) return setErrorMessage(t('Complete the operator\'s credentials.'));
 
     setLoading(true);
 
@@ -144,38 +198,36 @@ export default function BoxManager({ status = 'closed' }) {
         operator_username: operatorUsername,
         operator_password: operatorPassword
       }, {
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Requested-With': 'XMLHttpRequest'
-        }
+        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
       });
 
       const data = res.data;
+      const activeOpId = data.operator?.id || selectedOperatorId;
+      sessionStorage.setItem('active_operator_id', activeOpId);
 
-      // Actualizar vista post-apertura
       setBoxId(data.id ?? data.cash_register?.id);
       setActiveOperator(data.operator);
       setCajaEstado('open');
-      setOperatorPassword(''); // Limpiar contraseña por seguridad
+      setOperatorPassword('');
 
-      if (Array.isArray(data.movimientos)) {
-        setMovimientos(data.movimientos);
-      }
+      // Al abrir caja, limpiar datos de movimientos hasta fetch de API /operator/transactions
+      setOperatorTransSummary(null);
+      setOperatorTransList([]);
 
     } catch (err) {
-      const msg = err?.response?.data?.message || 'Ocurrió un error al intentar abrir la caja.';
-      setErrorMessage(msg);
+      setErrorMessage(err?.response?.data?.message || t('An error occurred while trying to open the box.'));
     } finally {
       setLoading(false);
     }
   };
 
-  // ---------------------------------------------------------------------------
-  // 3. CIERRE DE CAJA (Llamada al Endpoint /box/close)
-  // ---------------------------------------------------------------------------
   const handleProcesarCierre = async (e) => {
     e.preventDefault();
     setErrorMessage('');
+
+    const currentOperatorId = activeOperator?.id || sessionStorage.getItem('active_operator_id');
+    if (!currentOperatorId) return setErrorMessage(t('No active operator registered to close the box.'));
+
     setLoading(true);
 
     try {
@@ -183,17 +235,16 @@ export default function BoxManager({ status = 'closed' }) {
       const pmDecl = Number(pagoMovilDeclarado) || 0;
 
       const res = await axios.post('/box/close', {
+        operator_id: currentOperatorId,
         declared_cash: efecDecl,
         declared_mobile_payment: pmDecl,
         notes: notaCierre,
       }, {
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Requested-With': 'XMLHttpRequest'
-        }
+        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
       });
 
       const result = res.data;
+      sessionStorage.removeItem('active_operator_id');
 
       setResultadoCierre({
         efectivoEsperado: result.expected_cash ?? 0,
@@ -209,33 +260,122 @@ export default function BoxManager({ status = 'closed' }) {
       setCajaEstado('closed');
 
     } catch (err) {
-      const msg = err?.response?.data?.message || 'Ocurrió un error al procesar el cierre.';
-      setErrorMessage(msg);
+      setErrorMessage(err?.response?.data?.message || t('An error occurred while processing the closing.'));
     } finally {
       setLoading(false);
     }
   };
 
+  // Ya no se usa la función local de agregar movimiento (ahora vienen de API)
+  // Si en el futuro se requiere registrar inyecciones/gastos desde frontend,
+  // aquí se debería llamar al endpoint correspondiente.
   const handleAgregarMovimiento = (e) => {
     e.preventDefault();
-    if (!nuevoMovimiento.concepto || !nuevoMovimiento.monto) return;
-
-    setMovimientos([...movimientos, {
-      id: Date.now(),
-      tipo: nuevoMovimiento.tipo,
-      concepto: nuevoMovimiento.concepto,
-      monto: Number(nuevoMovimiento.monto),
-      metodo: nuevoMovimiento.metodo
-    }]);
-    setNuevoMovimiento({ tipo: 'egreso', concepto: '', monto: '', metodo: 'Efectivo' });
+    // Mostrar un error o notificar que esta acción no está disponible si lo deseas
+    setErrorMessage(t('Not available in current version. Adjustments must be registered by operator transactions.'));
   };
 
   const formatBs = (val) => new Intl.NumberFormat('es-VE', { style: 'currency', currency: 'VES' }).format(val).replace('VES', 'Bs.');
 
-  return (
-    <div className="font-sans text-slate-800">
+  // ---------------------------------------------------------------------------
+  // COMPONENTE: MENÚ DE OPCIONES "boxStatusMenu"
+  // ---------------------------------------------------------------------------
+  const boxStatusMenu = (
+    <div className="relative inline-block text-left">
+      <button
+        onClick={() => setShowMenu(!showMenu)}
+        className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors flex items-center gap-1 text-xs font-semibold"
+      >
+        <MoreVertical className="w-4 h-4" />
+        <span>{t('Options')}</span>
+      </button>
 
-      {/* Banner de Mensajes de Error de la API */}
+      {showMenu && (
+        <div
+          className="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-xl border border-gray-100 z-50 py-1 text-xs text-gray-700"
+          onMouseLeave={() => setShowMenu(false)}
+        >
+          {cajaEstado === 'open' && (
+            <>
+              <button
+                onClick={() => { setActiveTab('resumen'); setShowMenu(false); }}
+                className="w-full text-left px-4 py-2 hover:bg-slate-50 flex items-center gap-2"
+              >
+                <LayoutDashboard className="w-3.5 h-3.5" /> {t('View Summary / Balance')}
+              </button>
+              <button
+                onClick={() => { setActiveTab('ajuste'); setShowMenu(false); }}
+                className="w-full text-left px-4 py-2 hover:bg-slate-50 flex items-center gap-2"
+                disabled
+                style={{ opacity: 0.5, pointerEvents: 'none' }} /* disabled for now */
+              >
+                <PlusCircle className="w-3.5 h-3.5" /> {t('Record Adjustment')}
+              </button>
+              <button
+                onClick={() => { setActiveTab('movimientos'); setShowMenu(false); }}
+                className="w-full text-left px-4 py-2 hover:bg-slate-50 flex items-center gap-2"
+              >
+                <History className="w-3.5 h-3.5" /> {t('View Transactions')}
+              </button>
+              <hr className="my-1 border-gray-100" />
+              <button
+                onClick={() => { setCajaEstado('closing'); setShowMenu(false); }}
+                className="w-full text-left px-4 py-2 hover:bg-red-50 text-red-600 font-bold flex items-center gap-2"
+              >
+                <LogOut className="w-3.5 h-3.5" /> {t('Perform Closeout / Closing')}
+              </button>
+            </>
+          )}
+
+          {onClose && (
+            <>
+              <hr className="my-1 border-gray-100" />
+              <button
+                onClick={() => { setShowMenu(false); onClose(); }}
+                className="w-full text-left px-4 py-2 hover:bg-slate-50 text-slate-800 font-semibold flex items-center gap-2"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" /> {t('Return to Main Menu')}
+              </button>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+
+  return (
+    <div className="font-sans text-slate-800 relative">
+
+      {/* BANNER SUPERIOR CON BREADCRUMB Y MENU BOX STATUS */}
+      <div className="flex justify-between items-center mb-4 bg-slate-50 p-3 rounded-xl border border-slate-200">
+        <div className="flex items-center gap-2">
+          {onClose && (
+            <button
+              onClick={onClose}
+              className="p-1 rounded-md text-slate-500 hover:bg-slate-200 transition-colors"
+              title={t('Return')}
+            >
+              <ArrowLeft className="w-4 h-4" />
+            </button>
+          )}
+          <span className="text-xs font-bold text-slate-700">{t('Box Management Module')}</span>
+        </div>
+
+        {/* AQUÍ RENDERIZAMOS EL MENU boxStatusMenu */}
+        <div className="flex items-center gap-2">
+          {boxStatusMenu}
+          {onClose && (
+            <button
+              onClick={onClose}
+              className="p-1 rounded-md text-slate-400 hover:text-slate-700 transition-colors"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Banner de Errores */}
       {errorMessage && (
         <div className="max-w-md mx-auto mb-4 bg-red-50 border border-red-200 text-red-700 p-3 rounded-lg text-xs flex items-center justify-between">
           <span>{errorMessage}</span>
@@ -243,56 +383,47 @@ export default function BoxManager({ status = 'closed' }) {
         </div>
       )}
 
-      {/* ---------------- VISTA 1: CAJA CERRADA (FORMULARIO DE APERTURA CON API) ---------------- */}
+      {/* ---------------- VISTA 1: CAJA CERRADA ---------------- */}
       {cajaEstado === 'closed' && !resultadoCierre && (
-        <div className="max-w-md mx-auto mt-6 bg-white rounded-xl shadow-md border border-gray-200 overflow-hidden">
+        <div className="max-w-md mx-auto mt-2 bg-white rounded-xl shadow-md border border-gray-200 overflow-hidden">
           <div className="bg-[#0f2447] p-6 text-center text-white">
             <Lock className="w-12 h-12 mx-auto mb-2 text-red-400" />
-            <h2 className="text-xl font-bold">Caja de Ventas Cerrada</h2>
-            <p className="text-xs text-gray-300 mt-1">Seleccione operador y proporcione las credenciales para abrir caja.</p>
+            <h2 className="text-xl font-bold">{t('Sales Box Closed')}</h2>
+            <p className="text-xs text-gray-300 mt-1">{t('Select operator and fill in credentials.')}</p>
           </div>
 
           <form onSubmit={handleApertura} className="p-6 space-y-4">
-
-            {/* Combo Operadores */}
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-1">Operador del Sistema</label>
+              <label className="block text-sm font-semibold text-gray-700 mb-1">{t('System Operator')}</label>
               <select
                 value={selectedOperatorId}
                 onChange={handleOperatorChange}
                 disabled={loading}
-                className="w-full p-2 border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#0f2447] text-sm"
+                className="w-full p-2 border border-gray-300 rounded-lg bg-white text-sm"
               >
-                {operadores.length > 0 ? (
-                  operadores.map((op) => (
-                    <option key={op.id} value={op.id}>
-                      {op.name} ({op.username})
-                    </option>
-                  ))
-                ) : (
-                  <option value="">Cargando / Sin operadores asignados...</option>
-                )}
+                {operadores.map((op) => (
+                  <option key={op.id} value={op.id}>{op.name} ({op.username})</option>
+                ))}
               </select>
             </div>
 
-            {/* Credenciales Operador */}
             <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg space-y-3">
               <span className="text-xs font-bold text-gray-600 flex items-center gap-1">
-                <UserCheck className="w-4 h-4 text-[#0f2447]" /> Autenticación de Operador
+                <UserCheck className="w-4 h-4 text-[#0f2447]" /> {t('Authentication')}
               </span>
               <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Usuario</label>
+                <label className="block text-xs font-medium text-gray-600 mb-1">{t('Username')}</label>
                 <input
                   type="text"
                   required
                   disabled={loading}
                   value={operatorUsername}
                   onChange={(e) => setOperatorUsername(e.target.value)}
-                  className="w-full p-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#0f2447]"
+                  className="w-full p-2 border border-gray-300 rounded-lg text-sm bg-white"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">Contraseña</label>
+                <label className="block text-xs font-medium text-gray-600 mb-1">{t('Password')}</label>
                 <input
                   type="password"
                   required
@@ -300,14 +431,13 @@ export default function BoxManager({ status = 'closed' }) {
                   placeholder="••••••••"
                   value={operatorPassword}
                   onChange={(e) => setOperatorPassword(e.target.value)}
-                  className="w-full p-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#0f2447]"
+                  className="w-full p-2 border border-gray-300 rounded-lg text-sm bg-white"
                 />
               </div>
             </div>
 
-            {/* Datos Apertura */}
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-1">Fondo Inicial en Efectivo</label>
+              <label className="block text-sm font-semibold text-gray-700 mb-1">{t('Initial Fund')}</label>
               <div className="relative">
                 <span className="absolute left-3 top-2.5 text-gray-400 font-medium text-sm">Bs.</span>
                 <input
@@ -317,161 +447,136 @@ export default function BoxManager({ status = 'closed' }) {
                   placeholder="0,00"
                   value={montoInicial}
                   onChange={(e) => setMontoInicial(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0f2447]"
+                  className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg text-sm"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-1">Turno</label>
+              <label className="block text-sm font-semibold text-gray-700 mb-1">{t('Shift')}</label>
               <select
                 value={turno}
                 onChange={(e) => setTurno(e.target.value)}
                 disabled={loading}
-                className="w-full p-2 border border-gray-300 rounded-lg bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#0f2447]"
+                className="w-full p-2 border border-gray-300 rounded-lg bg-white text-sm"
               >
-                <option value="Mañana">Mañana (08:00 AM - 01:00 PM)</option>
-                <option value="Tarde">Tarde (01:00 PM - 07:00 PM)</option>
-                <option value="Completo">Jornada Completa</option>
+                <option value={t('Morning')}>{t('Morning')}</option>
+                <option value={t('Afternoon')}>{t('Afternoon')}</option>
+                <option value={t('Full Shift')}>{t('Full Shift')}</option>
               </select>
             </div>
 
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg transition-all shadow-sm disabled:opacity-60"
+              className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg transition-all"
             >
-              {loading ? 'Validando con API...' : 'Abrir Caja e Iniciar Sesión'}
+              {loading ? t('Processing...') : t('Open Box')}
             </button>
           </form>
         </div>
       )}
 
-      {/* ---------------- VISTA 2: CAJA ABIERTA (OPERACIÓN Y MONITOREO) ---------------- */}
+      {/* ---------------- VISTA 2: CAJA ABIERTA ---------------- */}
       {cajaEstado === 'open' && (
         <div className="space-y-6">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
+          <div className="flex justify-between items-center bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
             <div className="flex items-center gap-3">
               <div className="p-2.5 bg-emerald-50 text-emerald-600 rounded-lg"><Unlock className="w-6 h-6" /></div>
               <div>
-                <h2 className="text-lg font-bold text-[#0f2447]">Control de Caja Activo #{boxId}</h2>
+                <h2 className="text-lg font-bold text-[#0f2447]">{t('Active Box')} </h2>
                 <p className="text-xs text-gray-500">
-                  Operador Activo: <strong className="text-slate-800">{activeOperator?.name || 'Operador en turno'}</strong> | Turno: {turno} | Base: {formatBs(montoInicial)}
+                  {t('Operator')}: <strong className="text-slate-800">{activeOperator?.name}</strong> | {t('Shift')}: {turno}
                 </p>
               </div>
             </div>
-            <button
-              onClick={() => setCajaEstado('closing')}
-              className="mt-3 sm:mt-0 px-5 py-2 bg-red-600 hover:bg-red-700 text-white font-semibold rounded-lg text-sm transition-all"
-            >
-              Iniciar Cierre (Arqueo)
-            </button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="bg-white p-5 rounded-xl border border-gray-100 shadow-sm">
-              <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Efectivo Teórico</span>
-              <h3 className="text-xl font-bold text-slate-900 mt-1">{formatBs(resumenCaja.efectivoEsperado)}</h3>
-            </div>
-            <div className="bg-white p-5 rounded-xl border border-gray-100 shadow-sm">
-              <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Pago Móvil</span>
-              <h3 className="text-xl font-bold text-slate-900 mt-1">{formatBs(resumenCaja.pagoMovilEsperado)}</h3>
-            </div>
-            <div className="bg-white p-5 rounded-xl border border-gray-100 shadow-sm bg-gradient-to-br from-blue-50/50 to-white">
-              <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Ventas Brutas</span>
-              <h3 className="text-xl font-bold text-blue-900 mt-1">{formatBs(resumenCaja.ventasEfectivo + resumenCaja.ventasPagoMovil)}</h3>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* Movimientos / Ajustes */}
-            <div className="bg-white p-5 rounded-xl border border-gray-200 shadow-sm h-fit">
-              <h4 className="font-bold text-sm text-[#0f2447] mb-3 flex items-center gap-2">
-                <Receipt className="w-4 h-4" /> Registrar Ajuste de Caja
-              </h4>
-              <form onSubmit={handleAgregarMovimiento} className="space-y-3">
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setNuevoMovimiento({...nuevoMovimiento, tipo: 'egreso'})}
-                    className={`py-1.5 text-xs font-semibold rounded-md ${nuevoMovimiento.tipo === 'egreso' ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-gray-50 text-gray-600'}`}
-                  >
-                    Egreso
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setNuevoMovimiento({...nuevoMovimiento, tipo: 'ingreso'})}
-                    className={`py-1.5 text-xs font-semibold rounded-md ${nuevoMovimiento.tipo === 'ingreso' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-gray-50 text-gray-600'}`}
-                  >
-                    Ingreso
-                  </button>
-                </div>
-                <input
-                  type="text"
-                  required
-                  placeholder="Concepto / Descripción"
-                  value={nuevoMovimiento.concepto}
-                  onChange={(e) => setNuevoMovimiento({...nuevoMovimiento, concepto: e.target.value})}
-                  className="w-full p-2 border border-gray-200 rounded-lg text-sm"
-                />
-                <div className="grid grid-cols-2 gap-2">
-                  <input
-                    type="number"
-                    required
-                    placeholder="Monto Bs."
-                    value={nuevoMovimiento.monto}
-                    onChange={(e) => setNuevoMovimiento({...nuevoMovimiento, monto: e.target.value})}
-                    className="w-full p-2 border border-gray-200 rounded-lg text-sm"
-                  />
-                  <select
-                    value={nuevoMovimiento.metodo}
-                    onChange={(e) => setNuevoMovimiento({...nuevoMovimiento, metodo: e.target.value})}
-                    className="w-full p-2 border border-gray-200 rounded-lg bg-white text-sm"
-                  >
-                    <option value="Efectivo">Efectivo</option>
-                    <option value="Pago Móvil">Pago Móvil</option>
-                  </select>
-                </div>
-                <button
-                  type="submit"
-                  className="w-full py-2 bg-[#0f2447] text-white font-semibold text-xs rounded-lg"
-                >
-                  Guardar Ajuste
-                </button>
-              </form>
-            </div>
-
-            {/* Tabla de Movimientos */}
-            <div className="bg-white p-5 rounded-xl border border-gray-200 shadow-sm lg:col-span-2">
-              <h4 className="font-bold text-sm text-[#0f2447] mb-3">Movimientos de la Sesión</h4>
-              <div className="overflow-x-auto max-h-[250px] overflow-y-auto">
-                <table className="w-full text-left text-xs">
-                  <thead>
-                    <tr className="bg-gray-50 border-b border-gray-100 text-gray-500 font-medium">
-                      <th className="p-3">Detalle</th>
-                      <th className="p-3">Método</th>
-                      <th className="p-3 text-right">Monto</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-100">
-                    {movimientos.length === 0 ? (
-                      <tr><td colSpan="3" className="p-4 text-center text-gray-400">Sin movimientos registrados.</td></tr>
-                    ) : (
-                      movimientos.map((mov) => (
-                        <tr key={mov.id}>
-                          <td className="p-3 font-medium">{mov.concepto}</td>
-                          <td className="p-3 text-gray-500">{mov.metodo}</td>
-                          <td className={`p-3 text-right font-semibold ${mov.tipo === 'venta' || mov.tipo === 'ingreso' ? 'text-emerald-600' : 'text-red-600'}`}>
-                            {mov.tipo === 'venta' || mov.tipo === 'ingreso' ? '+' : '-'}{formatBs(mov.monto)}
-                          </td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
+          {activeTab === 'resumen' && (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="bg-white p-5 rounded-xl border border-gray-100 shadow-sm">
+                <span className="text-xs font-semibold text-gray-400 uppercase">{t('Theoretical Cash')}</span>
+                <h3 className="text-xl font-bold text-slate-900 mt-1">{formatBs(resumenCaja.efectivoEsperado)}</h3>
+              </div>
+              <div className="bg-white p-5 rounded-xl border border-gray-100 shadow-sm">
+                <span className="text-xs font-semibold text-gray-400 uppercase">{t('Mobile Payment')}</span>
+                <h3 className="text-xl font-bold text-slate-900 mt-1">{formatBs(resumenCaja.pagoMovilEsperado)}</h3>
+              </div>
+              <div className="bg-white p-5 rounded-xl border border-gray-100 shadow-sm bg-gradient-to-br from-blue-50/50 to-white">
+                <span className="text-xs font-semibold text-gray-500 uppercase">{t('Gross Sales')}</span>
+                <h3 className="text-xl font-bold text-blue-900 mt-1">{formatBs((operatorTransSummary?.total_sales ?? 0))}</h3>
               </div>
             </div>
-          </div>
+          )}
+
+          {/* El form de ajustes se deshabilita */}
+          {activeTab === 'ajuste' && (
+            <div className="bg-white p-5 rounded-xl border border-gray-200 shadow-sm max-w-lg mx-auto flex flex-col items-center justify-center min-h-[180px]">
+              <AlertTriangle className="w-7 h-7 mb-2 text-amber-400" />
+              <span className="text-amber-700 font-semibold">{t('This feature is temporarily disabled. Adjustments must be registered through operator transactions.')}</span>
+            </div>
+          )}
+
+          {activeTab === 'movimientos' && (
+            <div className="bg-white p-5 rounded-xl border border-gray-200 shadow-sm">
+              <h4 className="font-bold text-sm text-[#0f2447] mb-3">{t('Transaction History')}</h4>
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="bg-gray-50 border-b border-gray-100 text-gray-500 font-medium">
+                    <th className="p-3">{t('Detail')}</th>
+                    <th className="p-3">{t('Method')}</th>
+                    <th className="p-3">{t('Ticket Number')}</th>
+                    <th className="p-3">{t('Date')}</th>
+                    <th className="p-3 text-right">{t('Amount')}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {/* Handle the empty list and "No transactions." message properly */}
+                  {operatorTransList.length === 0 ? (
+                    <tr>
+                      <td colSpan="5" className="p-4 text-center text-gray-400">
+                        {operatorTransMessage || t('No transactions.')}
+                      </td>
+                    </tr>
+                  ) : (
+                    operatorTransList.map((mov) => (
+                      <tr key={mov.id}>
+                        <td className="p-3 font-medium">{mov.description || mov.concepto || '-'}</td>
+                        <td className="p-3 text-gray-500">
+                          {mov.payment_method
+                            ? (mov.payment_method === 'cash'
+                                ? t('Cash')
+                                : mov.payment_method === 'mobile_payment'
+                                ? t('Mobile Payment')
+                                : mov.payment_method)
+                            : (mov.metodo || '-')}
+                        </td>
+                        <td className="p-3 text-gray-700 font-mono">
+                          {mov.ticket_code || '-'}
+                        </td>
+                        <td className="p-3 text-gray-500">
+                          {formatDateTime(mov.created_at, language)}
+                        </td>
+                        <td
+                          className={`p-3 text-right font-semibold ${
+                            mov.type === 'sale' || mov.type === 'ingreso'
+                              ? 'text-emerald-600'
+                              : mov.type === 'payout' || mov.tipo === 'egreso' || mov.tipo === 'premio'
+                              ? 'text-red-600'
+                              : ''
+                          }`}
+                        >
+                          {mov.type === 'sale' || mov.tipo === 'ingreso' ? '+' : '-'}
+                          {formatBs(mov.amount ?? mov.monto ?? 0)}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
+
         </div>
       )}
 
@@ -479,18 +584,17 @@ export default function BoxManager({ status = 'closed' }) {
       {cajaEstado === 'closing' && (
         <div className="max-w-2xl mx-auto bg-white rounded-xl shadow-md border border-gray-200 overflow-hidden">
           <div className="bg-[#0f2447] p-5 text-white">
-            <h3 className="font-bold text-lg">Proceso de Arqueo Ciego</h3>
-            <p className="text-xs text-gray-300">Declare montos reales en taquilla para enviar al endpoint de cierre.</p>
+            <h3 className="font-bold text-lg">{t('Blind Count Process')}</h3>
+            <p className="text-xs text-gray-300">{t('Declare actual teller amounts.')}</p>
           </div>
 
           <form onSubmit={handleProcesarCierre} className="p-6 space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1">Efectivo Físico Declarado</label>
+                <label className="block text-sm font-semibold text-gray-700 mb-1">{t('Declared Physical Cash')}</label>
                 <input
                   type="number"
                   required
-                  disabled={loading}
                   placeholder="0.00"
                   value={efectivoDeclarado}
                   onChange={(e) => setEfectivoDeclarado(e.target.value)}
@@ -498,11 +602,10 @@ export default function BoxManager({ status = 'closed' }) {
                 />
               </div>
               <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1">Pago Móvil Declarado</label>
+                <label className="block text-sm font-semibold text-gray-700 mb-1">{t('Declared Mobile Payment')}</label>
                 <input
                   type="number"
                   required
-                  disabled={loading}
                   placeholder="0.00"
                   value={pagoMovilDeclarado}
                   onChange={(e) => setPagoMovilDeclarado(e.target.value)}
@@ -512,10 +615,9 @@ export default function BoxManager({ status = 'closed' }) {
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-1">Notas del Cierre</label>
+              <label className="block text-sm font-semibold text-gray-700 mb-1">{t('Closing Notes')}</label>
               <textarea
                 rows={2}
-                disabled={loading}
                 value={notaCierre}
                 onChange={e => setNotaCierre(e.target.value)}
                 className="w-full p-2 border border-gray-300 rounded-lg text-sm resize-none"
@@ -526,17 +628,16 @@ export default function BoxManager({ status = 'closed' }) {
               <button
                 type="button"
                 onClick={() => setCajaEstado('open')}
-                disabled={loading}
                 className="px-4 py-2 text-sm text-gray-600 bg-gray-100 rounded-lg"
               >
-                Volver
+                {t('Return')}
               </button>
               <button
                 type="submit"
                 disabled={loading}
-                className="px-5 py-2 text-sm font-bold bg-red-600 hover:bg-red-700 text-white rounded-lg"
+                className="px-5 py-2 text-sm font-bold bg-red-600 text-white rounded-lg"
               >
-                {loading ? 'Cerrando en API...' : 'Confirmar Cierre'}
+                {loading ? t('Processing...') : t('Confirm Closing')}
               </button>
             </div>
           </form>
@@ -546,15 +647,14 @@ export default function BoxManager({ status = 'closed' }) {
       {/* ---------------- VISTA 4: REPORTE FINAL POST-CIERRE ---------------- */}
       {resultadoCierre && cajaEstado === 'closed' && (
         <div className="max-w-xl mx-auto bg-white rounded-xl shadow-md border border-gray-200 p-6 space-y-4 text-sm">
-          <h3 className="font-bold text-base text-[#0f2447]">Resumen del Cierre Procesado</h3>
-
+          <h3 className="font-bold text-base text-[#0f2447]">{t('Processed Closing Summary')}</h3>
           <div className="space-y-2 border-t pt-3">
             <div className="flex justify-between">
-              <span>Efectivo (Esperado vs Declarado):</span>
+              <span>{t('Cash (Expected vs Declared):')}</span>
               <strong className="font-medium">{formatBs(resultadoCierre.efectivoEsperado)} / {formatBs(resultadoCierre.efecDecl)}</strong>
             </div>
             <div className="flex justify-between">
-              <span>Pago Móvil (Esperado vs Declarado):</span>
+              <span>{t('Mobile Payment (Expected vs Declared):')}</span>
               <strong className="font-medium">{formatBs(resultadoCierre.pagoMovilEsperado)} / {formatBs(resultadoCierre.pmDecl)}</strong>
             </div>
           </div>
@@ -562,7 +662,7 @@ export default function BoxManager({ status = 'closed' }) {
           <div className={`p-4 rounded-xl font-bold flex justify-between ${
             resultadoCierre.difTotal === 0 ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800'
           }`}>
-            <span>Diferencia Total:</span>
+            <span>{t('Total Difference:')}</span>
             <span>{formatBs(resultadoCierre.difTotal)}</span>
           </div>
 
@@ -572,10 +672,14 @@ export default function BoxManager({ status = 'closed' }) {
               setMontoInicial('');
               setBoxId(null);
               setActiveOperator(null);
+              setOperatorTransSummary(null);
+              setOperatorTransList([]);
+              sessionStorage.removeItem('active_operator_id');
+              if (onClose) onClose();
             }}
             className="w-full py-2 bg-gray-900 text-white font-semibold rounded-lg text-xs"
           >
-            Preparar Nueva Apertura
+            {t('Accept and Return to Main Menu')}
           </button>
         </div>
       )}
