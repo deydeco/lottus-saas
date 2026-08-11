@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { fixNumber } from "@/Utils/Formats";
+import { fixNumber, formatAmount } from "@/Utils/Formats";
 import axios from 'axios';
 import { useTranslation } from './../../TranslationContext';
 import { getImage } from "@/Utils/GetImages";
 
 function History() {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const [selectedDate, setSelectedDate] = useState("");
   const [selectedLottery, setSelectedLottery] = useState(t("All"));
   const [results, setResults] = useState([]);
@@ -66,7 +66,6 @@ function History() {
   // const LOTTERIES = [t("All"), ...Object.values(lotteriesObj)];
 
   const LOTTERIES = lotteriesSet;
-console.log(LOTTERIES);
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -297,6 +296,12 @@ console.log(LOTTERIES);
                       <span className="text-[11px] text-gray-400 font-medium text-center  w-full">
                         {res.lottery}
                       </span>
+                      {res.winners > 0 && (
+                        <span className="text-[11px] text-emerald-600 font-medium text-center w-full bg-emerald-50 rounded-lg px-2 py-0.5 mt-1 block">
+                          🏆 {t('Winning plays')}: <b>{formatAmount(res.winners, language, '2')}</b>
+                        </span>
+                      )}
+
                     </div>
                   );
                 })}
