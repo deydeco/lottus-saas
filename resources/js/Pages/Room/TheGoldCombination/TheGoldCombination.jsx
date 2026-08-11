@@ -12,6 +12,7 @@ import Section from '@/Components/Section';
 import { useDrawsSelection } from './../Actions/useDrawsSelection';
 import { useTranslation } from '../../../TranslationContext';
 import SecondaryButton from '@/Components/SecondaryButton';
+import ModalCustom from "@/Components/ModalCustom";
 import { getImage  } from "@/Utils/GetImages";
 import { route } from 'ziggy-js';
 
@@ -52,6 +53,7 @@ export default function TheGoldCombination() {
   const [accumulatedPrize, setAccumulatedPrize] = useState({});
   const [betsAmountMin, setBetsAmountMin] = useState(0);
   const [tabActive, setTabActive] = useState('plays');
+  const [openModalInfo, setOpenModalInfo] = useState(false);
   // Cambia el estado inicial a null para saber si debe ser asignado después
   const [activeLotteryTab, setActiveLotteryTab] = useState(null);
   const {
@@ -257,6 +259,9 @@ export default function TheGoldCombination() {
     ? draws.map((draw) => (Array.isArray(draw) ? draw : []))
     : [];
 
+  const openModalImage = () => {
+    setOpenModalInfo(true);
+  };
   return (
     <AuthenticatedLayout
       header={
@@ -268,6 +273,17 @@ export default function TheGoldCombination() {
       }
     >
       <Head title={t("The gold combination")} />
+      <ModalCustom
+        open={openModalInfo}
+        titleModal=''
+        iconTitle=''
+        showBtnClose={true}
+        maxWidth = '3xl'
+        onClose={() => setOpenModalInfo(false)}
+        dialogClassName='flex justify-center'
+      >
+        <img src={getImage(`afiche_${ folder }`, folder) ?? getImage('logo_lottus')} />
+      </ModalCustom>
 
       <div className="py-6">
         <div className="mx-auto max-w-full sm:px-6 lg:px-8">
@@ -276,7 +292,7 @@ export default function TheGoldCombination() {
               title={
                 <>
                   <button
-                    onClick={() => openModalImage(folder)}
+                    onClick={() => openModalImage()}
                     className='float-end'
                     title={ t('Show poster')}
                   >

@@ -10,6 +10,7 @@ export default function ModalCustom({
   children,
   footer = '',
   maxWidth = 'lg',
+  maxHeight = '',
   closeable = true,
   className = '',
   classIcon = '',
@@ -43,6 +44,21 @@ export default function ModalCustom({
     full: 'sm:max-w-full',
   }[maxWidth];
 
+  const maxHeightClass = {
+    sm: 'sm:min-w-sm',
+    md: 'sm:min-w-md',
+    lg: 'sm:min-w-lg',
+    xl: 'sm:min-w-xl',
+    '2xl': 'sm:min-w-2xl',
+    '3xl': 'sm:min-w-3xl',
+    '4xl': 'sm:min-w-4xl',
+    '5xl': 'sm:min-w-5xl',
+    '6xl': 'sm:min-w-6xl',
+    '7xl': 'sm:min-w-7xl',
+    full: 'sm:min-w-full',
+    'h100': 'sm:!min-h-[95dvh]',
+  }[maxHeight];
+
   return (
     <>
       <Dialog open={open} onClose={close} className="relative z-50">
@@ -68,7 +84,7 @@ export default function ModalCustom({
               leaveFrom="transform scale-100 opacity-100"
               leaveTo="transform scale-95 opacity-0"
             >
-              <DialogPanel className={`w-full max-w-md transform overflow-hidden rounded-md bg-white p-6 text-left align-middle shadow-xl transition-all ${maxWidthClass} ${dialogClassName}`}>
+              <DialogPanel className={`w-full max-w-md transform overflow-hidden rounded-md bg-white p-6 text-left align-middle shadow-xl transition-all ${maxWidthClass} ${maxHeightClass} ${dialogClassName}`}>
                 <DialogTitle as="h3" className={`text-lg font-medium leading-6 text-gray-900 bg-white -mb-4 rounded-md p-2 ${titleClassName}`}>
                   <FontAwesomeIcon
                     icon="times-circle"

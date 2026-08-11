@@ -92,9 +92,10 @@ export default function AuthenticatedLayout({ header, children }) {
         titleModal=''
         iconTitle=''
         showBtnClose={true}
-        maxWidth = 'full'
+        maxWidth='4xl'
+        maxHeight='h100'
         onClose={() => boxCloseModal()}
-        dialogClassName='flex justify-center'
+        dialogClassName=''
       >
         {
           !boxStatus.is_open && (
@@ -139,13 +140,7 @@ export default function AuthenticatedLayout({ header, children }) {
                 </div>
               </div>
 
-              {/* Enlaces de navegación de Escritorio: visible en LG y superiores (hidden hasta lg) */}
               <div className="hidden space-x-8 lg:-my-px lg:ms-10 lg:flex ">
-                {/*
-                  Para condicionar rutas según boxStatusMenu, es mejor controlar el acceso a las rutas desde el backend (archivo web.php).
-                  Puedes pasar el estado boxStatusMenu al backend usando una petición AJAX o Inertia, y condicionar el renderizado de rutas ahí.
-                  Mientras tanto, aquí solo elegimos la ruta según boxStatusMenu.
-                */}
 
                 {boxStatusMenu ? (
                   <NavLink

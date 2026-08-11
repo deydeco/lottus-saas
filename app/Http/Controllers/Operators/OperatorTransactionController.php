@@ -8,6 +8,7 @@ use App\Models\OperatorTransaction;
 use App\Models\Operator; // Import the Operator model
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class OperatorTransactionController extends Controller
 {
@@ -97,7 +98,7 @@ class OperatorTransactionController extends Controller
                 'amount'         => ['required', 'numeric', 'min:0.01'],
                 'description'    => ['nullable', 'string', 'max:255'],
             ]);
-            $usuario = $user ?: $data->user();
+            $usuario = Auth::user() ?: $data->user();
         } else {
             // Array simple recibido desde otro método
             // (Debe incluir al menos todos los campos requeridos, incluida la instancia de usuario)
@@ -126,6 +127,7 @@ class OperatorTransactionController extends Controller
             ->first();
 
         if (!$activeRegister || !$activeRegister->operator_id) {
+
             $response = [
                 'message' => 'No se puede registrar la transacción sin una caja abierta.'
             ];
@@ -134,7 +136,7 @@ class OperatorTransactionController extends Controller
             if (is_array($data)) {
                 // Si fue invocado internamente, arrojar excepción para manejo externo
                 throw new \Exception($response['message']);
-            } else {dd($usuario->id, $activeRegister);
+            } else {
                 // Petición HTTP Request
                 return response()->json($response, 422);
             }

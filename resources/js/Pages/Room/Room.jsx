@@ -234,9 +234,9 @@ export default function Room() {
     </div>
   );
 
-  const openModalImage = (folder) => {
-    const img = getImage(`afiche_${folder}`);
-    setImageCartel(img);
+  const openModalImage = () => {
+    // const img = getImage(`afiche_${folder}`);
+    // setImageCartel(img);
     setOpenModalInfo(true);
   };
   return (
@@ -270,7 +270,7 @@ export default function Room() {
               title={
                 <>
                   <button
-                    onClick={() => openModalImage(folder)}
+                    onClick={() => openModalImage()}
                     className='float-end'
                     title={ t('Show poster')}
                   >

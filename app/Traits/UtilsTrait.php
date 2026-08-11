@@ -1,6 +1,9 @@
 <?php
 namespace App\Traits;
 use App\Models\Configuration;
+use App\Models\Lottery;
+use App\Models\User;
+use Illuminate\Support\Facades\Auth;
 use Carbon\Carbon;
 
 trait UtilsTrait {
@@ -92,4 +95,65 @@ trait UtilsTrait {
 
         return $totalToDistribute;
     }
+
+    public function awardLotteries() {
+        $infoLotteries = Lottery::where('active', 1)->get();
+        return $infoLotteries ? $infoLotteries : [];
+    }
+
+    public function languageUserSesion() {
+        $info = User::where('id', Auth::user()->id)->first();
+        return $info ? $info : [];
+    }
+
+
+    public function formatAmount($amount, $language = 'es', $currency = 0)
+    {
+        $coins = [
+            [ 'symbol' => ' Bs. ', 'code' => 'VES', 'locale' => 'es-VE', 'position' => 'after' ], // Bolivar
+            [ 'symbol' => ' $ ',  'code' => 'USD', 'locale' => 'en-US', 'position' => 'before' ], // Dollar
+            [ 'symbol' => '',     'code' => '',    'locale' => '',        'position' => 'after' ], // Fallback
+        ];
+
+        $coin = isset($coins[$currency]) ? $coins[$currency] : $coins[0];
+
+        if ($amount === '') {
+            return $coin['symbol'];
+        }
+
+        $num = is_numeric($amount) ? (float)$amount : null;
+        if ($num === null) return $amount;
+
+        $opts = [
+            'minimum_fraction_digits' => 2,
+            'maximum_fraction_digits' => 2,
+        ];
+
+        // Set locale strictly according to language and currency for correct separators
+        $locale = (strpos($language, 'es') === 0)
+            ? 'es_VE' // Use underscore for PHP locale
+            : 'en_US';
+
+        // Format number using NumberFormatter for locale
+        $formatted = $num;
+        if (class_exists(\NumberFormatter::class)) {
+            $formatter = new \NumberFormatter($locale, \NumberFormatter::DECIMAL);
+            $formatter->setAttribute(\NumberFormatter::MIN_FRACTION_DIGITS, 2);
+            $formatter->setAttribute(\NumberFormatter::MAX_FRACTION_DIGITS, 2);
+            $formatted = $formatter->format($num);
+        } else {
+            // Fallback if intl is not installed: basic number_format
+            $dec_point = ($locale === 'es_VE') ? ',' : '.';
+            $thousands_sep = ($locale === 'es_VE') ? '.' : ',';
+            $formatted = number_format($num, 2, $dec_point, $thousands_sep);
+        }
+
+        if ($coin['position'] === 'before') {
+            return $coin['symbol'] . $formatted;
+        } else {
+            return $formatted . $coin['symbol'];
+        }
+    }
+
+
 }

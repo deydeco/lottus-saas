@@ -6,6 +6,7 @@ use App\Services\BetBalancerService;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Wallet\WalletController;
 use App\Http\Controllers\Notification\NotificationsController;
+use App\Http\Controllers\Operators\OperatorTransactionController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
@@ -307,7 +308,18 @@ class BetsController extends Controller
                         ];
                         $notification = new NotificationsController;
                         $notification->createNotification($notify);
-                        return response()->json(['success' => true, 'bet' => $lastBet, 'message' => 'Your bet has been successfully generated, under ticket number #' . $serial]);
+                        $transactionData = [
+                            'type'             => 'sale',
+                            'payment_method'   => 'cash',
+                            'ticket_code'      => (string) $serial,
+                            'amount'           => (float) $betsAmount->amountTotal,
+                            'description'      => 'Littler animals (Simple Bets)',
+                        ];
+                        $saveSale = $this->addSaleOperator($transactionData, Auth::user());
+
+
+
+                        return response()->json(['success' => true, 'bet' => $lastBet, 'save_sale' => $saveSale ? 'Registered Sale' : 'Unregistered Sale', 'message' => 'Your bet has been successfully generated, under ticket number #' . $serial]);
                     }
                     return response()->json(['success' => false, 'bet' => $lastBet, 'message' =>'Error trying to place the bet, you may not have enough funds.']);
                 });
@@ -729,29 +741,6 @@ class BetsController extends Controller
                 ]);
             }
 
-            // // Validación de saldo total calculado correctamente
-            // $verifyBalance = $wallet->verifyBalance(['amount' => $totalRequiredAmount]);
-            // $verifyData = $verifyBalance->getData();
-
-            // if (!$verifyData->success) {
-            //     return response()->json([
-            //         'success' => false,
-            //         'message' => $verifyData->message ?? 'Error verifying balance.',
-            //         'amountBet' => $verifyData->discount ?? 0,
-            //         'bet' => $bets,
-            //     ]);
-            // }
-
-            // if ($verifyData->balanceCurrent < $totalRequiredAmount) {
-            //     return response()->json([
-            //         'success' => false,
-            //         'message' =>  'Your balance is insufficient. Total required for this bet: '.number_format($totalRequiredAmount, 2, '.', '').'. Available: '.number_format($verifyData->discount, 2, '.', ''),
-            //         'bet' => $bets,
-            //         'amountBet' => $verifyData->discount ?? 0,
-            //     ]);
-            // }
-
-            // Si pasa todas las validaciones anteriores, se permite apostar
             return \DB::transaction(function () use ($finalGroupedBets, $userId, $wallet, $totalRequiredAmount, $lottoId, $table) {
                 $lastBets = [];
                 $serials = [];
@@ -815,18 +804,31 @@ class BetsController extends Controller
                         'user_id' => $userId,
                         'type' => 'success',
                         'title' => 'Bet generated',
-                        'description' => 'Your combination bets have been successfully generated #' . $serial,
+                        // Avoid array to string conversion error
+                        'description' => 'Your combination bets have been successfully generated #' . (is_array($tickets) ? implode(', ', $tickets) : $tickets),
                         'image_url' => '',
                         'action_url' => '',
                     ];
                     $notification = new NotificationsController;
                     $notification->createNotification($notify);
+
+                    // IMPORTANT: Use a string serial, not array
+                    $transactionData = [
+                        'type'             => 'sale',
+                        'payment_method'   => 'cash',
+                        'ticket_code'      => is_array($serials) ? implode(',', $serials) : (string) $serials,
+                        'amount'           => (float) $totalRequiredAmount,
+                        'description'      => 'Littler animals (Combined Bets)',
+                    ];
+                    $saveSale = $this->addSaleOperator($transactionData);
+
                     return response()->json([
                         'success' => true,
                         'bet' => $lastBets,
                         'serials' => $serials,
                         'tickets' => $tickets,
-                        'message' => 'Your combination bets have been successfully generated: ' . implode(', ', $serials),
+                        'save_sale' => $saveSale ? 'Registered Sale' : 'Unregistered Sale',
+                        'message' => 'Your combination bets have been successfully generated: ' . (is_array($serials) ? implode(', ', $serials) : $serials),
                     ]);
                 }
                 return response()->json([
@@ -836,7 +838,31 @@ class BetsController extends Controller
                 ]);
             });
         } catch (\Exception $error) {
+            // Check for "Array to string conversion" and return specific error format
+            if (strpos($error->getMessage(), 'Array to string conversion') !== false) {
+                return response()->json([
+                    'success' => false,
+                    'error' => 'Array to string conversion'
+                ]);
+            }
             return response()->json(['success' => false, 'error' => $error->getMessage()]);
         }
+    }
+
+    public function addSaleOperator($transactionData) {
+        $registerTransaction = new OperatorTransactionController;
+        $fakeRequest = new \Illuminate\Http\Request();
+        $fakeRequest->replace($transactionData);
+        // Corregido: Se elimina el uso de $request no definido
+        // Se asume que OperatorTransactionController::store puede funcionar sólo con los datos en $fakeRequest
+        $result = $registerTransaction->store($fakeRequest);
+        // Si store retorna una respuesta con success true, lo reflejamos
+        if (method_exists($result, 'getData')) {
+            $data = $result->getData();
+            if (isset($data->success) && $data->success === true) {
+                return true;
+            }
+        }
+        return false;
     }
 }

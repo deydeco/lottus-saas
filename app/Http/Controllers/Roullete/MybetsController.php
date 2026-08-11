@@ -162,6 +162,7 @@ class MybetsController extends Controller
     public function viewTicket(Request $request): JsonResponse
     {
         $serial = $request->input('serial');
+        $user = $this->languageUserSesion();
 
         // Lógica especial para tickets CB-
         if (strpos($serial, 'CB-') === 0) {
@@ -198,34 +199,66 @@ class MybetsController extends Controller
                 $lines[] = "--------------------------------";
                 $lines[] = "***".$lottery->name."***"; // Puede ser string, array o json: intentamos mostrarlo como string
                 $lines[] = "".$ticketComb->lottery.""; // Puede ser string, array o json: intentamos mostrarlo como string
-                $lines[] = "MONTO: " . number_format($ticketComb->amount, 2, ',', '.');
+                $lines[] = "MONTO: " . $this->formatAmount((float)$ticketComb->amount, $user['language']);
                 $lines[] = "--------------------------------";
 
                 // Listado de combinaciones
-                $lines[] = "LISTADO DE JUGADAS/COMBINACIONES:";
+                $lines[] = "COMBINACIONES:";
                 if (count($result) > 0) {
-                    foreach ($result as $idx => $item) {
-                        $nombreJugada = '';
-                        // Dibuja el item inteligentemente según keys disponibles
-                        if (isset($item['draw']) && !empty($item['draw'])) {
-                            $nombreJugada .= $item['draw']." - ";
+                    // Agrupar jugadas por sorteo ("draw")
+                    $jugadasPorSorteo = [];
+                    foreach ($result as $item) {
+                        $drawKey = isset($item['draw']) && !empty($item['draw'])
+                            ? $item['draw']
+                            : 'SIN SORTEO';
+                        if (!isset($jugadasPorSorteo[$drawKey])) {
+                            $jugadasPorSorteo[$drawKey] = [];
                         }
-                        if (isset($item['name']) && !empty($item['name'])) {
-                            $nombreJugada .= $item['name']." ";
-                        }
-                        if (isset($item['number']) && !empty($item['number'])) {
-                            $nombreJugada .= $this->fixNumber($item['number']);
-                        }
-                        $lines[] = sprintf("%2d. %s", $idx+1, trim($nombreJugada));
+                        $jugadasPorSorteo[$drawKey][] = $item;
                     }
+
+                    $contGeneral = 1;
+                    // Calcular la cantidad de jugadas por sorteo
+                    $countsPorSorteo = [];
+                    foreach ($jugadasPorSorteo as $drawKey => $jugadas) {
+                        $countsPorSorteo[] = count($jugadas);
+                    }
+
+                    // Calcular el número total de combinaciones multiplicando la cantidad de jugadas por sorteo
+                    $numeroCombinaciones = array_product($countsPorSorteo);
+
+                    foreach ($jugadasPorSorteo as $drawKey => $jugadas) {
+                        // Título del sorteo/grupo, omitir si no tiene nombre
+                        if ($drawKey !== 'SIN SORTEO') {
+                            $lines[] = "SORTEO: $drawKey";
+                        } else {
+                            $lines[] = "SORTEO: Sin sorteo";
+                        }
+
+                        foreach ($jugadas as $item) {
+
+                            // Formato alineado: número correlativo (2 dígitos), nombre (alineado a la izquierda, 16 caracteres), número (alineado a la derecha, 4 caracteres)
+                            $lines[] = sprintf("%2d. %-16s %4s", $contGeneral, $item['name'], $this->fixNumber((string)$item['number']));
+
+                            $contGeneral++;
+                        }
+                        $lines[] = str_repeat('-', 30); // línea separadora entre sorteos
+                    }
+
+                    // Mostrar el número de combinaciones después del detalle por sorteo
+                    $lines[] = "NÚMERO DE COMBINACIONES: " . $numeroCombinaciones;
+                    $lines[] = "FACTOR MULTIPLICADOR: " . $this->formatAmount($this->config(['AMOUNT_BETS_COMBINATION'])['value_numeric'], $user['language']);
+
+
                 } else {
                     $lines[] = "No hay jugadas en la combinación.";
                 }
 
                 $lines[] = "--------------------------------";
-                $lines[] = "Total Venta (bs): " . number_format($ticketComb->amount, 2, ',', '.');
+                $lines[] = "Total Venta : " . $this->formatAmount((float)$ticketComb->amount, $user['language']);
                 $lines[] = "________________________________";
                 $lines[] = "VERIFIQUE SU TICKET";
+                $lines[] = "Caduca a los 3 días";
 
                 $ticketTxt = implode("\n", $lines);
 
@@ -360,16 +393,21 @@ class MybetsController extends Controller
                 $lottery = '';
                 if ($ticketSource === 'Bets') {
                     $lottery = isset($bet->lottery) ? $bet->lottery : (isset($bet->lotto) ? $bet->lotto : '');
+                    $lotto_id = isset($bet->lotto_id) ? $bet->lotto_id : (isset($bet->lotto) ? $bet->lotto : '');
                 } else {
                     // BetsCombination, es array
                     $lotteryField = $bet['lottery'] ?? [];
+                    $lotteryFieldId = $bet['lotto_id'] ?? [];
                     // Si es array, concatenar elementos con ', '
                     if (is_array($lotteryField)) {
                         $lottery = implode(', ', array_map('strval', $lotteryField));
+                        $lotto_id = implode(', ', array_map('strval', $lotteryFieldId));
                     } else if ($lotteryField !== null) {
                         $lottery = (string)$lotteryField;
+                        $lotto_id = (int)$lotteryFieldI;
                     } else {
                         $lottery = '';
+                        $lotto_id = null;
                     }
                 }
 
@@ -392,18 +430,21 @@ class MybetsController extends Controller
                     $animal = isset($bet->animal) ? $bet->animal : (isset($bet->animalPlay) ? $bet->animalPlay : '');
                     if (empty($animal) && isset($bet->number)) {
                         $animal = $bet->number;
+                        $name = $bet->name;
                     }
                     $monto = number_format($bet->amount, 2, ',', '.');
                     $totalVenta += (float)$bet->amount;
                     $jugada = [
                         'animal' => $animal,
                         'monto' => $monto,
+                        'name' => $name,
                         'prize' => isset($bet->prize) ? $bet->prize : 0,
                     ];
                     $loteriaHoraKey = trim($lottery . '||' . $drawName);
                     if (!isset($jugadasPorLoteriaYHora[$loteriaHoraKey])) {
                         $jugadasPorLoteriaYHora[$loteriaHoraKey] = [
                             'lottery' => $lottery,
+                            'lotto_id' => $lotto_id,
                             'drawName' => $drawName,
                             'hora' => $horaSorteo,
                             'jugadas' => [],
@@ -450,6 +491,7 @@ class MybetsController extends Controller
                         if (!isset($jugadasPorLoteriaYHora[$loteriaHoraKey])) {
                             $jugadasPorLoteriaYHora[$loteriaHoraKey] = [
                                 'lottery' => $lottery,
+                                'lotto_id' => $lotto_id,
                                 'drawName' => $drawName,
                                 'hora' => $horaSorteo,
                                 'jugadas' => [],
@@ -471,61 +513,66 @@ class MybetsController extends Controller
                 return strcmp($a['lottery'], $b['lottery']);
             });
 
+            // Buscar el valor de 'awards' en $infoLottery para el id correspondiente a $lotto_id si existe
+            $infoLottery = $this->awardLotteries();
+
             // Texto del ticket
             $lines = [];
             $lines[] = "COPIA";
             $lines[] = "AGENCIA: {$empresa}";
             $lines[] = "Fecha: {$fecha} Hora: {$hora}";
             $lines[] = "SNº: {$sn} TNº: {$tn} NJº: {$nj}";
-            $lines[] = "--------------------------------";
+            $lines[] = "------------------------";
 
             foreach ($grupos as $grupo) {
+                $awardValue = null;
+
+                $lottoId = isset($grupo['lotto_id']) ? $grupo['lotto_id'] : null;
+                foreach ($infoLottery as $lotteryInfo) {
+                    if ($lottoId !== null && isset($lotteryInfo['id']) && $lotteryInfo['id'] == $lottoId) {
+                        $awardValue = isset($lotteryInfo['awards']) ? $lotteryInfo['awards'] : null;
+                        break;
+                    }
+                }
                 $nombreLoteria = $grupo['lottery'];
                 $nombreDraw = $grupo['drawName'];
                 $tituloGrupo = "***{$nombreLoteria} - {$nombreDraw}***";
                 $lines[] = $tituloGrupo;
 
                 $jugadas = $grupo['jugadas'];
-                // De dos en dos
-                for ($i = 0; $i < count($jugadas); $i += 2) {
-                    $jugada1 = $jugadas[$i];
-                    $animal1 = $jugada1['animal'];
-                    if (isset($jugada1['prize']) && $jugada1['prize'] == 1) {
-                        $animal1 = "[*{$animal1}*]";
-                    }
-                    // Asegurar que animal1 es string o numero, nunca array
-                    if (is_array($animal1)) {
-                        $animal1 = json_encode($animal1);
-                    }
-                    $texto1 = sprintf("%-8s %-3s", $animal1, $jugada1['monto']);
 
-                    if (isset($jugadas[$i + 1])) {
-                        $jugada2 = $jugadas[$i + 1];
-                        $animal2 = $jugada2['animal'];
-                        if (isset($jugada2['prize']) && $jugada2['prize'] == 1) {
-                            $animal2 = "[*{$animal2}*]";
-                        }
-                        if (is_array($animal2)) {
-                            $animal2 = json_encode($animal2);
-                        }
-                        $texto2 = sprintf("%-8s %-3s", $animal2, $jugada2['monto']);
+                // Una sola columna, con número, nombre y monto tabulados
+                foreach ($jugadas as $jugada) {
+                    // Suponiendo que 'animal' = número, 'name' = nombre, 'monto' = monto.
+                    $numero = isset($jugada['animal']) ? $jugada['animal'] : '';
+                    $nombre = isset($jugada['name']) ? $jugada['name'] : '';
+                    $monto = isset($jugada['monto']) ? $jugada['monto'] : '';
 
-                        $lines[] = "{$texto1} \t|\t {$texto2}";
-                    } else {
-                        $lines[] = "{$texto1} \t";
+                    // Marcar ganador si corresponde
+                    $linea = sprintf(
+                        "%-2s\t%-12s\t%6s",
+                        $numero,
+                        $nombre,
+                        $this->formatAmount((float)$monto, $user['language'])
+                    );
+                    if (isset($jugada['prize']) && $jugada['prize'] == 1) {
+                        $linea = "[*{$linea}*]";
                     }
+
+                    $lines[] = $linea;
                 }
-                $subtotalTxt = number_format($grupo['subtotal'], 2, ',', '.');
-                $lines[] = "Subtotal: {$subtotalTxt}";
-                $lines[] = "--------------- | ---------------";
+
+
+                $lines[] = "Subtotal: " . $this->formatAmount((float)$grupo['subtotal'], $user['language']);
+                $lines[] = "GANAS X " . (int)$awardValue . " LO APOSTADO";
+                $lines[] = "----------- | -----------";
                 $lines[] = "";
             }
 
-            $totalVentaTxt = number_format($totalVenta, 2, ',', '.');
-            $lines[] = "Total Venta (bs): {$totalVentaTxt}";
-            $lines[] = "________________________________";
+            $lines[] = "Total Venta: " . $this->formatAmount((float)$totalVenta, $user['language']);
+            $lines[] = "________________________";
             $lines[] = "VERIFIQUE SU TICKET";
-
+            $lines[] = "Caduca a los 3 días";
             $ticketTxt = implode("\n", $lines);
 
             // Para devolver los datos crudos también en la respuesta
@@ -545,4 +592,5 @@ class MybetsController extends Controller
             'message' => 'Ticket not found'
         ]);
     }
+
 }

@@ -65,17 +65,7 @@ function Draws({
                       </>
                     )}
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => selectFirstDraw(draws, handleCheckboxChange)}
-                    className={`${
-                      Array.isArray(draws) && draws.length > 0 ? '' : 'hidden'
-                    } text-xs text-blue-500 font-bold rounded-lg hover:text-blue-700 transition duration-300`}
-                    title={t('Select first draw')}
-                  >
-                    <FontAwesomeIcon icon="arrow-down-1-9" className="mr-1" />
-                    {t('First')}
-                  </button>
+
                 </div>
               </div>
               <div className={`overflow-x-hidden overflow-y-auto h-[75vh] ${classBox}`}>

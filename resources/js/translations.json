@@ -534,5 +534,12 @@
   "Cash (Expected vs Declared):":"Efectivo (Esperado vs Declarado):",
   "Mobile Payment (Expected vs Declared):":"Pago móvil (Esperado vs Declarado):",
   "Total Difference:":"Diferencia Total:",
-  "Accept and Return to Main Menu":"Aceptar y Volver al Menú Principal"
+  "Accept and Return to Main Menu":"Aceptar y Volver al Menú Principal",
+  "Smaller Animals (Combination Bets)":"Animales pequeños (apuestas combinadas)",
+  "Smaller Animals (Single Bets)":"Animales pequeños (apuestas simples)",
+  "Unregistered Sale":"Venta no registrada",
+  "Registered Sale":"Venta registrada",
+  "Lottery sales (Triples/Terminals)":"Venta de lotería (triples/terminales)",
+  "Littler animals (Combined Bets)":"Animales más pequeños (apuestas combinadas)",
+  "Littler animals (Simple Bets)":"Animales más pequeños (apuestas simples)"
 }
