@@ -8,28 +8,26 @@ use App\Models\TripleLottery;
 use App\Models\TripleTicket;
 use App\Models\TripleBet;
 use Illuminate\Http\Request;
+use App\Traits\UtilsTrait;
 use Illuminate\Support\Facades\DB;
 
 class TripleLotteryController extends Controller
 {
+    use UtilsTrait;
     /**
      * Obtener todas las loterías con sus sorteos.
      */
     public function index()
     {
-        // Ahora puedes comparar directamente con el formato 'H:i:s'
         $now = now()->setTimezone('America/Caracas');
         $horaLimite = $now->copy()->addMinutes(10)->format('H:i:s');
 
-        // Nunca dejar que pase de las 23:30:00
         if ($horaLimite > '23:30:00') {
             $horaLimite = '23:30:00';
         }
 
-        // Filtrar por draw_time > hora límite y sorteos activos
         $lotteries = TripleLottery::with(['raffles' => function ($query) use ($horaLimite) {
-            $query->where('is_active', 1)
-                  ->where('draw_time', '>', $horaLimite);
+            $query->where('is_active', 1)->where('draw_time', '>', $horaLimite);
         }])->get();
 
         return response()->json($lotteries);
@@ -42,14 +40,12 @@ class TripleLotteryController extends Controller
     {
         $userId = $request->user()->id;
 
-        // Obtener todos los tickets creados hoy por el usuario autenticado
         $ticketsToday = TripleTicket::where('user_id', $userId)
             ->whereDate('created_at', now()->today())
             ->where('status', '!=', 'cancelled')
             ->with(['bets'])
             ->get();
 
-        // Preparar ids de raffle requeridos
         $raffleIds = [];
         foreach ($ticketsToday as $ticket) {
             foreach ($ticket->bets as $bet) {
@@ -58,7 +54,7 @@ class TripleLotteryController extends Controller
                 }
             }
         }
-        // Obtener los raffles y loterías relacionadas
+
         $raffleModels = [];
         if (!empty($raffleIds)) {
             $raffleModels = \App\Models\TripleRaffle::with('lottery')
@@ -72,7 +68,6 @@ class TripleLotteryController extends Controller
         $grandTotal = 0;
 
         foreach ($ticketsToday as $ticket) {
-            // Clonar el ticket y agregar los datos de draw_time y draw a cada bet
             $betsWithDrawData = [];
             foreach ($ticket->bets as $bet) {
                 $betArray = $bet->toArray();
@@ -92,7 +87,6 @@ class TripleLotteryController extends Controller
 
                 $grandTotal += $amount;
 
-                // Estructurar Resumen Diario
                 if (!isset($dailySummary[$lotteryName])) {
                     $dailySummary[$lotteryName] = [
                         'lottery_name' => $lotteryName,
@@ -108,12 +102,10 @@ class TripleLotteryController extends Controller
                 }
                 $dailySummary[$lotteryName]['raffles'][$drawTime] += $amount;
 
-                // Agrupar Tickets por Lotería, usando ticketWithBets
                 if (!isset($ticketsByLottery[$lotteryName])) {
                     $ticketsByLottery[$lotteryName] = [];
                 }
 
-                // Evitar duplicar el ticket en el array de la lotería
                 $exists = collect($ticketsByLottery[$lotteryName])->contains('id', $ticket->id);
                 if (!$exists) {
                     $ticketsByLottery[$lotteryName][] = $ticketWithBets;
@@ -121,7 +113,6 @@ class TripleLotteryController extends Controller
             }
         }
 
-        // Formatear raffles de objeto a array para el JSON del frontend
         $formattedSummary = array_map(function ($item) {
             $rafflesArray = [];
             foreach ($item['raffles'] as $time => $tot) {
@@ -158,7 +149,6 @@ class TripleLotteryController extends Controller
 
         DB::beginTransaction();
         try {
-            // 1. Generar código numérico incremental (inicia en 100001)
             $lastTicketCode = TripleTicket::max('ticket_code');
 
             if (!$lastTicketCode || !is_numeric($lastTicketCode)) {
@@ -167,12 +157,10 @@ class TripleLotteryController extends Controller
                 $nextCode = (int) $lastTicketCode + 1;
             }
 
-            // 2. Calcular total del ticket
             $totalAmount = array_reduce($request->bets, function ($acc, $bet) {
                 return $acc + $bet['amount'];
             }, 0);
 
-            // 3. Crear el ticket asociado al usuario
             $ticket = TripleTicket::create([
                 'user_id' => $userId,
                 'ticket_code' => (string) $nextCode,
@@ -180,7 +168,6 @@ class TripleLotteryController extends Controller
                 'status' => 'active',
             ]);
 
-            // 4. Crear las apuestas (bets)
             foreach ($request->bets as $betData) {
                 TripleBet::create([
                     'triple_ticket_id' => $ticket->id,
@@ -191,7 +178,6 @@ class TripleLotteryController extends Controller
                 ]);
             }
 
-            // Corrección: OperatorTransactionController::store espera un objeto Request, no un array.
             $registerTransaction = new OperatorTransactionController;
             $transactionData = [
                 'type'             => 'sale',
@@ -202,12 +188,10 @@ class TripleLotteryController extends Controller
             ];
             $fakeRequest = new \Illuminate\Http\Request();
             $fakeRequest->replace($transactionData);
-            // Setear el usuario autenticado para el request falso (solo si es necesario)
             $fakeRequest->setUserResolver(function () use ($request) {
                 return $request->user();
             });
             $registerTransaction->store($fakeRequest);
-
 
             DB::commit();
 
@@ -237,7 +221,6 @@ class TripleLotteryController extends Controller
 
         $userId = $request->user()->id;
 
-        // Ya que bets.raffle.lottery no existe, hacemos un with solo('bets') y cargamos manualmente
         $ticket = TripleTicket::where('user_id', $userId)
             ->where('ticket_code', $request->code)
             ->with(['bets'])
@@ -247,9 +230,7 @@ class TripleLotteryController extends Controller
             return response()->json(['message' => 'Ticket no encontrado o no pertenece a tu usuario.'], 404);
         }
 
-        // Cargar los raffles y loterías relacionadas a las apuestas del ticket manualmente
         if ($ticket->bets->isNotEmpty()) {
-            // Buscar todos los raffle ids de las bets
             $raffleIds = $ticket->bets->pluck('triple_raffle_id')->unique()->toArray();
             $raffles = [];
             if (!empty($raffleIds)) {
@@ -258,7 +239,6 @@ class TripleLotteryController extends Controller
                     ->get()
                     ->keyBy('id');
             }
-            // Añadir info de raffle y lottery a cada apuesta en la respuesta
             $ticket->bets->transform(function ($bet) use ($raffles) {
                 $raffle = isset($raffles[$bet->triple_raffle_id]) ? $raffles[$bet->triple_raffle_id] : null;
                 $bet->raffle = $raffle;
@@ -286,7 +266,6 @@ class TripleLotteryController extends Controller
         $ticket->status = 'cancelled';
         $ticket->save();
 
-        // Cargar manualmente bets con raffle y lottery, como en el searchTicket
         $ticket->load('bets');
         if ($ticket->bets->isNotEmpty()) {
             $raffleIds = $ticket->bets->pluck('triple_raffle_id')->unique()->toArray();
@@ -332,7 +311,6 @@ class TripleLotteryController extends Controller
         $ticket->paid_at = now();
         $ticket->save();
 
-        // Cargar manualmente bets con raffle y lottery, igual que en cancelTicket
         $ticket->load('bets');
         if ($ticket->bets->isNotEmpty()) {
             $raffleIds = $ticket->bets->pluck('triple_raffle_id')->unique()->toArray();
@@ -354,6 +332,160 @@ class TripleLotteryController extends Controller
         return response()->json([
             'message' => 'Ticket marcado como pagado exitosamente.',
             'ticket' => $ticket
+        ]);
+    }
+
+    /**
+     * Mostrar la vista con la información detallada del ticket de triples del usuario autenticado.
+     *
+     * Permite abrir la vista tanto pasando el ticket_code como query (?ticket_code=XXXXXX),
+     * para ser compatible con rutas que no entregan el código vía parámetro.
+     */
+    public function viewTicket(Request $request)
+    {
+        $ticket_code = $request->input('ticket') ?? null;
+        if (is_null($ticket_code)) {
+            $ticket_code = $request->query('ticket_code');
+        }
+        if (!$ticket_code) {
+            return response()->json([
+                'success' => false,
+                'ticket' => '',
+                'message' => 'Ticket code es requerido.'
+            ], 404);
+        }
+        $user = $this->languageUserSesion();
+        $userId = $request->user()->id;
+        $ticket = \App\Models\TripleTicket::where('user_id', $userId)
+            ->where('ticket_code', $ticket_code)
+            ->with(['bets'])
+            ->first();
+
+        if (!$ticket) {
+            return response()->json([
+                'success' => false,
+                'ticket' => '',
+                'message' => 'Ticket no encontrado o no pertenece a tu usuario.'
+            ], 404);
+        }
+
+        // Relacionar manualmente los sorteo y loteria con cada apuesta, igual que antes
+        $raffleIds = $ticket->bets->pluck('triple_raffle_id')->unique()->toArray();
+        $raffles = [];
+        if (!empty($raffleIds)) {
+            $raffles = \App\Models\TripleRaffle::with('lottery')
+                ->whereIn('id', $raffleIds)
+                ->get()
+                ->keyBy('id');
+        }
+        $bets = $ticket->bets->map(function ($bet) use ($raffles) {
+            $raffle = isset($raffles[$bet->triple_raffle_id]) ? $raffles[$bet->triple_raffle_id] : null;
+            $bet->raffle = $raffle;
+            $bet->lottery = $raffle && $raffle->lottery ? $raffle->lottery : null;
+            return $bet;
+        });
+
+        // Generar ticket en texto plano estilo MybetsController
+        $empresa = "LOTTUS-TRIPLES";
+        $fecha = \Carbon\Carbon::parse($ticket->created_at)->format('d/m/Y');
+        $hora  = \Carbon\Carbon::parse($ticket->created_at)->format('H:i:s');
+        $sn = $ticket->ticket_code;
+        $tn = $ticket->id;
+        $totalVenta = 0;
+        $nj = $bets->count();
+
+        // Agrupar jugadas por sorteo/lotería y hora
+        $jugadasPorGrupo = [];
+        foreach ($bets as $bet) {
+
+            $lotteryName = $bet->lottery ? $bet->lottery->name : '--';
+            $raffleName  = $bet->raffle ? $bet->raffle->name : '--';
+            $drawText  = $bet->raffle ? $bet->raffle->draw : '';
+            $drawTime    = $bet->raffle ? (\Carbon\Carbon::parse($bet->raffle->draw_time)->format('H:i')) : '--:--';
+
+            $animal = $bet->number ?? $bet->triple_number ?? '';
+            $zodiac = $bet->zodiac_sign ?? '';
+
+            $key = trim($lotteryName . '||' . $raffleName . '||' . $drawTime);
+            if (!isset($jugadasPorGrupo[$key])) {
+                $jugadasPorGrupo[$key] = [
+                    'lottery' => $lotteryName,
+                    'draw' => $raffleName,
+                    'draw_name' => $drawText,
+                    'hora' => $drawTime,
+                    'jugadas' => [],
+                    'subtotal' => 0,
+                ];
+            }
+            $monto = $bet->amount;
+            $totalVenta += $monto;
+            $jugadasPorGrupo[$key]['jugadas'][] = [
+                'animal' => $animal,
+                'zodiac' => $zodiac,
+                'monto' => $monto,
+                'prize' => isset($bet->prize) ? $bet->prize : 0,
+            ];
+            $jugadasPorGrupo[$key]['subtotal'] += $monto;
+        }
+
+        // Armar líneas del ticket
+        $lines = [];
+        $lines[] = "COPIA";
+        $lines[] = "AGENCIA: {$empresa}";
+        $lines[] = "Fecha: {$fecha} Hora: {$hora}";
+        $lines[] = "SNº: {$sn} TNº: {$tn} NJº: {$nj}";
+        $lines[] = "------------------------";
+        // Ordenar los grupos para mostrar lotería y horario juntos
+        $grupos = array_values($jugadasPorGrupo);
+        usort($grupos, function($a, $b) {
+            if ($a['lottery'] == $b['lottery']) {
+                return strcmp($a['hora'], $b['hora']);
+            }
+            return strcmp($a['lottery'], $b['lottery']);
+        });
+
+        foreach ($grupos as $grupo) {
+
+            $tituloGrupo = "***{$grupo['lottery']} - {$grupo['draw_name']}***";
+            $lines[] = $tituloGrupo;
+            $cont = 1;
+            // Mostrar cada jugada alineada y tabulada
+            foreach ($grupo['jugadas'] as $jugada) {
+                $numero = $jugada['animal'];
+                $zodiac = $jugada['zodiac'];
+                $monto = $this->formatAmount($jugada['monto'], $user['language']);
+                $lineajugada = sprintf(
+                    "%-6s\t%-2s\t%-2s\t%2s",
+                    // "%2d. %-7s\t%-10s\t%6s",
+                    // $cont,
+                    $numero,
+                    'x',
+                    $zodiac,
+                    $monto
+                );
+                // Si es ganador
+                if (isset($jugada['prize']) && $jugada['prize']) {
+                    $lineajugada = "[*{$lineajugada}*]";
+                }
+                $lines[] = $lineajugada;
+                $cont++;
+            }
+            $lines[] = "Subtotal: " . $this->formatAmount($grupo['subtotal'], $user['language']);
+            $lines[] = "----------- | -----------";
+            $lines[] = "";
+        }
+        $lines[] = "Total Venta: " . $this->formatAmount($totalVenta, $user['language']);
+        $lines[] = "________________________";
+        $lines[] = "VERIFIQUE SU TICKET";
+        $lines[] = "Caduca a los 3 días";
+        $ticketTxt = implode("\n", $lines);
+
+        // Retornar ticket en texto plano y datos crudos
+        return response()->json([
+            'success' => true,
+            'ticket' => $ticketTxt,
+            'data'   => $ticket->toArray(),
+            'user'   => $request->user()
         ]);
     }
 }

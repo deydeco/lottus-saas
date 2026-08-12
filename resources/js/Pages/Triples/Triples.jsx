@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Trash2, Ticket as TicketIcon, Plus, CheckSquare, Square, Loader2,
   X, FileText, BarChart3, RefreshCw, ChevronDown, ChevronUp, Hash,
@@ -12,6 +12,8 @@ import { formatAmount } from "@/Utils/Formats";
 import axios from 'axios';
 import TripleResults from './TripleResults';
 import ModalCustom from "@/Components/ModalCustom";
+import html2canvas from 'html2canvas';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 
 // Utility: getDrawDisplayTime
 function getDrawDisplayTime(obj) {
@@ -30,13 +32,11 @@ function getDrawDisplayTime(obj) {
   return '';
 }
 
-// Agrupa una lista de apuestas (bets) por draw_time Y POR NÚMERO, para poder mostrar sorteo solo una vez por grupo de números iguales
+// Group bets by draw and number
 function groupBetsByDrawAndNumber(bets) {
-  // Devuelve un array: [{ drawTime, draw, numbers: [{number, bets: [...]}, ... ] }]
   if (!Array.isArray(bets)) return [];
-  let grouping = {}; // { drawKey: { draw, drawTime, numbers: { [num]: [bets...] } } }
+  let grouping = {};
   bets.forEach(b => {
-    // Detectar draw_time/draw
     const drawTime = b.raffle && b.raffle.draw_time
       ? b.raffle.draw_time
       : b.draw_time
@@ -52,7 +52,6 @@ function groupBetsByDrawAndNumber(bets) {
     if (!grouping[drawKey].numbers[b.number]) grouping[drawKey].numbers[b.number] = [];
     grouping[drawKey].numbers[b.number].push(b);
   });
-  // Convertir a array para orden elegante
   return Object.entries(grouping).map(([drawKey, {draw, drawTime, numbers}]) => ({
     drawKey,
     draw,
@@ -73,8 +72,127 @@ function TicketsTodayModalContent({
   onClose,
 }) {
   const { t, language } = useTranslation();
+
+  // BEGIN CHANGES: add state for sub-modal ticket preview (ticket PDF/html preview)
+  const [isModalTicketOpen, setIsModalTicketOpen] = useState(false);
+  const [modalTicketData, setModalTicketData] = useState(null);
+  const [ticketCurrent, setTicketCurrent] = useState(null);
+  // For optional capture/download features
+
+  const captureRef = useRef(null);
+  const capture = async () => {
+    const element = captureRef.current;
+    if (!element) return;
+
+    const canvas = await html2canvas(element, {
+      useCORS: true,
+      allowTaint: true,
+      backgroundColor: "#ffffff",
+      scale: 2,
+      onclone: (clonedDoc) => {
+        const preElement = clonedDoc.querySelector('pre');
+        if (preElement) {
+          preElement.style.maxHeight = 'none';
+          preElement.style.overflowY = 'visible';
+          preElement.style.height = 'auto';
+          preElement.style.display = 'block';
+        }
+      }
+    });
+
+    const image = canvas.toDataURL("image/png");
+    const link = document.createElement('a');
+    link.href = image;
+    link.download = `${ticketCurrent}.png`;
+    link.click();
+  };
+
+
+  const selectWinner = (ticket) => {
+    if (typeof ticket !== "string" || ticket == null) {
+      return null;
+    }
+    const parts = [];
+    let lastIndex = 0;
+    const regex = /\[\*([^\]]+)\*\]/g;
+    let match;
+    let key = 0;
+    while ((match = regex.exec(ticket)) !== null) {
+      if (match.index > lastIndex) {
+        parts.push(ticket.slice(lastIndex, match.index));
+      }
+      parts.push(
+        <span key={key++} className="text-green-900 font-bold bg-green-200">
+          {match[1]}&nbsp;&nbsp;&nbsp;&nbsp;
+        </span>
+      );
+      lastIndex = regex.lastIndex;
+    }
+    if (typeof ticket === "string" && lastIndex < ticket.length) {
+      parts.push(ticket.slice(lastIndex));
+    }
+    return parts;
+  };
+
+  // Function to open the modal and load ticket preview
+  const viewTicket = async (ticket_code = null) => {
+    if (!ticket_code) return;
+    let url = '/triple-lotteries/preview-ticket';
+    if (ticket_code) {
+      url += `?ticket=${ticket_code}`;
+    }
+    try {
+      const response = await axios.get(url);
+      setModalTicketData(response?.data?.ticket);
+      setTicketCurrent(ticket_code);
+      setIsModalTicketOpen(true);
+    } catch (error) {
+      if (error.response && error.response.status === 404) {
+        alert('Ticket no encontrado o no pertenece al usuario autentificado.');
+      } else {
+        alert('Ocurrió un error al obtener el ticket.');
+      }
+    }
+  };
+
   return (
     <div className="p-0 flex flex-col h-[85dvh] overflow-auto">
+      <ModalCustom
+        open={isModalTicketOpen}
+        titleModal={t('Ticket')}
+        iconTitle="ticket"
+        onClose={() => setIsModalTicketOpen(false)}
+        maxWidth="md"
+        showBtnClose={true}
+        dialogClassName="sm:!px-4 !px-0"
+        titleClassName="!px-4"
+        className="!p-2 !m-0"
+      >
+        <button className='float-end w-auto h-[20px] text-green-700' onClick={capture}>
+          <FontAwesomeIcon icon="download" className='me-2' />{t('Download')}
+        </button>
+        <br />
+        <div className="modal-overlay">
+          <div className="modal-content" style={{ overflowY: 'auto', maxHeight: '500px' }}>
+            <div ref={captureRef} className="clase-de-tu-ticket" style={{ background: 'white' }}>
+              <pre
+                className="text-black whitespace-pre p-2"
+                style={{
+                  fontSize: '12px',
+                  fontFamily: 'monospace',
+                  tabSize: 4,
+                  maxHeight: '500px',
+                  overflowY: 'auto',
+                  minWidth: '320px',
+                  maxWidth: '400px',
+                }}
+              >
+                { selectWinner(modalTicketData) }
+              </pre>
+            </div>
+          </div>
+        </div>
+      </ModalCustom>
       <div className="p-4 text-gray-900 flex justify-between items-center shrink-0">
         <div className="flex items-center gap-2">
           <FileText className="w-5 h-5 text-amber-400" />
@@ -154,7 +272,7 @@ function TicketsTodayModalContent({
                             <div className="flex items-center gap-3">
                               <div className="p-2 rounded-lg bg-slate-100 text-slate-600 font-mono text-xs font-bold flex items-center gap-1 border border-slate-200">
                                 <Hash className="w-3.5 h-3.5 text-blue-600" />
-                                {tck.ticket_code}
+                                <span className='cursor-pointer' onClick={() => viewTicket(tck.ticket_code)}>{tck.ticket_code}</span>
                               </div>
                               <div>
                                 <div className="flex items-center gap-2">
@@ -165,7 +283,6 @@ function TicketsTodayModalContent({
                                 </div>
                                 <span className="text-[11px] text-slate-400">
                                   {t("Time")}: {new Date(tck.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} • {
-                                    // Contar NUMBER únicos jugados (sin duplicar por sorteo)
                                     Array.isArray(tck.bets)
                                       ? new Set(tck.bets.map(bet => bet.number)).size
                                       : 0
@@ -174,7 +291,6 @@ function TicketsTodayModalContent({
                                       ? (new Set(tck.bets.map(bet => bet.number)).size === 1 ? t('bet') : t('bets'))
                                       : t('bets')
                                   }
-
                                 </span>
                               </div>
                             </div>
@@ -196,16 +312,13 @@ function TicketsTodayModalContent({
                           </button>
                           {isExpanded && (
                             <div className="p-3 bg-slate-50 border-t border-slate-100 space-y-2 text-xs">
-                              <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                                {t('Played Numbers Detail:')}
+                              <div className="text-[11px] font-bold text-slate-500  tracking-wider justify-between flex">
+                                <span className='uppercase'>{t('Played Numbers Detail:')}</span>
+                                <span className="text-blue-600 hover:text-blue-400 cursor-pointer" onClick={() => viewTicket(tck.ticket_code)}><FontAwesomeIcon icon="ticket" /> {t('View ticket')}</span>
                               </div>
-                              {/* *** Nueva visual agrupando por sorteo y agrupando por número *** */}
                               <div className="space-y-4">
                                 {(() => {
-                                  // Agrupa apuestas por sorteo y luego por número
-                                  // [{drawKey, draw, drawTime, numbers: [{number, bets:[...]}, ...]}]
                                   const grouped = groupBetsByDrawAndNumber(tck.bets || []);
-                                  // Ordenar por hora de sorteo
                                   const sortDraw = (arr) => {
                                     const parseTime = (str) => {
                                       if (!str) return 0;
@@ -217,14 +330,12 @@ function TicketsTodayModalContent({
                                     return arr.sort((a, b) => parseTime(a.drawTime || a.drawKey) - parseTime(b.drawTime || b.drawKey));
                                   };
                                   return sortDraw(grouped).map(({drawKey, draw, drawTime, numbers}) => {
-                                    // Mostrar la hora de sorteo una sola vez para todos los números en ese grupo
                                     let displayDraw = '';
                                     if (draw || drawTime) {
                                       displayDraw = getDrawDisplayTime({draw, draw_time: drawTime});
                                     } else {
                                       displayDraw = drawKey;
                                     }
-
                                     return (
                                       <div
                                         key={drawKey}
@@ -236,17 +347,13 @@ function TicketsTodayModalContent({
                                           </span>
                                           <span className="text-slate-400 font-medium ml-2">
                                             {numbers.length} {numbers.length === 1 ? t('bet') : t('bets')}
-
                                           </span>
                                         </div>
-                                        {/* Mostrar apuestas en 4 columnas responsivas */}
                                         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6 gap-1.5">
                                           {numbers.map(({number, bets}) => {
-                                            // Si SOLO HAY UNA apuesta para ese número y sorteo, muestra solo el monto, si hay varias sumar
                                             const amount = bets.length === 1
                                               ? parseFloat(bets[0].amount).toFixed(2)
                                               : bets.reduce((ac, b) => ac + parseFloat(b.amount), 0).toFixed(2);
-
                                             return (
                                               <div key={number} className="flex flex-row border border-slate-100 rounded p-1 items-center bg-slate-50 justify-center">
                                                 <span className="font-mono font-bold text-blue-700 text-base block mr-4">
@@ -262,7 +369,6 @@ function TicketsTodayModalContent({
                                         </div>
                                       </div>
                                     );
-
                                   });
                                 })()}
                               </div>
@@ -289,7 +395,7 @@ function TicketsTodayModalContent({
   );
 }
 
-// Modal for Search & Manage Ticket (buscar y administrar ticket)
+// Modal for Search & Manage Ticket remains unchanged
 function SearchManageTicketModalContent({
   searching,
   searchCode,
@@ -409,9 +515,7 @@ function SearchManageTicketModalContent({
               <div className="border border-slate-200 rounded-lg overflow-hidden p-2">
                 <div className="space-y-4">
                   {(() => {
-                    // Agrupa por sorteo y dentro por número
                     const grouped = groupBetsByDrawAndNumber(searchedTicket.bets || []);
-                    // Ordenar por hora de sorteo
                     const parseTime = (str) => {
                       if (!str) return 0;
                       const parts = str.split(':').map(Number);
@@ -427,7 +531,6 @@ function SearchManageTicketModalContent({
                       } else {
                         displayDraw = drawKey;
                       }
-                      // Acá: mimics TicketsTodayModalContent style
                       return (
                         <div key={drawKey} className="mb-2">
                           <div className='flex justify-between'>
@@ -447,7 +550,6 @@ function SearchManageTicketModalContent({
                           </div>
                           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6 gap-1.5">
                             {numbers.map(({number, bets}) => {
-                              // Sum amounts if multiple bets for same number
                               const amount = bets.length === 1
                                 ? parseFloat(bets[0].amount).toFixed(2)
                                 : bets.reduce((acc, b) => acc + parseFloat(b.amount), 0).toFixed(2);
@@ -937,10 +1039,8 @@ export default function TripleLotteriesApp() {
                       );
                       const allRaffleIds = allRaffles.map(r => r.triple_raffle_id);
                       if (e.target.checked) {
-                        // Seleccionar todos los no seleccionados aún
                         setSelectedRaffles(allRaffles);
                       } else {
-                        // Desmarcar todos
                         setSelectedRaffles([]);
                       }
                     }}
@@ -1022,7 +1122,6 @@ export default function TripleLotteriesApp() {
                       onChange={(e) => {
                         const { value } = e.target;
                         const maxLength = betType === 'triple' ? 3 : 2;
-                        // Solo permite hasta maxLength dígitos, solo números, y no acepta negativos
                         if (value.length <= maxLength && /^[0-9]*$/.test(value)) {
                           setNumber(value);
                         }
@@ -1035,8 +1134,6 @@ export default function TripleLotteriesApp() {
                       minLength={betType === 'triple' ? 3 : 2}
                       maxLength={betType === 'triple' ? 3 : 2}
                     />
-
-
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-slate-600 mb-1">{t('AMOUNT')}</label>

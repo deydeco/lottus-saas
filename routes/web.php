@@ -220,6 +220,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/tickets/search', [TripleLotteryController::class, 'searchTicket']);
         Route::patch('/tickets/{id}/cancel', [TripleLotteryController::class, 'cancelTicket']);
         Route::patch('/tickets/{id}/pay', [TripleLotteryController::class, 'markAsPaid']);
+        Route::get('/preview-ticket', [TripleLotteryController::class, 'viewTicket']);
 
         // Ruta de resultados
         // Obtener resultados agrupados por lotería (soporta filtro por fecha ?date=YYYY-MM-DD)

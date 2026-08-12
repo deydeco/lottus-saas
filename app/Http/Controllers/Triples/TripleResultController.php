@@ -117,4 +117,7 @@ class TripleResultController extends Controller
             'data'         => $results,
         ]);
     }
+
+
+
 }
