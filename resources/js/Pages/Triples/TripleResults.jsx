@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { getImage } from "@/Utils/GetImages";
+import { formatAmount } from "@/Utils/Formats";
 import { RefreshCw, BarChart2 } from 'lucide-react';
 import { useTranslation } from '@/TranslationContext';
 
 export default function TripleResults() {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -161,6 +162,13 @@ export default function TripleResults() {
                       <span className="text-slate-400 font-medium tracking-tight">
                         {draw.draw}
                       </span>
+
+                      {/* Winners */}
+                      {draw.winners > 0 && (
+                        <span className="text-green-600 font-bold tracking-tight border-[1px] border-green-300 rounded-md px-2 bg-green-50">
+                          {'🏆 ' + formatAmount(draw.winners, language, 2) }
+                        </span>
+                      )}
 
                       {/* Result (Winning Number + Sign if applies) */}
                       <div className="flex items-center">

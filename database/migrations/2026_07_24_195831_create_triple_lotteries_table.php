@@ -11,6 +11,11 @@ return new class extends Migration {
             $table->string('name');
             $table->boolean('is_active')->default(true);
             $table->string('logo');
+            $table->decimal('minimum_bet', 12, 2);
+            $table->decimal('maximum_bet', 12, 2);
+            $table->decimal('awards_triple', 12, 2);
+            $table->decimal('awards_terminal', 12, 2);
+            $table->decimal('awards_termina_aprox', 12, 2);
             $table->timestamps();
         });
     }

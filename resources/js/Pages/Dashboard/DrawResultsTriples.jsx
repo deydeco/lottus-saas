@@ -1,9 +1,12 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { getImage } from "@/Utils/GetImages";
+import { formatAmount } from "@/Utils/Formats";
+import { useTranslation } from "@/TranslationContext";
 
 // Se espera prop: lottery (array opcional con info de loterías para logos)
-const DrawResultsTriples = ({ lottery = [], lotteryName = null, lotteryFolder = null }) => {
+export default function DrawResultsTriples({ lottery = [], lotteryName = null, lotteryFolder = null }) {
+  const { t, language } = useTranslation();
   // Fecha seleccionada (default hoy, formato YYYY-MM-DD)
   const [selectedDate, setSelectedDate] = useState(() => {
     const today = new Date();
@@ -30,11 +33,11 @@ const DrawResultsTriples = ({ lottery = [], lotteryName = null, lotteryFolder = 
           setLotteries(Array.isArray(json.data) ? json.data : []);
           setTabIndex(0); // reset tab when date changes
         } else {
-          setError('No se pudieron obtener los resultados.');
+          setError(t('Could not retrieve results.'));
           setLotteries([]);
         }
       } catch (err) {
-        setError('Error de conexión con el servidor.');
+        setError(t('Server connection error.'));
         setLotteries([]);
       } finally {
         setLoading(false);
@@ -42,7 +45,7 @@ const DrawResultsTriples = ({ lottery = [], lotteryName = null, lotteryFolder = 
     };
 
     fetchResults(selectedDate);
-  }, [selectedDate]);
+  }, [selectedDate, t]);
 
   // Resolver logo
   const getLotteryLogo = (lot) => {
@@ -64,7 +67,7 @@ const DrawResultsTriples = ({ lottery = [], lotteryName = null, lotteryFolder = 
     <div className="w-full bg-white rounded-xl p-5 border border-gray-200 shadow-sm min-h-[380px]">
       <div className="flex justify-between items-center border-b border-gray-100 pb-3 mb-4 flex-wrap gap-2">
         <h2 className="text-xl font-bold text-blue-800 flex items-center gap-2">
-          <span role="img" aria-label="triple">🎰</span> Resultados Triples
+          <span role="img" aria-label="triple">🎰</span> {t("Triple Results")}
         </h2>
         {/* Input para buscar por fecha (siempre mostrar calendario) */}
         <div className="flex items-center gap-3">
@@ -73,7 +76,7 @@ const DrawResultsTriples = ({ lottery = [], lotteryName = null, lotteryFolder = 
             className="flex items-center"
           >
             <label className="text-[13px] text-slate-600 font-medium flex items-center">
-              Fecha:
+              {t("Date")}:
               <input
                 type="date"
                 className="ml-1 p-1 px-2 border border-gray-300 rounded bg-white text-[13px] font-mono"
@@ -90,7 +93,7 @@ const DrawResultsTriples = ({ lottery = [], lotteryName = null, lotteryFolder = 
       {/* UI: loading o error, se muestran debajo del calendario para mantener calendario siempre visible */}
       {loading ? (
         <div className="py-10 text-center text-blue-500 font-semibold">
-          <span className="animate-spin mr-2 inline-block">🔄</span>Cargando resultados triples...
+          <span className="animate-spin mr-2 inline-block">🔄</span>{t("Loading triple results...")}
         </div>
       ) : error ? (
         <div className="py-10 text-center text-red-400 font-semibold">
@@ -98,7 +101,7 @@ const DrawResultsTriples = ({ lottery = [], lotteryName = null, lotteryFolder = 
         </div>
       ) : (!Array.isArray(lotteries) || lotteries.length === 0) ? (
         <div className="py-10 text-center text-slate-400 font-semibold">
-          No hay resultados de triples para mostrar.
+          {t("No triple results to display.")}
         </div>
       ) : (
         <>
@@ -149,9 +152,9 @@ const DrawResultsTriples = ({ lottery = [], lotteryName = null, lotteryFolder = 
                 <table className="table-auto w-full bg-white border border-gray-200 rounded-lg shadow-xs mb-2">
                   <thead>
                     <tr className="bg-slate-100 text-slate-700 text-xs">
-                      <th className="px-2 py-1 text-left rounded-tl-lg">Sorteo</th>
-                      <th className="px-2 py-1 text-center">Número Ganador</th>
-                      <th className="px-2 py-1 text-center rounded-tr-lg">Ganadores</th>
+                      <th className="px-2 py-1 text-left rounded-tl-lg">{t("Draw")}</th>
+                      <th className="px-2 py-1 text-center">{t("Winning number")}</th>
+                      <th className="px-2 py-1 text-center rounded-tr-lg">{t("Winners")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -161,20 +164,40 @@ const DrawResultsTriples = ({ lottery = [], lotteryName = null, lotteryFolder = 
                         <td className="px-2 py-1 text-center text-blue-700 font-extrabold text-[18px] tabular-nums tracking-wider">
                           {draw.winning_number}
                         </td>
-                        <td className={`px-2 py-1 text-center text-[13px] font-mono ${draw.winners > 0 ? 'text-green-600': 'text-gray-300'}`}>{draw.winners}</td>
+                        <td className={`px-2 py-1 text-center`}>
+                          {/* Winners */}
+                          {draw.winners > 0 && (
+                            <span className="text-green-600 text-[18px] font-bold  border-[1px] border-green-300 rounded-md px-2 bg-green-50">
+                              {'🏆 ' + formatAmount(draw.winners, language, 2) }
+                            </span>
+                          )}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
             ) : (
-              <div className="py-8 text-sm text-gray-400 text-center">No se encontraron sorteos para esta lotería.</div>
+              <div className="py-8 text-sm text-gray-400 text-center">{t("No draws found for this lottery.")}</div>
             )}
           </div>
         </>
       )}
     </div>
   );
-};
+}
 
-export default DrawResultsTriples;
+/*
+Listado de traducciones requeridas (clave: inglés, valor: español):
+
+"Triple Results": "Resultados Triples",
+"Date": "Fecha",
+"Loading triple results...": "Cargando resultados triples...",
+"Could not retrieve results.": "No se pudieron obtener los resultados.",
+"Server connection error.": "Error de conexión con el servidor.",
+"No triple results to display.": "No hay resultados de triples para mostrar.",
+"Draw": "Sorteo",
+"Winning number": "Número Ganador",
+"Winners": "Ganadores",
+"No draws found for this lottery.": "No se encontraron sorteos para esta lotería."
+*/

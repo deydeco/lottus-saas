@@ -367,6 +367,7 @@
   "Status":"Estado",
   "Bet details":"Detalles de la apuesta",
   "View ticket":"Ver ticket",
+  "View Ticket":"Ver Ticket",
   "Historical Popularity":"Popularidad Histórica",
   "Closing Frequency":"Frecuencia de Cierre",
   "Probability Algorithms for Upcoming Draws":"Algoritmos de probabilidad para los próximos sorteos",
@@ -544,5 +545,10 @@
   "Registered Sale":"Venta registrada",
   "Lottery sales (Triples/Terminals)":"Venta de lotería (triples/terminales)",
   "Littler animals (Combined Bets)":"Animalitos (apuestas combinadas)",
-  "Littler animals (Simple Bets)":"Animalitos (apuestas simples)"
+  "Littler animals (Simple Bets)":"Animalitos (apuestas simples)",
+  "Loading triple results...": "Cargando resultados triples...",
+  "Could not retrieve results.": "No se pudieron obtener los resultados.",
+  "No triple results to display.": "No hay resultados de triples para mostrar.",
+  "Winning number": "Número Ganador",
+  "No draws found for this lottery.": "No se encontraron sorteos para esta lotería."
 }

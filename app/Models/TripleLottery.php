@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class TripleLottery extends Model
 {
-    protected $fillable = ['name', 'is_active', 'logo'];
+    protected $fillable = ['name', 'is_active', 'logo', 'minimum_bet', 'maximum_bet', 'award'];
 
     public function raffles(): HasMany
     {

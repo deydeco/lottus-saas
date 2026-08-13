@@ -80,33 +80,39 @@ function TicketsTodayModalContent({
   // For optional capture/download features
 
   const captureRef = useRef(null);
+
   const capture = async () => {
     const element = captureRef.current;
     if (!element) return;
 
-    const canvas = await html2canvas(element, {
-      useCORS: true,
-      allowTaint: true,
-      backgroundColor: "#ffffff",
-      scale: 2,
-      onclone: (clonedDoc) => {
-        const preElement = clonedDoc.querySelector('pre');
-        if (preElement) {
-          preElement.style.maxHeight = 'none';
-          preElement.style.overflowY = 'visible';
-          preElement.style.height = 'auto';
-          preElement.style.display = 'block';
+    try {
+      const canvas = await html2canvas(element, {
+        useCORS: true,
+        allowTaint: true,
+        backgroundColor: "#ffffff",
+        scale: 1,
+        windowHeight: element.scrollHeight, // 👈 2) Fuerza el alto real
+        height: element.scrollHeight,
+        onclone: (clonedDoc) => {
+          const preElement = clonedDoc.querySelector('pre');
+          if (preElement) {
+            preElement.style.maxHeight = 'none';
+            preElement.style.overflowY = 'visible';
+            preElement.style.height = 'auto';
+            preElement.style.display = 'block';
+          }
         }
-      }
-    });
+      });
 
-    const image = canvas.toDataURL("image/png");
-    const link = document.createElement('a');
-    link.href = image;
-    link.download = `${ticketCurrent}.png`;
-    link.click();
+      const image = canvas.toDataURL("image/png");
+      const link = document.createElement('a');
+      link.href = image;
+      link.download = `${ticketCurrent}.png`;
+      link.click();
+    } catch (error) {
+      console.error("Error al generar la imagen:", error);
+    }
   };
-
 
   const selectWinner = (ticket) => {
     if (typeof ticket !== "string" || ticket == null) {
@@ -135,7 +141,8 @@ function TicketsTodayModalContent({
   };
 
   // Function to open the modal and load ticket preview
-  const viewTicket = async (ticket_code = null) => {
+  // (kept local for this modal only)
+  const viewTicketLocal = async (ticket_code = null) => {
     if (!ticket_code) return;
     let url = '/triple-lotteries/preview-ticket';
     if (ticket_code) {
@@ -272,7 +279,10 @@ function TicketsTodayModalContent({
                             <div className="flex items-center gap-3">
                               <div className="p-2 rounded-lg bg-slate-100 text-slate-600 font-mono text-xs font-bold flex items-center gap-1 border border-slate-200">
                                 <Hash className="w-3.5 h-3.5 text-blue-600" />
-                                <span className='cursor-pointer' onClick={() => viewTicket(tck.ticket_code)}>{tck.ticket_code}</span>
+                                <span className='cursor-pointer' onClick={(e) => {
+                                  e.stopPropagation();
+                                  viewTicketLocal(tck.ticket_code)
+                                }}>{tck.ticket_code}</span>
                               </div>
                               <div>
                                 <div className="flex items-center gap-2">
@@ -314,7 +324,7 @@ function TicketsTodayModalContent({
                             <div className="p-3 bg-slate-50 border-t border-slate-100 space-y-2 text-xs">
                               <div className="text-[11px] font-bold text-slate-500  tracking-wider justify-between flex">
                                 <span className='uppercase'>{t('Played Numbers Detail:')}</span>
-                                <span className="text-blue-600 hover:text-blue-400 cursor-pointer" onClick={() => viewTicket(tck.ticket_code)}><FontAwesomeIcon icon="ticket" /> {t('View ticket')}</span>
+                                <span className="text-blue-600 hover:text-blue-400 cursor-pointer" onClick={() => viewTicketLocal(tck.ticket_code)}><FontAwesomeIcon icon="ticket" /> {t('View ticket')}</span>
                               </div>
                               <div className="space-y-4">
                                 {(() => {
@@ -395,7 +405,7 @@ function TicketsTodayModalContent({
   );
 }
 
-// Modal for Search & Manage Ticket remains unchanged
+// Modal for Search & Manage Ticket updated to define viewTicket inline & locally here
 function SearchManageTicketModalContent({
   searching,
   searchCode,
@@ -411,8 +421,123 @@ function SearchManageTicketModalContent({
 }) {
   const { t, language } = useTranslation();
 
+  // Define state for ticket preview
+  const [isModalTicketOpen, setIsModalTicketOpen] = useState(false);
+  const [modalTicketData, setModalTicketData] = useState(null);
+  const [ticketCurrent, setTicketCurrent] = useState(null);
+
+  const captureRef = useRef(null);
+  const capture = async () => {
+    const element = captureRef.current;
+    if (!element) return;
+
+    const canvas = await html2canvas(element, {
+      useCORS: true,
+      allowTaint: true,
+      backgroundColor: "#ffffff",
+      scale: 2,
+      onclone: (clonedDoc) => {
+        const preElement = clonedDoc.querySelector('pre');
+        if (preElement) {
+          preElement.style.maxHeight = 'none';
+          preElement.style.overflowY = 'visible';
+          preElement.style.height = 'auto';
+          preElement.style.display = 'block';
+        }
+      }
+    });
+
+    const image = canvas.toDataURL("image/png");
+    const link = document.createElement('a');
+    link.href = image;
+    link.download = `${ticketCurrent}.png`;
+    link.click();
+  };
+
+  const selectWinner = (ticket) => {
+    if (typeof ticket !== "string" || ticket == null) {
+      return null;
+    }
+    const parts = [];
+    let lastIndex = 0;
+    const regex = /\[\*([^\]]+)\*\]/g;
+    let match;
+    let key = 0;
+    while ((match = regex.exec(ticket)) !== null) {
+      if (match.index > lastIndex) {
+        parts.push(ticket.slice(lastIndex, match.index));
+      }
+      parts.push(
+        <span key={key++} className="text-green-900 font-bold bg-green-200">
+          {match[1]}&nbsp;&nbsp;&nbsp;&nbsp;
+        </span>
+      );
+      lastIndex = regex.lastIndex;
+    }
+    if (typeof ticket === "string" && lastIndex < ticket.length) {
+      parts.push(ticket.slice(lastIndex));
+    }
+    return parts;
+  };
+
+  const viewTicket = async (ticket_code = null) => {
+    if (!ticket_code) return;
+    let url = '/triple-lotteries/preview-ticket';
+    if (ticket_code) {
+      url += `?ticket=${ticket_code}`;
+    }
+    try {
+      const response = await axios.get(url);
+      setModalTicketData(response?.data?.ticket);
+      setTicketCurrent(ticket_code);
+      setIsModalTicketOpen(true);
+    } catch (error) {
+      if (error.response && error.response.status === 404) {
+        alert('Ticket no encontrado o no pertenece al usuario autentificado.');
+      } else {
+        alert('Ocurrió un error al obtener el ticket.');
+      }
+    }
+  };
+
   return (
     <div className="p-0 flex flex-col h-[85dvh] overflow-auto">
+      <ModalCustom
+        open={isModalTicketOpen}
+        titleModal={t('Ticket')}
+        iconTitle="ticket"
+        onClose={() => setIsModalTicketOpen(false)}
+        maxWidth="md"
+        showBtnClose={true}
+        dialogClassName="sm:!px-4 !px-0"
+        titleClassName="!px-4"
+        className="!p-2 !m-0"
+      >
+        <button className='float-end w-auto h-[20px] text-green-700' onClick={capture}>
+          <FontAwesomeIcon icon="download" className='me-2' />{t('Download')}
+        </button>
+        <br />
+        <div className="modal-overlay">
+          <div className="modal-content" style={{ overflowY: 'auto', maxHeight: '500px' }}>
+            <div ref={captureRef} className="clase-de-tu-ticket" style={{ background: 'white' }}>
+              <pre
+                className="text-black whitespace-pre p-2"
+                style={{
+                  fontSize: '12px',
+                  fontFamily: 'monospace',
+                  tabSize: 4,
+                  maxHeight: '500px',
+                  overflowY: 'auto',
+                  minWidth: '320px',
+                  maxWidth: '400px',
+                }}
+              >
+                { selectWinner(modalTicketData) }
+              </pre>
+            </div>
+          </div>
+        </div>
+      </ModalCustom>
       {/* Header */}
       <div className="p-4 text-black flex justify-between items-center">
         <div className="flex items-center gap-2">
@@ -482,7 +607,18 @@ function SearchManageTicketModalContent({
             <div className="p-3 bg-amber-50/60 border border-amber-200 rounded-lg flex flex-wrap gap-2 justify-between items-center">
               <span className="text-xs font-bold text-amber-900">{t("Available Actions:")}</span>
               <div className="flex gap-2">
-                {searchedTicket.status !== 'cancelled' && (
+
+                  <button
+                    type="button"
+                    onClick={() => viewTicket(searchedTicket.ticket_code)}
+                    disabled={actionLoading}
+                    className="px-3 py-1.5 bg-slate-600 hover:bg-slate-700 disabled:bg-slate-300 text-white text-xs font-bold rounded-md flex items-center gap-1.5 shadow-xs transition-all"
+                  >
+                    <FontAwesomeIcon icon="ticket" className="w-3.5 h-3.5" />
+                    {t("View Ticket")}
+                  </button>
+
+                {searchedTicket.paid_at === null && searchedTicket.status !== 'cancelled' && (
                   <button
                     type="button"
                     onClick={() => handleCancelTicket(searchedTicket.id)}
@@ -861,7 +997,13 @@ export default function TripleLotteriesApp() {
         </span>
       );
     }
-    if (status === 'won' || paidAt) {
+    if (status === 'won' && !paidAt) {
+      return (
+        <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 flex items-center gap-1 w-fit">
+          <CheckCircle2 className="w-3.5 h-3.5" /> {t("Winner")}
+        </span>
+      );
+    } else if (status === 'won' && paidAt) {
       return (
         <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 flex items-center gap-1 w-fit">
           <CheckCircle2 className="w-3.5 h-3.5" /> {t("Paid / Winner")}
