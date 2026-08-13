@@ -8,6 +8,7 @@ import { useTranslation } from '../TranslationContext';
 import AccountSummary from "./Dashboard/AccountSummary";
 import DelayAnalytics from "./Dashboard/DelayAnalytics";
 import DrawResults from "./Dashboard/DrawResults";
+import DrawResultsTriples from "./Dashboard/DrawResultsTriples";
 import RecentBets from "./Dashboard/RecentBets";
 import SpecialStrategies from "./Dashboard/SpecialStrategies";
 import { getImage } from "@/Utils/GetImages";
@@ -129,18 +130,24 @@ export default function Dashboard() {
             {/* <DelayAnalytics dataDelay={dataMostDelay} dataLottery={dataLottery} /> */}
             <SpecialStrategies dataStrategies={dataStrategies} lottery={dataLottery} />
           </Section>
+
+          <Section className="mt-4" classBody='!p-4 !rounded-[16px] !border-4 !border-blue-100'>
+            {/* <SpecialStrategies dataStrategies={dataStrategies} lottery={dataLottery} /> */}
+            <DelayAnalytics dataDelay={dataMostDelay} dataLottery={dataLottery} />
+          </Section>
         </div>
 
         <div className='lg:col-span-5'>
           <Section classBody='!p-4 !rounded-[16px] !border-4 !border-blue-100'>
             <DrawResults data={dataResults} lottery={dataLottery} lotteryName={ nameLotteryDefault} lotteryFolder={folderLotteryDefault } />
           </Section>
+
+          <Section className="mt-4" classBody='!p-4 !rounded-[16px] !border-4 !border-blue-100'>
+            <DrawResultsTriples data={dataResults} lottery={dataLottery} lotteryName={ nameLotteryDefault} lotteryFolder={folderLotteryDefault } />
+          </Section>
+
           <Section className="mt-4" classBody='!p-4 !rounded-[16px] !border-4 !border-blue-100'>
             <RecentBets dataBets={dataTodayBets} dataLottery={dataLottery} />
-          </Section>
-          <Section className="mt-4" classBody='!p-4 !rounded-[16px] !border-4 !border-blue-100'>
-            {/* <SpecialStrategies dataStrategies={dataStrategies} lottery={dataLottery} /> */}
-            <DelayAnalytics dataDelay={dataMostDelay} dataLottery={dataLottery} />
           </Section>
         </div>
       </div>

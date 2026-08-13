@@ -248,7 +248,7 @@ export default function RecentBets({ dataBets, dataLottery }) {
   };
 
   return (
-    <div className="w-full bg-[#f4f6fa] rounded-xl p-5 border border-gray-200 shadow-sm flex flex-col !h-[90dvh]">
+    <div className="w-full bg-[#f4f6fa] rounded-xl p-5 border border-gray-200 shadow-sm flex flex-col !h-[80dvh]">
       {notify.status && (
         <Alert
           className="mb-4 fixed !z-[1001] top-[2px] right-[8px] shadow-lg shadow-gray-400"

@@ -332,7 +332,7 @@ export default function BoxManager({ status = 'closed', onClose }) {
               <ArrowLeft className="w-4 h-4" />
             </button>
           )}
-          <span className=" font-bold text-slate-700">{t('Box Management Module')}</span>
+          <span className="font-bold text-slate-700">{t('Box Management Module')}</span>
         </div>
 
         {/* AQUÍ RENDERIZAMOS EL MENU boxStatusMenu */}
@@ -462,6 +462,19 @@ export default function BoxManager({ status = 'closed', onClose }) {
                 <p className="text-xs text-gray-500">
                   {t('Operator')}: <strong className="text-slate-800">{activeOperator?.name}</strong> | {t('Shift')}: {turno}
                 </p>
+              {/* Mostrar total de ventas, pagos y ganancia */}
+              <div className="mt-1 flex gap-4 flex-wrap">
+                <span className="text-xs text-gray-500">
+                  {t('Gross Sales')}: <strong className="text-blue-900">{formatAmount(operatorTransSummary?.total_sales ?? 0, language)}</strong>
+                </span>
+                <span className="text-xs text-gray-500">
+                  {t('Payments')}: <strong className="text-emerald-700">{formatAmount(operatorTransSummary?.total_payments ?? 0, language)}</strong>
+                </span>
+                <span className="text-xs text-gray-500">
+                  {t('Profit')}: <strong className="text-slate-900">{formatAmount((operatorTransSummary?.total_sales ?? 0) - (operatorTransSummary?.total_payments ?? 0), language)}</strong>
+                </span>
+              </div>
+
               </div>
             </div>
           </div>
@@ -528,7 +541,7 @@ export default function BoxManager({ status = 'closed', onClose }) {
                         operatorTransList.map((mov) => (
                           <tr key={mov.id} className="hover:bg-slate-50 transition-colors">
                             <td className="p-3 font-medium whitespace-nowrap">
-                              {mov.description || mov.concepto || '-'}
+                              {t(mov.description) || mov.concepto || '-'}
                             </td>
                             <td className="p-3 text-gray-500 whitespace-nowrap">
                               {mov.payment_method
@@ -536,7 +549,7 @@ export default function BoxManager({ status = 'closed', onClose }) {
                                   ? t('Cash')
                                   : mov.payment_method === 'mobile_payment'
                                     ? t('Mobile Payment')
-                                    : mov.payment_method)
+                                    : t(mov.payment_method))
                                 : (mov.metodo || '-')}
                             </td>
                             <td className="p-3 text-gray-700 font-mono whitespace-nowrap">

@@ -504,6 +504,8 @@
   "Operator":"Operador",
   "Theoretical Cash":"Efectivo Teórico",
   "Gross Sales":"Ventas Brutas",
+  "Payments":"Pagos",
+  "Profit":"Ganancias",
   "Record Box Adjustment":"Registrar Ajuste de Caja",
   "Expense / Spending":"Egreso / Gasto",
   "Income / Injection":"Ingreso / Inyección",
@@ -541,6 +543,6 @@
   "Unregistered Sale":"Venta no registrada",
   "Registered Sale":"Venta registrada",
   "Lottery sales (Triples/Terminals)":"Venta de lotería (triples/terminales)",
-  "Littler animals (Combined Bets)":"Animales más pequeños (apuestas combinadas)",
-  "Littler animals (Simple Bets)":"Animales más pequeños (apuestas simples)"
+  "Littler animals (Combined Bets)":"Animalitos (apuestas combinadas)",
+  "Littler animals (Simple Bets)":"Animalitos (apuestas simples)"
 }
