@@ -3,53 +3,78 @@ import axios from 'axios';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head } from '@inertiajs/react';
 import { useTranslation } from "../../TranslationContext";
+import { formatDateTime } from "@/Utils/Formats";
 import { BarChart3, Wallet, Award, Calendar, Layers, Search, FileText } from "lucide-react";
-// ATENCIÓN: ¡Estamos usando 'react-data-table-component' pero la definición previa de columns NO es compatible!
-// DataTable espera 'columns' como un arreglo de objetos con las claves 'name', 'selector', 'cell', etc.
-// Por eso los datos no se muestran. Corregimos eso aquí:
 import DataTable from 'react-data-table-component';
 
+// Adapter to map the API ticket to our internal structure
 function mapApiTicketToInternal(ticket) {
-  const estado =
-    ticket.paid === 1
-      ? 'Acreditado'
-      : ticket.prize === 1
-      ? 'Pendiente de Pago'
-      : 'Pendiente';
+  let estado;
+  if (ticket.prize === 2) {
+    estado = 'Canceled';
+  } else if (ticket.paid === 1) {
+    estado = 'Accredited';
+  } else if (ticket.prize === 1) {
+    estado = 'Pending Payment';
+  } else {
+    estado = 'Pending';
+  }
 
   const sorteoCerrado = (ticket.paid === 1);
+
+  const montoPagado = typeof ticket.amount_paid === 'number'
+    ? ticket.amount_paid
+    : (
+      ticket.paid === 1 && ticket.prize === 1 && typeof ticket.award === 'number'
+        ? Number(ticket.award)
+        : 0
+    );
+console.log(ticket.created_at);
 
   return {
     id: ticket.serial,
     fecha: ticket.date_bet,
+    fecha_creacion: ticket.created_at,
     loteria: ticket.lottery_name || (ticket.lottery && ticket.lottery[0]) || '',
     monto: Number(ticket.amount) || 0,
     premiado: ticket.prize === 1,
     montoPremio: Number(ticket.award) || 0,
+    montoPagado,
     estado,
     sorteoCerrado,
     raw: ticket,
+    prize: ticket.prize,
   };
 }
 
 export default function TicketManagerDashboard({ tickets: initialTickets = [], defaultFecha }) {
   const { t, language } = useTranslation();
 
-  // Filtros UI
+  // UI Filters
   const [filterPeriodo, setFilterPeriodo] = useState('dia');
   const [filterLoteria, setFilterLoteria] = useState('todas');
   const [searchTerm, setSearchTerm] = useState('');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
 
-  // Estado de tickets
+  // Ticket state
   const [tickets, setTickets] = useState(
     Array.isArray(initialTickets)
       ? initialTickets.map(mapApiTicketToInternal)
       : []
   );
 
+  // Feedback/loading indicator
+  const [loading, setLoading] = useState(false);
+
+  // --- Add pageSize control for more records ---
+  const pageSizeOptions = [10, 25, 50, 100];
+  const [pageSize, setPageSize] = useState(10);
+  const [tablePage, setTablePage] = useState(0);
+
+  // API to refresh ticket info
   const fetchTickets = async () => {
+    setLoading(true);
     try {
       const apiUrl = '/roullete/my-bets?type=all';
       const response = await axios.get(apiUrl);
@@ -63,6 +88,8 @@ export default function TicketManagerDashboard({ tickets: initialTickets = [], d
       }
     } catch {
       setTickets([]);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -78,7 +105,26 @@ export default function TicketManagerDashboard({ tickets: initialTickets = [], d
     return Array.from(setLoteria);
   }, [tickets]);
 
-  const hoyString = defaultFecha || (new Date().toISOString().slice(0, 10));
+  // Get Caracas date string (America/Caracas)
+  const getCaracasDateString = () => {
+    try {
+      const now = new Date();
+      const caracasNow = new Date(
+        now.toLocaleString('en-US', { timeZone: 'America/Caracas' })
+      );
+      const year = caracasNow.getFullYear();
+      const month = String(caracasNow.getMonth() + 1).padStart(2, '0');
+      const day = String(caracasNow.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    } catch {
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = String(now.getMonth() + 1).padStart(2, '0');
+      const day = String(now.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+  };
+  const hoyString = defaultFecha || getCaracasDateString();
   const hoy = useMemo(() => new Date(hoyString), [hoyString]);
 
   const filteredTickets = useMemo(() => {
@@ -114,15 +160,21 @@ export default function TicketManagerDashboard({ tickets: initialTickets = [], d
     });
   }, [tickets, filterPeriodo, filterLoteria, searchTerm, dateFrom, dateTo, hoy, hoyString]);
 
+  // --- RULE: Do not count amounts if ticket is canceled (prize === 2 or estado === 'Canceled') ---
   const metrics = useMemo(() => {
     return filteredTickets.reduce((acc, tkt) => {
-      acc.totalMonto += tkt.monto;
-      acc.totalPremios += tkt.montoPremio;
+      const isCancelado = tkt.prize === 2 || tkt.estado === 'Canceled';
+      if (!isCancelado) {
+        acc.totalMonto += tkt.monto;
+        acc.totalPremios += tkt.montoPremio;
+        acc.totalPagado += tkt.montoPagado || 0;
+      }
       acc.cantidadTickets += 1;
-      if (tkt.premiado) acc.ticketsGanadores += 1;
+      if (!isCancelado && tkt.premiado) acc.ticketsGanadores += 1;
       return acc;
-    }, { totalMonto: 0, totalPremios: 0, cantidadTickets: 0, ticketsGanadores: 0 });
+    }, { totalMonto: 0, totalPremios: 0, totalPagado: 0, cantidadTickets: 0, ticketsGanadores: 0 });
   }, [filteredTickets]);
+  // --------------------------------------------------------------------------
 
   const formatCurrency = (value) => {
     return new Intl.NumberFormat('es-VE', { style: 'currency', currency: 'VES' })
@@ -130,83 +182,118 @@ export default function TicketManagerDashboard({ tickets: initialTickets = [], d
       .replace('VES', 'Bs.');
   };
 
-  const handlePagarTicket = (ticket) => {
-    alert(`Ticket ${ticket.id} pagado!`);
+  // -- API to pay ticket --
+  const handlePagarTicket = async (ticket) => {
+    if (!window.confirm(t("Are you sure you want to pay ticket {id}?", {id: ticket.id}))) return;
+    try {
+      const resp = await axios.post('/roullete/pay-ticket', { serial: ticket.id });
+      if (resp.data && resp.data.success) {
+        alert(`${t(resp.data.message)} ${resp.data.amount}`);
+        await fetchTickets();
+      } else {
+        alert(resp.data?.message ? t(resp.data.message) : t("Failed to pay the ticket."));
+      }
+    } catch (err) {
+      alert(t("Error paying the ticket."));
+    }
   };
 
-  const handleCancelarTicket = (ticket) => {
-    alert(`Ticket ${ticket.id} cancelado!`);
+  // -- API to cancel ticket --
+  const handleCancelarTicket = async (ticket) => {
+    if (!window.confirm(t("Are you sure you want to cancel ticket {id}?", {id: ticket.id}))) return;
+    try {
+      const resp = await axios.post('/roullete/cancel-bet', { serial: ticket.id });
+      if (resp.data && resp.data.success) {
+        alert(t("Ticket {id} cancelled successfully.", {id: ticket.id}));
+        await fetchTickets();
+      } else {
+        alert(resp.data?.message ? t(resp.data.message) : t("Failed to cancel the ticket."));
+      }
+    } catch (err) {
+      alert(t("Error cancelling the ticket."));
+    }
   };
 
+  // Logic for action buttons
   const puedeMostrarPagar = (ticket) =>
-    ticket.premiado === true && ticket.estado !== 'Acreditado';
+    ticket.premiado === true && ticket.estado !== 'Accredited';
 
   const puedeMostrarCancelar = (ticket) =>
-    ticket.premiado === false && ticket.sorteoCerrado === false && ticket.estado !== 'Cancelado';
+    ticket.premiado === false && ticket.sorteoCerrado === false && ticket.estado !== 'Canceled';
 
-  // ------------ CORRECCIÓN EN LAS COLUMNS PARA 'react-data-table-component' --------------
-  //
-  //   El componente requiere:
-  //   - name: Título columna
-  //   - selector: Propiedad de fila
-  //   - cell?: función (row) => ReactNode
-  //
-  //   Y NO USA accessor/Header/Cell/row/original/etc del anterior.
-  // ---------------------------------------------------------------------------------------
+  // Columns: "Paid" column next to Prize
   const columns = [
     {
-      name: 'ID Ticket',
+      name: t('Ticket ID'),
       selector: row => row.id,
       sortable: true,
       cell: row => <span className="font-medium text-blue-600 cursor-pointer hover:underline">{row.id}</span>,
     },
     {
-      name: 'Fecha',
+      name: t('Date'),
       selector: row => row.fecha,
       sortable: true,
-      cell: row => <span className="text-gray-500">{row.fecha}</span>,
+      cell: row => <span className="text-gray-500">{formatDateTime(row.fecha_creacion, language)}</span>,
     },
     {
-      name: 'Lotería',
+      name: t('Lottery'),
       selector: row => row.loteria,
       sortable: true,
       cell: row => <span className="font-medium">{row.loteria}</span>,
     },
     {
-      name: 'Monto Jugado',
+      name: t('Bet Amount'),
       selector: row => row.monto,
       sortable: true,
       cell: row => <span className="font-semibold">{formatCurrency(row.monto)}</span>,
     },
     {
-      name: 'Premio',
+      name: t('Prize'),
       selector: row => row.montoPremio,
       sortable: true,
-      cell: row => (row.premiado
-        ? <span className="text-emerald-600 font-bold">{formatCurrency(row.montoPremio)}</span>
-        : <span className="text-gray-400">-</span>
-      ),
-    },
-    {
-      name: 'Estado',
-      selector: row => row.estado,
-      sortable: true,
       cell: row => (
-        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-          row.estado === 'Acreditado'
-            ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20'
-            : row.estado === 'Cancelado'
-              ? 'bg-red-100 text-red-700 ring-1 ring-red-600/20'
-              : row.estado === 'Pendiente de Pago'
-                ? 'bg-amber-100 text-amber-800 ring-1 ring-amber-600/20'
-                : 'bg-gray-100 text-gray-700'
-        }`}>
-          {row.estado}
+        <span>
+          {
+            row.premiado
+              ? <span className="text-emerald-600 font-bold">{formatCurrency(row.montoPremio)}</span>
+              : <span className="text-gray-400">-</span>
+          }
         </span>
       ),
     },
     {
-      name: 'Acciones',
+      name: t('Paid'),
+      selector: row => row.montoPagado,
+      sortable: true,
+      cell: row =>
+        row.montoPagado && row.montoPagado > 0
+          ? <span className="text-blue-700 font-semibold">{formatCurrency(row.montoPagado)}</span>
+          : <span className="text-gray-400">-</span>,
+    },
+    {
+      name: t('Status'),
+      selector: row => row.estado,
+      sortable: true,
+      cell: row => (
+        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+          (row.prize === 2 || row.estado === 'Canceled')
+            ? 'bg-red-100 text-red-700 ring-1 ring-red-600/20'
+            : row.estado === 'Accredited'
+              ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20'
+              : row.estado === 'Pending Payment'
+                ? 'bg-amber-100 text-amber-800 ring-1 ring-amber-600/20'
+                : 'bg-gray-100 text-gray-700'
+        }`}>
+          {row.prize === 2 ? t('Canceled')
+            : row.estado === 'Accredited' ? t('Accredited')
+            : row.estado === 'Pending Payment' ? t('Pending Payment')
+            : row.estado === 'Pending' ? t('Pending')
+            : t(row.estado)}
+        </span>
+      ),
+    },
+    {
+      name: t('Actions'),
       ignoreRowClick: true,
       allowOverflow: true,
       button: true,
@@ -216,18 +303,18 @@ export default function TicketManagerDashboard({ tickets: initialTickets = [], d
             <button
               className="px-3 py-1 bg-green-600 hover:bg-green-700 rounded text-white text-xs font-semibold shadow transition"
               onClick={() => handlePagarTicket(row)}
-              title="Pagar Ticket"
+              title={t("Pay Ticket")}
             >
-              Pagar
+              {t("Pay")}
             </button>
           )}
           {puedeMostrarCancelar(row) && (
             <button
               className="px-3 py-1 bg-red-500 hover:bg-red-700 rounded text-white text-xs font-semibold shadow transition"
               onClick={() => handleCancelarTicket(row)}
-              title="Cancelar Ticket"
+              title={t("Cancel Ticket")}
             >
-              Cancelar
+              {t("Cancel")}
             </button>
           )}
         </div>
@@ -235,17 +322,12 @@ export default function TicketManagerDashboard({ tickets: initialTickets = [], d
     }
   ];
 
-  const [tablePage, setTablePage] = useState(0);
-  const pageSize = 10;
-
+  // Reset page when filters change
   useEffect(() => {
     setTablePage(0);
-  }, [filteredTickets]);
+  }, [filteredTickets, pageSize]);
 
-  // react-data-table-component la paginación se hace a través de 'pagination', 'paginationServer', 'onChangePage', etc.
-  // El prop 'page' y 'rowCount' que usabas no existen ahí, ni 'manualPagination'.
-  // Ver: https://www.npmjs.com/package/react-data-table-component
-  // Implementemos paginación frontend simple:
+  // Frontend pagination with dynamic pageSize:
   const totalRows = filteredTickets.length;
   const displayedTickets = useMemo(() => {
     const start = tablePage * pageSize;
@@ -254,9 +336,24 @@ export default function TicketManagerDashboard({ tickets: initialTickets = [], d
   }, [filteredTickets, tablePage, pageSize]);
 
   const handlePageChange = (page) => {
-    setTablePage(page - 1); // DataTable component is 1-based for pages
+    setTablePage(page - 1);
   };
 
+  // Change page size (rows per page)
+  const handlePerRowsChange = (newPageSize, page) => {
+    setPageSize(newPageSize);
+    setTablePage(page - 1); // DataTable is 1-based
+  };
+
+  // Period/filter translation
+  const periodTranslations = {
+    dia: t("Today"),
+    semana: t("This Week"),
+    mes: t("This Month"),
+    personalizado: t("Custom"),
+  };
+
+  const labelGanadores = t("winners");
   return (
     <AuthenticatedLayout
       header={
@@ -265,17 +362,17 @@ export default function TicketManagerDashboard({ tickets: initialTickets = [], d
     >
       <Head title={t("Tickets")} />
       <div className="p-6 bg-gray-50 h-[100%] text-slate-800">
-        {/* Encabezado del Módulo */}
+        {/* Module Header */}
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 pb-4 border-b border-gray-200">
           <div>
             <h2 className="text-2xl font-bold text-[#0f2447] flex items-center gap-2">
-              <BarChart3 className="w-6 h-6 text-[#0f2447]" /> Gestión y Reporte de Tickets
+              <BarChart3 className="w-6 h-6 text-[#0f2447]" /> {t("Ticket Management and Report")}
             </h2>
             <p className="text-sm text-gray-500">
-              Monitoreo de ingresos, premios distribuidos y rendimiento por lotería.
+              {t("Monitoring of revenue, distributed prizes, and performance by lottery.")}
             </p>
           </div>
-          {/* Filtros de Tiempo */}
+          {/* Time Filters */}
           <div className="flex bg-white p-1 rounded-lg shadow-sm border border-gray-200 mt-4 md:mt-0">
             {['dia', 'semana', 'mes', 'personalizado'].map((periodo) => (
               <button
@@ -287,23 +384,17 @@ export default function TicketManagerDashboard({ tickets: initialTickets = [], d
                     : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
                 }`}
               >
-                {periodo === 'dia'
-                  ? 'Hoy'
-                  : periodo === 'semana'
-                  ? 'Esta Semana'
-                  : periodo === 'mes'
-                  ? 'Este Mes'
-                  : 'Personalizado'}
+                {periodTranslations[periodo]}
               </button>
             ))}
           </div>
         </div>
 
-        {/* Filtro por rango personalizado */}
+        {/* Custom range filter */}
         {filterPeriodo === 'personalizado' && (
           <div className="flex flex-wrap items-center gap-4 mb-4">
             <div>
-              <label className="block text-xs text-gray-500">Desde:</label>
+              <label className="block text-xs text-gray-500">{t("From:")}</label>
               <input
                 type="date"
                 value={dateFrom}
@@ -313,7 +404,7 @@ export default function TicketManagerDashboard({ tickets: initialTickets = [], d
               />
             </div>
             <div>
-              <label className="block text-xs text-gray-500">Hasta:</label>
+              <label className="block text-xs text-gray-500">{t("To:")}</label>
               <input
                 type="date"
                 value={dateTo}
@@ -325,25 +416,33 @@ export default function TicketManagerDashboard({ tickets: initialTickets = [], d
           </div>
         )}
 
-        {/* Tarjetas de Métricas (KPIs) */}
+        {/* Metric Cards (KPIs) */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
           <div className="bg-white p-5 rounded-xl shadow-sm border border-gray-100 flex items-center justify-between">
             <div>
-              <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Monto Generado</p>
+              <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">{t("Generated Amount")}</p>
               <h3 className="text-xl font-bold text-slate-900 mt-1">{formatCurrency(metrics.totalMonto)}</h3>
             </div>
             <div className="p-3 bg-blue-50 text-blue-600 rounded-lg"><Wallet className="w-6 h-6" /></div>
           </div>
           <div className="bg-white p-5 rounded-xl shadow-sm border border-gray-100 flex items-center justify-between">
             <div>
-              <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Monto Premiado</p>
-              <h3 className="text-xl font-bold text-emerald-600 mt-1">{formatCurrency(metrics.totalPremios)}</h3>
+              <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">
+                {t("Prize Amount")} <span className="text-xs font-semibold text-slate-400">/ {t('Paid')}</span>
+              </p>
+              <h3 className="text-xl font-bold text-emerald-600 mt-1">
+                {formatCurrency(metrics.totalPremios)}
+                <span className="ml-2 text-blue-800 text-lg">
+                  /
+                  <span className="ml-2">{formatCurrency(metrics.totalPagado)}</span>
+                </span>
+              </h3>
             </div>
             <div className="p-3 bg-emerald-50 text-emerald-600 rounded-lg"><Award className="w-6 h-6" /></div>
           </div>
           <div className="bg-white p-5 rounded-xl shadow-sm border border-gray-100 flex items-center justify-between">
             <div>
-              <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Balance (Utilidad)</p>
+              <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">{t("Balance (Profit)")}</p>
               <h3 className={`text-xl font-bold mt-1 ${metrics.totalMonto - metrics.totalPremios >= 0 ? 'text-blue-900' : 'text-red-600'}`}>
                 {formatCurrency(metrics.totalMonto - metrics.totalPremios)}
               </h3>
@@ -352,20 +451,20 @@ export default function TicketManagerDashboard({ tickets: initialTickets = [], d
           </div>
           <div className="bg-white p-5 rounded-xl shadow-sm border border-gray-100 flex items-center justify-between">
             <div>
-              <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Tickets Emitidos</p>
-              <h3 className="text-xl font-bold text-slate-900 mt-1">{metrics.cantidadTickets} <span className="text-xs font-normal text-gray-400">({metrics.ticketsGanadores} ganadores)</span></h3>
+              <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">{t("Tickets Issued")}</p>
+              <h3 className="text-xl font-bold text-slate-900 mt-1">{metrics.cantidadTickets} <span className="text-xs font-normal text-gray-400">({metrics.ticketsGanadores} {labelGanadores})</span></h3>
             </div>
             <div className="p-3 bg-purple-50 text-purple-600 rounded-lg"><FileText className="w-6 h-6" /></div>
           </div>
         </div>
 
-        {/* Barra de Filtros Secundarios */}
+        {/* Secondary filter bar */}
         <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex flex-col md:flex-row gap-4 justify-between items-center mb-6">
           <div className="relative w-full md:w-72">
             <Search className="w-4 h-4 text-gray-400 absolute left-3 top-3" />
             <input
               type="text"
-              placeholder="Buscar por ID de Ticket..."
+              placeholder={t("Search by Ticket ID...")}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full pl-9 pr-4 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-900"
@@ -373,13 +472,13 @@ export default function TicketManagerDashboard({ tickets: initialTickets = [], d
           </div>
           <div className="flex items-center gap-2 w-full md:w-auto justify-end">
             <Layers className="w-4 h-4 text-gray-500" />
-            <span className="text-sm text-gray-600">Filtrar Lotería:</span>
+            <span className="text-sm text-gray-600">{t("Filter Lottery:")}</span>
             <select
               value={filterLoteria}
               onChange={(e) => setFilterLoteria(e.target.value)}
               className="border border-gray-200 rounded-lg p-2 text-sm focus:outline-none bg-white font-medium"
             >
-              <option value="todas">Todas las Loterías</option>
+              <option value="todas">{t("All Lotteries")}</option>
               {loteriasDisponibles.map((loteria) => (
                 <option key={loteria} value={loteria}>{loteria}</option>
               ))}
@@ -387,7 +486,8 @@ export default function TicketManagerDashboard({ tickets: initialTickets = [], d
           </div>
         </div>
 
-        {/* Tabla DataTable estilo Plays */}
+        {/* DataTable like Plays */}
+
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
           <DataTable
             columns={columns}
@@ -398,15 +498,17 @@ export default function TicketManagerDashboard({ tickets: initialTickets = [], d
             paginationPerPage={pageSize}
             paginationDefaultPage={tablePage + 1}
             onChangePage={handlePageChange}
+            onChangeRowsPerPage={handlePerRowsChange}
             noDataComponent={
               <div className="p-8 text-center text-gray-400 text-sm">
-                No se encontraron tickets con los filtros seleccionados.
+                {t("No tickets found with the selected filters.")}
               </div>
             }
             className="divide-y divide-gray-100 text-sm"
             highlightOnHover
             pointerOnHover
             responsive
+            progressPending={loading}
           />
         </div>
       </div>

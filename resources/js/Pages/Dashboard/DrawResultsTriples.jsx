@@ -3,6 +3,8 @@ import axios from "axios";
 import { getImage } from "@/Utils/GetImages";
 import { formatAmount } from "@/Utils/Formats";
 import { useTranslation } from "@/TranslationContext";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import Loading from "@/Components/Loading";
 
 // Se espera prop: lottery (array opcional con info de loterías para logos)
 export default function DrawResultsTriples({ lottery = [], lotteryName = null, lotteryFolder = null }) {
@@ -93,7 +95,7 @@ export default function DrawResultsTriples({ lottery = [], lotteryName = null, l
       {/* UI: loading o error, se muestran debajo del calendario para mantener calendario siempre visible */}
       {loading ? (
         <div className="py-10 text-center text-blue-500 font-semibold">
-          <span className="animate-spin mr-2 inline-block">🔄</span>{t("Loading triple results...")}
+          <span className="animate-spin mr-2 inline-block"><Loading /></span>{t("Loading triple results...")}
         </div>
       ) : error ? (
         <div className="py-10 text-center text-red-400 font-semibold">
@@ -186,18 +188,3 @@ export default function DrawResultsTriples({ lottery = [], lotteryName = null, l
     </div>
   );
 }
-
-/*
-Listado de traducciones requeridas (clave: inglés, valor: español):
-
-"Triple Results": "Resultados Triples",
-"Date": "Fecha",
-"Loading triple results...": "Cargando resultados triples...",
-"Could not retrieve results.": "No se pudieron obtener los resultados.",
-"Server connection error.": "Error de conexión con el servidor.",
-"No triple results to display.": "No hay resultados de triples para mostrar.",
-"Draw": "Sorteo",
-"Winning number": "Número Ganador",
-"Winners": "Ganadores",
-"No draws found for this lottery.": "No se encontraron sorteos para esta lotería."
-*/

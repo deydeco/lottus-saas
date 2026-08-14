@@ -141,6 +141,30 @@ export default function BoxManager({ status = 'closed', onClose }) {
     }
   }, [cajaEstado, activeTab, fetchOperatorTransactions]);
 
+  // Acumulados calculados manualmente a partir de operatorTransList para reflejar payout
+  const totals = useMemo(() => {
+    let grossSales = 0;
+    let payments = 0;
+    // Puede usarse para profit directo si sólo es suma ventas - suma pagos
+    if (Array.isArray(operatorTransList)) {
+      operatorTransList.forEach(mov => {
+        // Considera tanto mov.type como mov.tipo por compatibilidad
+        const type = mov.type || mov.tipo;
+        const amt = Number(mov.amount ?? mov.monto ?? 0);
+        if (type === 'sale' || type === 'ingreso') {
+          grossSales += amt;
+        } else if (type === 'payout' || type === 'egreso' || type === 'premio') {
+          payments += amt;
+        }
+      });
+    }
+    return {
+      grossSales,
+      payments,
+      profit: grossSales - payments,
+    };
+  }, [operatorTransList]);
+
   const resumenCaja = useMemo(() => {
     if (operatorTransSummary) {
       const ventasEfectivo = operatorTransSummary.sales_cash || 0;
@@ -465,13 +489,13 @@ export default function BoxManager({ status = 'closed', onClose }) {
               {/* Mostrar total de ventas, pagos y ganancia */}
               <div className="mt-1 flex gap-4 flex-wrap">
                 <span className="text-xs text-gray-500">
-                  {t('Gross Sales')}: <strong className="text-blue-900">{formatAmount(operatorTransSummary?.total_sales ?? 0, language)}</strong>
+                  {t('Gross Sales')}: <strong className="text-blue-900">{formatAmount(totals.grossSales, language)}</strong>
                 </span>
                 <span className="text-xs text-gray-500">
-                  {t('Payments')}: <strong className="text-emerald-700">{formatAmount(operatorTransSummary?.total_payments ?? 0, language)}</strong>
+                  {t('Payments')}: <strong className="text-emerald-700">{formatAmount(totals.payments, language)}</strong>
                 </span>
                 <span className="text-xs text-gray-500">
-                  {t('Profit')}: <strong className="text-slate-900">{formatAmount((operatorTransSummary?.total_sales ?? 0) - (operatorTransSummary?.total_payments ?? 0), language)}</strong>
+                  {t('Profit')}: <strong className="text-slate-900">{formatAmount(totals.profit, language)}</strong>
                 </span>
               </div>
 
@@ -491,7 +515,7 @@ export default function BoxManager({ status = 'closed', onClose }) {
               </div>
               <div className="bg-white p-5 rounded-xl border border-gray-100 shadow-sm bg-gradient-to-br from-blue-50/50 to-white">
                 <span className="text-xs font-semibold text-gray-500 uppercase">{t('Gross Sales')}</span>
-                <h3 className="text-xl font-bold text-blue-900 mt-1">{formatAmount((operatorTransSummary?.total_sales ?? 0), language)}</h3>
+                <h3 className="text-xl font-bold text-blue-900 mt-1">{formatAmount(totals.grossSales, language)}</h3>
               </div>
             </div>
           )}

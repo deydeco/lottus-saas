@@ -865,4 +865,137 @@ class BetsController extends Controller
         }
         return false;
     }
+
+    /**
+     * Marca un ticket como pagado.
+     * Espera recibir 'serial' del ticket como parámetro en la request.
+     */
+    public function payTicket(Request $request): JsonResponse
+    {
+        $serial = $request->input('serial');
+
+        if (!$serial) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Serial number not provided.',
+            ]);
+        }
+
+        // Obtener todas las jugadas ganadoras y no pagadas de este ticket
+        $winningBets = Bets::where('serial', $serial)
+            ->where('prize', 1)
+            ->where('paid', 0)
+            ->get();
+
+        if ($winningBets->isEmpty()) {
+            // Revisar si existen ganadoras pero ya pagadas
+            $alreadyPaid = Bets::where('serial', $serial)->where('prize', 1)->where('paid', 1)->exists();
+            if ($alreadyPaid) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'The ticket has already been credited.',
+                ]);
+            }
+
+            // Revisar si existen jugadas del ticket pero ninguna es ganadora
+            $existsTicket = Bets::where('serial', $serial)->exists();
+            if ($existsTicket) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'You can only credit winning tickets.',
+                ]);
+            }
+
+            // Si ni siquiera existe el ticket
+            return response()->json([
+                'success' => false,
+                'message' => 'Ticket not found.',
+            ]);
+        }
+
+        // Calcular el monto total a pagar por todas las jugadas ganadoras no pagadas
+        $totalAward = $winningBets->sum('award');
+
+        // Actualizar todos los registros encontrados como pagados
+        foreach ($winningBets as $bet) {
+            $bet->paid = 1;
+            $bet->updated_at = now();
+            $bet->save();
+        }
+
+        $registerTransaction = new OperatorTransactionController;
+        $transactionData = [
+            'type'             => 'payout',
+            'payment_method'   => 'cash',
+            'ticket_code'      => (string) $serial,
+            'amount'           => $totalAward,
+            'description'      => 'Littler animals (Simple Bets)',
+        ];
+        $fakeRequest = new \Illuminate\Http\Request();
+        $fakeRequest->replace($transactionData);
+        $fakeRequest->setUserResolver(function () use ($request) {
+            return $request->user();
+        });
+        $registerTransaction->store($fakeRequest);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Ticket successfully paid for the amount of',
+            'amount' => $this->formatAmount($totalAward, Auth::user()->language),
+        ]);
+    }
+
+    /**
+     * Cancela un ticket si aplica.
+     * Espera recibir 'serial' del ticket como parámetro en la request.
+     */
+    public function cancelBet(Request $request): JsonResponse
+    {
+        $serial = $request->input('serial');
+
+        if (!$serial) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Serial no proporcionado.',
+            ]);
+        }
+
+        // Buscar todas las jugadas (números) asociadas al ticket
+        $bets = Bets::where('serial', $serial)->get();
+
+        if ($bets->isEmpty()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Ticket no encontrado.',
+            ]);
+        }
+
+        // No permitir cancelar si alguno de los números está pagado o alguno es ganador
+        if ($bets->where('paid', 1)->count() > 0) {
+            return response()->json([
+                'success' => false,
+                'message' => 'No se puede cancelar: ticket ya fue pagado.',
+            ]);
+        }
+
+        if ($bets->where('prize', 1)->count() > 0) {
+            return response()->json([
+                'success' => false,
+                'message' => 'No se puede cancelar: ticket es ganador.',
+            ]);
+        }
+
+        // Cambiar el campo 'prize' a 2 (cancelado) en todas las jugadas del ticket y actualizar 'updated_at'
+        foreach ($bets as $bet) {
+            $bet->prize = 2;
+            $bet->updated_at = now();
+            $bet->save();
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Ticket cancelado correctamente.',
+        ]);
+    }
+
 }

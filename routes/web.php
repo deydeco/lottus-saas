@@ -175,6 +175,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/roullete/animals/results', [ResultsController::class, 'resultAnimals']);
     Route::get('/roullete/my-bets', [MybetsController::class, 'getMyBets']);
     Route::get('/roullete/view-ticket', [MybetsController::class, 'viewTicket']);
+    Route::post('/roullete/pay-ticket', [BetsController::class, 'payTicket']);
+    Route::post('/roullete/cancel-bet', [BetsController::class, 'cancelBet']);
     /* End game-end*/
 
     /*Notifications*/
