@@ -336,6 +336,7 @@ export default function Bets({ onReloadCallBet, bets }) {
                     <button
                       disabled={!betActive}
                       onClick={saveBets}
+                      accessKey='+'
                       className={`flex items-center justify-between ${!betActive ? 'bg-gray-400' : 'bg-green-800'}  text-green-100 rounded-md px-2 py-0.5 w-[auto] hover:opacity-80`}>
                       <FontAwesomeIcon icon="plus-circle" className='text-[16px]' />
                       <span className='ms-1 text-[12px]'>{t("Bet")}</span>

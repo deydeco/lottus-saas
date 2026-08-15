@@ -288,6 +288,7 @@ export default function BetsCombination({ onReloadCallBet, bets, draws, accountP
               <button
                 disabled={(sumCurrentPlays < drawsToShow.length) || (totalAmount < betsAmountMin)}
                 onClick={() => saveBets(betItems[0].lotto_id)}
+                accessKey='+'
                 className={`float-end ${(sumCurrentPlays < drawsToShow.length) || (totalAmount < betsAmountMin) ? 'bg-gray-400' : 'bg-green-800'} rounded-lg px-2 text-green-100`}>
                 <FontAwesomeIcon icon="plus-circle" /> {t('Bet')}
               </button>

@@ -3,8 +3,10 @@ import PropTypes from 'prop-types';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import axios from 'axios';
 import PrimaryButton from '@/Components/PrimaryButton';
+import TextInput from '@/Components/TextInput';
 import Alert from '@/Components/Alert';
 import Processing from '@/Components/Processing';
+import { fixNumber } from "@/Utils/Formats";
 import { useTranslation } from '../../../../TranslationContext';
 
 export default function AnimalCombination({ lottery, folder, finalSelectionCombination, idLotto, onReloadCallBet, handleCheckAllCombination, betsTemp /*, setCheckedDraws*/ }) {
@@ -18,6 +20,7 @@ export default function AnimalCombination({ lottery, folder, finalSelectionCombi
   const [processing, setProcessing] = useState(false);
   const [isAdd, setIsAdd] = useState(false);
   const [error, setError] = useState(null);
+  const [lastNumber, setLastNumber] = useState(0);
   const [alert, setAlert] = useState({
     show: false,
     title: '',
@@ -39,7 +42,7 @@ export default function AnimalCombination({ lottery, folder, finalSelectionCombi
    * Fixes: numberToSelect.includes is not a function
    */
   const numberBetsTemp = () => {
-    setNumberToSelect([]);
+    // setNumberToSelect([]);
     betsTemp.map((a) => {
       if (a.lotto_id === parseInt(idLotto) && a.draw_id === parseInt(finalSelectionCombination[0])) {
         selectAnimal(a.number);
@@ -51,7 +54,14 @@ export default function AnimalCombination({ lottery, folder, finalSelectionCombi
     setLoading(true);
     try {
       const response = await axios.get(`/roullete/list?type=${idLotto}`);
-      setAnimals(response.data);
+      const animals = response.data;
+      setAnimals(animals);
+      if (Array.isArray(animals) && animals.length > 0) {
+        const lastAnimal = animals[animals.length - 1];
+        const numberLastAnimal = lastAnimal.number;
+        setLastNumber(numberLastAnimal);
+      }
+
       if (onReloadCallBet) {
         onReloadCallBet();
       }
@@ -74,7 +84,50 @@ export default function AnimalCombination({ lottery, folder, finalSelectionCombi
     }
     numberBetsTemp();
 
+    const fieldNumber = document.querySelector('#number_bet');
+    if (drawsSelected.length > 0) {
+      setTimeout(() => {
+        fieldNumber.focus();
+      }, 500);
+    }
+
   }, [finalSelectionCombination]);
+
+  function handleKeyPress(event) {
+    if (event.key === 'Enter') {
+      fetchAddBetManual();
+    }
+  }
+
+  async function fetchAddBetManual() {
+    clearTimeout(alertTimeout);
+    try {
+      const numberBetEl = document.querySelector('#number_bet');
+      const number_bet = numberBetEl.value;
+      if (numberBetEl) {
+        // Validar que number_bet no esté vacío, no sea sólo espacios, sea numérico y no supere lastNumber
+        if (
+          number_bet &&
+          number_bet.trim() !== '' &&
+          !isNaN(number_bet) &&
+          Number(number_bet) > 0 &&
+          Number(number_bet) <= lastNumber
+        ) {
+          selectAnimal(fixNumber(number_bet));
+        }
+        numberBetEl.value = '';
+      }
+
+      if (!numberBetEl) {
+        setIsAdd(false);
+        return;
+      }
+
+    } catch (e) {
+      console.error('No fue posible agregar el numero' + e.message);
+    }
+  }
+
 
   async function fetchAddBet() {
     clearTimeout(alertTimeout);
@@ -84,6 +137,8 @@ export default function AnimalCombination({ lottery, folder, finalSelectionCombi
       setIsAdd(true);
       selectedNumbers = [...numberToSelect];
       setNumberToSelect(selectedNumbers);
+      setIsAdd(true);
+
       const data = {
         lotteryBet: lottery,
         idLotteryBet: idLotto,
@@ -172,11 +227,24 @@ export default function AnimalCombination({ lottery, folder, finalSelectionCombi
               <Processing show={processing} className="" context={`${t('Processing')}...`} classContext='font-bold' />
               <div className="xl:text-xl text-md font-bold mb-1 border-b text-indigo-600">
                 <div className="hidden">{t("Numbers")} ({animals.length})</div>
-                <div className="flex mb-2 rounded-md xl:justify-end">
+
+                <div className="flex mb-2 rounded-md xl:justify-between">
+                  <TextInput
+                    id="number_bet"
+                    name="number_bet"
+                    disabled={drawsSelected.length === 0}
+                    placeholder={t("Add number")}
+                    type="text"
+                    minLength={2}
+                    maxLength={2}
+                    className="text-center xl:placeholder:text-[12px] placeholder:text-gray-300"
+                    onKeyUp={handleKeyPress}
+                  />
                   <PrimaryButton
                     id="btn_add_bet"
                     name="btn_add_bet"
                     disabled={btnAddBet}
+                    accessKey='a'
                     className="flex justify-center xl:w-auto w-[100%]"
                     onClick={fetchAddBet}
                   >

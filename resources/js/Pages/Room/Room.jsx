@@ -108,7 +108,7 @@ export default function Room() {
         handleCheckAll();
         setCheckedDraws([]);
         dispatch({ type: 'SET_DRAWS', payload: [] });
-                setTabActive('plays');
+        setTabActive('plays');
       }
 
       dispatch({ type: 'SET_DRAWS', payload: response.data[0] || [] });

@@ -56,6 +56,10 @@ export default function TheGoldCombination() {
   const [openModalInfo, setOpenModalInfo] = useState(false);
   // Cambia el estado inicial a null para saber si debe ser asignado después
   const [activeLotteryTab, setActiveLotteryTab] = useState(null);
+
+  // Nuevo estado: tab bloqueados si bets tiene apuestas (al menos una)
+  const [lotteryTabsLocked, setLotteryTabsLocked] = useState(false);
+
   const {
     checkedDrawsCombination,
     allCheckedCombination,
@@ -67,8 +71,22 @@ export default function TheGoldCombination() {
 
   const timeDrawsRef = React.useRef();
 
+  // Revisar si se debe bloquear/desbloquear los tabs loteria basandonos en bets
+  useEffect(() => {
+    let hasBets = false;
+    // bets tiene la forma: [[lottery1, [bets...]], [lottery2, [bets...]], ...]
+    if (bets && Array.isArray(bets)) {
+      for (let i = 0; i < bets.length; i++) {
+        if (Array.isArray(bets[i]) && Array.isArray(bets[i][1]) && bets[i][1].length > 0) {
+          hasBets = true;
+          break;
+        }
+      }
+    }
+    setLotteryTabsLocked(hasBets);
+  }, [bets]);
+
   // Para que el tab de la lotería por defecto esté seleccionado visualmente
-  // Si activeLotteryTab es null y tienes lotteries cargados, lo seleccionas automáticamente al primero activo/desbloqueado
   useEffect(() => {
     if (
       activeLotteryTab === null &&
@@ -122,6 +140,7 @@ export default function TheGoldCombination() {
         handleCheckAllCombination();
         setCheckedDrawsCombination([]);
         dispatch({ type: 'SET_DRAWS', payload: [] });
+        setTabActive('plays');
       }
 
       dispatch({ type: 'SET_DRAWS', payload: response.data[0] || [] });
@@ -194,11 +213,13 @@ export default function TheGoldCombination() {
     fetchLotteries();
     return () => {
       if (timeDrawsRef.current) clearTimeout(timeDrawsRef.current);
+      setTabActive('plays');
     };
   }, []);
 
   // Manejar cuando cambia el tab de lottery
   const handleLotteryTabChange = (lottery) => {
+    if (lotteryTabsLocked) return; // Bloquea el cambio cuando hay apuestas temporales
     setActiveLotteryTab(lottery.id);
     dispatch({ type: 'SET_FOLDER', payload: lottery.folder });
     fetchDraws(lottery.id, lottery.name);
@@ -229,29 +250,36 @@ export default function TheGoldCombination() {
     <div className="flex flex-wrap gap-2 text-[13px]">
       {lotteries
         .filter(lottery => lottery.active === 1 && lottery.is_blocked === 0)
-        .map((lottery) => (
-          <button
-            key={lottery.id}
-            className={`px-2 rounded-md border transition-all duration-200
-                ${activeLotteryTab === lottery.id
+        .map((lottery) => {
+          const isSelected = activeLotteryTab === lottery.id;
+          return (
+            <button
+              key={lottery.id}
+              className={`px-2 rounded-md border transition-all duration-200
+                ${isSelected
                   ? 'bg-blue-600 text-white font-bold border-blue-700'
                   : 'bg-blue-200 text-blue-800 border-blue-200 hover:bg-blue-300'
                 }
+                ${lotteryTabsLocked && !isSelected ? 'opacity-60 cursor-not-allowed pointer-events-none' : ''}
               `}
-            style={{ minWidth: 100 }}
-            onClick={() => handleLotteryTabChange(lottery)}
-          >
-            <span className="flex items-center gap-2">
-              <img
-                src={getImage('logo_' + lottery.folder, lottery.folder)}
-                alt={lottery.name}
-                className="w-7 h-7 object-contain rounded-full border border-blue-200 bg-white shadow-sm"
-                style={{ minWidth: '1.75rem', minHeight: '1.75rem', maxWidth: '28px', maxHeight: '28px' }}
-              />
-              <span className="truncate">{lottery.name}</span>
-            </span>
-          </button>
-        ))}
+              style={{ minWidth: 100 }}
+              onClick={() => handleLotteryTabChange(lottery)}
+              disabled={lotteryTabsLocked && !isSelected}
+              tabIndex={lotteryTabsLocked && !isSelected ? -1 : 0}
+              title={lotteryTabsLocked && !isSelected ? t('Complete your plays to change the lottery') : undefined}
+            >
+              <span className="flex items-center gap-2">
+                <img
+                  src={getImage('logo_' + lottery.folder, lottery.folder)}
+                  alt={lottery.name}
+                  className="w-7 h-7 object-contain rounded-full border border-blue-200 bg-white shadow-sm"
+                  style={{ minWidth: '1.75rem', minHeight: '1.75rem', maxWidth: '28px', maxHeight: '28px' }}
+                />
+                <span className="truncate">{lottery.name}</span>
+              </span>
+            </button>
+          );
+        })}
     </div>
   );
 
@@ -300,6 +328,12 @@ export default function TheGoldCombination() {
                   </button>
                   <span className='pe-4 hidden'>{t("Agency")}</span>
                   {lotteriesTabs}
+                  {lotteryTabsLocked && (
+                    <span className="ml-2 text-xs text-yellow-700 align-middle">
+                      <FontAwesomeIcon icon="lock" className="mr-1" />
+                      {t('Finish or cancel your plays to change the lottery.')}
+                    </span>
+                  )}
                 </>
               }
 
