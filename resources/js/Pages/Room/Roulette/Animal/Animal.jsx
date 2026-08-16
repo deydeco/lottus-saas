@@ -64,6 +64,30 @@ export default function Animal({ lottery, folder, finalSelection, idLotto, onRel
       fetchAnimals();
       setNumberToSelect([]);
     }
+
+    // Esperar que los inputs existan, y enfocar number_bet si amount_bet cumple monto, sino enfocar amount_bet
+    const focusInputsWhenReady = (retries = 10) => {
+      const numberBetInput = document.querySelector('#number_bet');
+      const amountBetInput = document.querySelector('#amount_bet');
+      if (!numberBetInput || !amountBetInput) {
+        if (retries > 0) {
+          setTimeout(() => focusInputsWhenReady(retries - 1), 100);
+        }
+        return;
+      }
+      // Solo aplicamos lógica si drawsSelected tiene seleccionados
+      if (drawsSelected.length > 0) {
+        const amountVal = parseFloat(amountBetInput.value);
+        if (!isNaN(amountVal) && amountVal >= minAmount) {
+          // amount_bet es válido, hacer focus a number_bet
+          setTimeout(() => { numberBetInput.focus(); }, 100);
+        } else {
+          // amount_bet no cumple, hacer focus allí
+          setTimeout(() => { amountBetInput.focus(); }, 100);
+        }
+      }
+    };
+    setTimeout(() => focusInputsWhenReady(), 10);
   }, [finalSelection]);
 
   let alertTimeout;
@@ -89,6 +113,7 @@ export default function Animal({ lottery, folder, finalSelection, idLotto, onRel
 
   async function fetchAddBet() {
     clearTimeout(alertTimeout);
+    setAlert({ show: false });
     try {
       setProcessing(true);
       const modalityEl = document.querySelector('#modality');
@@ -150,7 +175,54 @@ export default function Animal({ lottery, folder, finalSelection, idLotto, onRel
 
       const response = await axios.post('/roullete/add-bet-temp', data);
 
+      // Verifica si la respuesta incluye mensajes para los números apostados
       if (response && response.data.success) {
+        // Mostramos mensajes personalizados si están presentes en la respuesta
+        if (
+          response.data.notAcceptedNumbers &&
+          Array.isArray(response.data.notAcceptedNumbers)
+        ) {
+          const notAcceptedItems = response.data.notAcceptedNumbers.map((msgObj, idx) => {
+            const animal = `${t(msgObj.name)} (${msgObj.number})`;
+            const draw = msgObj.draw;
+            const message = msgObj.message;
+            // Creamos un elemento de lista con información relevante
+            return (
+              <li key={idx}>
+                <strong>{animal}</strong> - {draw} <br />
+                {message}
+              </li>
+            );
+          });
+
+          // Solo mostrar la lista/alerta si hay algún elemento en notAcceptedItems
+          if (notAcceptedItems.length > 0) {
+            const notAcceptedList = (
+              <ul style={{ paddingLeft: '1.2em', listStyleType: 'disc' }}>
+                {notAcceptedItems}
+              </ul>
+            );
+
+            setAlert({
+              show: true,
+              title: t('Numbers Not Accepted'),
+              message: notAcceptedList,
+              type: 'warning'
+            });
+
+          } else {
+            setAlert({
+              show: true,
+              title: t('Add number'),
+              message: t('Number(s) added successfully'),
+              type: 'success'
+            });
+          }
+          alertTimeout = setTimeout(() => {
+            setAlert({ show: false });
+          }, 10000);
+        }
+
         if (onReloadCallBet) {
           onReloadCallBet();
         }
@@ -188,6 +260,7 @@ export default function Animal({ lottery, folder, finalSelection, idLotto, onRel
 
   function selectAnimal(value) {
     const modalityEl = document.querySelector('#modality');
+
     setNumberToSelect((prev) => {
       if (prev.includes(value)) {
         const selected = prev.filter((v) => v !== value);
@@ -206,6 +279,13 @@ export default function Animal({ lottery, folder, finalSelection, idLotto, onRel
         return changeBet;
       }
     });
+  }
+
+  function changeToNumberField(event) {
+    const numberBet = document.querySelector('#number_bet');
+    if (event.key === 'Enter') {
+      numberBet.focus();
+    }
   }
 
   function handleKeyPress(event) {
@@ -315,6 +395,7 @@ export default function Animal({ lottery, folder, finalSelection, idLotto, onRel
                       placeholder={t("Add amount")}
                       type="number"
                       step="1"
+                      onKeyUp={changeToNumberField}
                       min={minAmount}
                       max={maxAmount}
                       className="text-center xl:placeholder:text-[12px] placeholder:text-gray-300"
