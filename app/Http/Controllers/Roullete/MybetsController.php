@@ -435,7 +435,8 @@ class MybetsController extends Controller
                         $animal = $bet->number;
                         $name = $bet->name;
                     }
-                    $monto = number_format($bet->amount, 2, ',', '.');
+                    // $monto = number_format($bet->amount, 2, ',', '.');
+                    $monto = $bet->amount;
                     $totalVenta += (float)$bet->amount;
                     $jugada = [
                         'animal' => $animal,
@@ -543,17 +544,16 @@ class MybetsController extends Controller
                 $lines[] = $tituloGrupo;
 
                 $jugadas = $grupo['jugadas'];
-
                 // Una sola columna, con número, nombre y monto tabulados
                 foreach ($jugadas as $jugada) {
                     // Suponiendo que 'animal' = número, 'name' = nombre, 'monto' = monto.
                     $numero = isset($jugada['animal']) ? $jugada['animal'] : '';
-                    $nombre = isset($jugada['name']) ? $jugada['name'] : '';
+                    $nombre = isset($jugada['name']) ? mb_substr($jugada['name'], 0, 11, 'UTF-8') : '';
                     $monto = isset($jugada['monto']) ? $jugada['monto'] : '';
 
                     // Marcar ganador si corresponde
                     $linea = sprintf(
-                        "%-2s\t%-12s\t%6s",
+                        "%-2s\t%-10s\t%2s",
                         $numero,
                         $nombre,
                         $this->formatAmount((float)$monto, $user['language'])

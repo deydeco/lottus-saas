@@ -189,10 +189,11 @@ class BetsController extends Controller
                     }
                     foreach ($data->numberBet as $num) {
                         $ani = $this->fixNumber($num);
-                        $numbers = Animal::where('number','=', $ani)->
-                            where('lotto_id', $data->idLotteryBet)->first();
+                        $numbers = Animal::where('number', '=', $ani)
+                            ->where('lotto_id', $data->idLotteryBet)
+                            ->first();
 
-                        /*Balanceador*/
+                        /* Balanceador */
                         $validation = $balancer->validateBet(
                             $data->idLotteryBet,
                             $draw->id,
@@ -212,6 +213,24 @@ class BetsController extends Controller
                             continue;
                         }
 
+                        // Verificar monto máximo permitido según el balanceador
+                        $montoSolicitado = floatVal($data->amountBet);
+                        $montoMaximoPermitido = isset($validation['amount_available']) ? floatVal($validation['amount_available']) : $montoSolicitado;
+
+                        // Si no hay disponibilidad (<= 0), no registrar y mostrar mensaje
+                        if ($montoMaximoPermitido <= 0) {
+                            $notAcceptedNumbers[] = [
+                                'number' => $numbers->number,
+                                'name' => $numbers->name,
+                                'message' => "No fue registrado porque falta de disponibilidad de apuesta.",
+                                'draw' => $draw->description
+                            ];
+                            continue;
+                        }
+
+                        // Si el monto solicitado es mayor que el máximo permitido, solo registrar el máximo permitido (sin mensaje)
+                        $montoARegistrar = ($montoMaximoPermitido < $montoSolicitado) ? $montoMaximoPermitido : $montoSolicitado;
+
                         $register = [
                             'lotto_id' => $data->idLotteryBet,
                             'draw_id' => $draw->id,
@@ -219,7 +238,7 @@ class BetsController extends Controller
                             'hour_draw' => $draw->hours,
                             'number' => $numbers->number,
                             'name' => $numbers->name,
-                            'amount' => $data->amountBet,
+                            'amount' => $montoARegistrar,
                             'date_bet' => $now->toDateString(),
                             'hour_bet' => $now->toTimeString(),
                             'user_id' => Auth::user()->id
@@ -229,9 +248,9 @@ class BetsController extends Controller
                             ->where('lotto_id', $data->idLotteryBet)
                             ->where('draw_id', $draw->id)->first();
 
-                        if($bets) {
+                        if ($bets) {
                             $bets->update([
-                                'amount' => $bets->amount + $data->amountBet,
+                                'amount' => $bets->amount + $montoARegistrar,
                             ]);
                         } else {
                             BetsTemp::create($register);

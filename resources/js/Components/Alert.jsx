@@ -64,7 +64,7 @@ export default function Alert({
       )}
 
       <div className={`flex-auto text-[12px] !max-w-[360px] px-4 py-4 rounded-md ${title ? 'rounded-ss-none rounded-se-none' : ''} items-center ms:items-center justify-center bg-white`}>
-        {value ? value : children}
+        <>{value ? value : children}</>
       </div>
     </div>
   );

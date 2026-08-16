@@ -49,16 +49,26 @@ class BetBalancerService
 
         $newAnimalTotal = $currentAnimalTotal + $betAmount;
 
-        // Chequeo estricto por máximo permitido por número de la lotería
+        // Permite agregar lo máximo disponible, pero si el disponible es 0, muestra mensaje de no disponibilidad
+        $maxAvailable = max(0, (float)$lottery->maximum_bet - $currentAnimalTotal);
+
         if ($newAnimalTotal > (float)$lottery->maximum_bet) {
-            // Calcular cuánto puede apostar todavía
-            $maxAvailable = max(0, (float)$lottery->maximum_bet - $currentAnimalTotal);
-            return [
-                'allowed' => false,
-                'message' => "Ha alcanzado el máximo permitido para el número {$animalNumber} en este sorteo. Puede apostar máximo: $" . number_format($maxAvailable, 2),
-                'max_available' => round($maxAvailable, 2)
-            ];
+            if ($maxAvailable <= 0) {
+                return [
+                    'allowed' => false,
+                    'message' => "No hay disponibilidad para el número {$animalNumber} en este sorteo.",
+                    'max_available' => 0
+                ];
+            } else {
+                return [
+                    'allowed' => true,
+                    'partial' => true,
+                    'message' => "Solo puede apostar un máximo de $" . number_format($maxAvailable, 2) . " para el número {$animalNumber} en este sorteo, fue ajustado automáticamente.",
+                    'max_available' => round($maxAvailable, 2)
+                ];
+            }
         }
+
 
         return ['allowed' => true];
     }
