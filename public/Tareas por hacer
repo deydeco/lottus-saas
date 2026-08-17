@@ -1,0 +1,37 @@
+Seccion de Apuestas combinadas:
+	- en la hora de los sorteos, colocar opcion para duplicar la jugada ya sea en otro sorteos o en todos los sorteos seleccionados, asi como la opcion de cambiar monto y sorteos.
+	- Mostrar una vista del ticket antes de registrar la jugada, es decir mostrar el ticket desde la tabla betCombinationTemp (Colocar la opcion en la parte superior, es decir en la botonera de remover todo y apostar todo)
+	- Repetir jugada anterior (Aqui se debera usar el serial del ticket para localizar los numeros y montos para asignar a los sorteos selecionados). Colocar opcion antes del icono del afiche, posible menu desplegable como el dropdown de gestion de caja.
+
+Seccion Apuestas simples:
+	- En la seccion de jugadas sin procesar, habilitar la opcion de cambios de todos los numero (Monto, y asignacion de sorteos, ya es de forma general)
+	- Mostrar una vista del ticket antes de registrar la jugada, es decir mostrar el ticket desde la tabla betTemp (Colocar la opcion en la parte superior, es decir en la botonera de remover todo y apostar todo)
+	- Repetir jugada anterior (Aqui se debera usar el serial del ticket para localizar los numeros y montos para asignar a los sorteos selecionados). Colocar opcion antes del icono del afiche, posible menu desplegable como el dropdown de gestion de caja.
+	- Validar que al momento de hacer cambio de numero a una loteria diferente el mismo exista, ejemplo, en el caso de guacharo activo, si el numero que quiero cambiar o asignar a otra loteria es mayor a al numero de otras loterias como loto activo, la grangita... no debera aparecer en el listado de loterias, solo las loterias con ese numero asi no se llamen igual los animales, en este caso si el numero a cambia es 40 solo debera mostrase loto chaima y viceversa.
+
+Seccion de gestion y reportes de tickets (Tickets)
+	- Agregar el listado de apuestas combinadas para pagos y cancelaciones.
+	- Anexar la vista de ticket.
+	- En montos generados colocar el monto aparte de las apuestas combinadas y luego un monto total, es decir, seccionar los montos de apuestas de animalitos (Monto Simple/Monto Combinado/Total).
+	- Habilitar la opcion para saber si la jugada de la apuesta combinada es ganadora y cuanto es el monto a cobrar.
+	- Validar si el ticket no es ganador y el sorteo ha pasado no se muestre el boton cancelar.
+	- Agregar boton para exportar excel o PDF del reporte solicitado.
+
+Seccion de Matriz de control de admisión (Gestion de animalitos)
+	- Agregar por cada sorteo de animalitos el monto restringido, es decir si en el sorteo de las 8am el toro posee un limite de jugada de 2000bs puedo variar ese monto para la jugada de las 9am u otros sorteos, ya sea por un monto inferior o superior, pero por defecto que el monto limite de animalitos sea agregado por defecto desde la restriccion de la loteria.
+
+
+-------------------------------------------
+
+Seccion de Buscar & Administrar Ticket (Triples)
+	- Corregir montos asignados a cada numero segun su hora de sorteo, ya que esta mostrando montos superiores por numero, revisar ticket 100067.
+	- verificar porque se muestar el boton Cancelar ticket si el ticket es ganador sin pagar o ya paso el sorteo (Verificar si en verdad es ganador)
+
+Seccion de Tickets Registrados Hoy (Triples)
+	- Verificar cuando selecciono un tab de loteria se muestre solo la informacion de esa loteria, es decir si selecciono "Chance A" solo debe mostrarme los numeros jugados del mismo por ticket, ya que me muestra la misma informacion para todos los tabs.
+	- Revisar el endpoint de calculo del monto jugado, creo que es superior al mismo, mismo problema de la tarea anterior.
+
+Nuevo: Agregar Seccion de Resumen de jugada, asi como (Gestión y Reporte de Tickets de animalitos), esto para comprobar montos de ventas, premiacion y ganancias
+
+Seccion (Backend - Triples)
+	- Se debe verificar tanto el triple como el TERMINAL del triple para saber que ticket son ganadores, ya que solo funciona para el triple.
