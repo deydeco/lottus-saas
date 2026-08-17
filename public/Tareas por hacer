@@ -35,3 +35,20 @@ Nuevo: Agregar Seccion de Resumen de jugada, asi como (Gestión y Reporte de Tic
 
 Seccion (Backend - Triples)
 	- Se debe verificar tanto el triple como el TERMINAL del triple para saber que ticket son ganadores, ya que solo funciona para el triple.
+
+
+
+---------------------------------------------
+
+Seccion Clientes Admin/Operadores
+	- En gestion de usuario, tener la opcion de agregar operadores y alli mostrar la gestion de operadores como:
+		* Crear operadores
+		* lista de operadores:
+			* Modificar datos (datos personales y contraseñas)
+			* Mostrar gestion de caja (Monitores/reporte por fecha)
+
+Seccion Caja
+	- Quitar la opcion de acceso dentro de la sesion del cliente admin ya que se habilitará una sesion por operador
+
+Seccion Acceso
+	- En la seccion de acceso colocar opcion de acceso (Admin/Operador)
