@@ -16,7 +16,7 @@ class CheckWinningTickets extends Command
      *
      * @var string
      */
-    protected $signature = 'tickets:check-winners';
+    protected $signature = 'app:check-winners';
 
     /**
      * Descripción del comando.

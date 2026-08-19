@@ -24,12 +24,12 @@ Seccion de Matriz de control de admisión (Gestion de animalitos)
 -------------------------------------------
 
 Seccion de Buscar & Administrar Ticket (Triples)
-	- Corregir montos asignados a cada numero segun su hora de sorteo, ya que esta mostrando montos superiores por numero, revisar ticket 100067.
+	(LISTO)- Corregir montos asignados a cada numero segun su hora de sorteo, ya que esta mostrando montos superiores por numero, revisar ticket 100067.
 	- verificar porque se muestar el boton Cancelar ticket si el ticket es ganador sin pagar o ya paso el sorteo (Verificar si en verdad es ganador)
 
 Seccion de Tickets Registrados Hoy (Triples)
-	- Verificar cuando selecciono un tab de loteria se muestre solo la informacion de esa loteria, es decir si selecciono "Chance A" solo debe mostrarme los numeros jugados del mismo por ticket, ya que me muestra la misma informacion para todos los tabs.
-	- Revisar el endpoint de calculo del monto jugado, creo que es superior al mismo, mismo problema de la tarea anterior.
+	(LISTO)- Verificar cuando selecciono un tab de loteria se muestre solo la informacion de esa loteria, es decir si selecciono "Chance A" solo debe mostrarme los numeros jugados del mismo por ticket, ya que me muestra la misma informacion para todos los tabs.
+	(LISTO)- Revisar el endpoint de calculo del monto jugado, creo que es superior al mismo, mismo problema de la tarea anterior.
 
 Nuevo: Agregar Seccion de Resumen de jugada, asi como (Gestión y Reporte de Tickets de animalitos), esto para comprobar montos de ventas, premiacion y ganancias
 
