@@ -667,6 +667,38 @@ function SearchManageTicketModalContent({
                       } else {
                         displayDraw = drawKey;
                       }
+
+                      // 1. Identificamos los IDs exactos de Lotería y Sorteo para el bloque actual
+                      const sampleBet = numbers[0]?.bets[0];
+                      const currentLotteryId = sampleBet?.raffle?.lottery_id || sampleBet?.raffle?.lottery?.id;
+                      const currentRaffleId = sampleBet?.raffle_id || sampleBet?.raffle?.id;
+
+                      const numberToTotalAmount = {};
+
+                      numbers.forEach(({ number, bets }) => {
+                        const processedBetIds = new Set();
+
+                        bets.forEach((bet) => {
+                          const betLotteryId = bet.raffle?.lottery_id || bet.raffle?.lottery?.id;
+                          const betRaffleId = bet.raffle_id || bet.raffle?.id;
+
+                          // 2. Condicionamos que la apuesta pertenezca únicamente a ESTA Lotería y ESTE Sorteo
+                          const matchesLottery = !currentLotteryId || betLotteryId === currentLotteryId;
+                          const matchesRaffle = !currentRaffleId || betRaffleId === currentRaffleId;
+
+                          const betId = bet.id || JSON.stringify(bet);
+
+                          if (matchesLottery && matchesRaffle && !processedBetIds.has(betId)) {
+                            processedBetIds.add(betId);
+
+                            if (!numberToTotalAmount[number]) {
+                              numberToTotalAmount[number] = 0;
+                            }
+                            numberToTotalAmount[number] += parseFloat(bet.amount) || 0;
+                          }
+                        });
+                      });
+
                       return (
                         <div key={drawKey} className="mb-2">
                           <div className='flex justify-between'>
@@ -680,33 +712,28 @@ function SearchManageTicketModalContent({
                                 {t('Draw')}: {displayDraw}
                               </span>
                               <span className="text-xs text-slate-400 font-medium">
-                                {numbers.length} {numbers.length === 1 ? t('bet') : t('bets')}
+                                {Object.keys(numberToTotalAmount).length} {Object.keys(numberToTotalAmount).length === 1 ? t('bet') : t('bets')}
                               </span>
                             </div>
                           </div>
                           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6 gap-1.5">
-                            {numbers.map(({number, bets}) => {
-                              const amount = bets.length === 1
-                                ? parseFloat(bets[0].amount).toFixed(2)
-                                : bets.reduce((acc, b) => acc + parseFloat(b.amount), 0).toFixed(2);
-                              return (
-                                <div key={number} className="flex flex-row border border-slate-100 rounded p-1 items-center bg-slate-50 justify-center">
-                                  <span className="font-mono font-bold text-blue-700 text-base block mr-4">
-                                    {number}
-                                  </span>
-                                  x
-                                  <span className="font-semibold text-slate-700 text-sm block ml-4">
-                                    {formatAmount(amount, language)}
-                                  </span>
-
-                                </div>
-                              );
-                            })}
+                            {Object.entries(numberToTotalAmount).map(([number, totalAmount]) => (
+                              <div key={number} className="flex flex-row border border-slate-100 rounded p-1 items-center bg-slate-50 justify-center">
+                                <span className="font-mono font-bold text-blue-700 text-base block mr-4">
+                                  {number}
+                                </span>
+                                x
+                                <span className="font-semibold text-slate-700 text-sm block ml-4">
+                                  {formatAmount(totalAmount, language)}
+                                </span>
+                              </div>
+                            ))}
                           </div>
                         </div>
                       );
                     });
                   })()}
+
                 </div>
               </div>
             </div>
