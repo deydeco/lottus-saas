@@ -33,6 +33,7 @@ class TripleLotteryController extends Controller
         return response()->json($lotteries);
     }
 
+
     /**
      * Obtener resumen de ventas del día y tickets agrupados por lotería (Solo del usuario autenticado).
      */
@@ -40,53 +41,38 @@ class TripleLotteryController extends Controller
     {
         $userId = $request->user()->id;
 
+        // Cargar directamente las relaciones anidadas para evitar re-consultas manuales
         $ticketsToday = TripleTicket::where('user_id', $userId)
             ->whereDate('created_at', now()->today())
             ->where('status', '!=', 'cancelled')
-            ->with(['bets'])
+            ->with(['bets.raffle.lottery'])
             ->get();
-
-        $raffleIds = [];
-        foreach ($ticketsToday as $ticket) {
-            foreach ($ticket->bets as $bet) {
-                if (!in_array($bet->triple_raffle_id, $raffleIds)) {
-                    $raffleIds[] = $bet->triple_raffle_id;
-                }
-            }
-        }
-
-        $raffleModels = [];
-        if (!empty($raffleIds)) {
-            $raffleModels = \App\Models\TripleRaffle::with('lottery')
-                ->whereIn('id', $raffleIds)
-                ->get()
-                ->keyBy('id');
-        }
 
         $dailySummary = [];
         $ticketsByLottery = [];
         $grandTotal = 0;
 
         foreach ($ticketsToday as $ticket) {
-            $betsWithDrawData = [];
-            foreach ($ticket->bets as $bet) {
-                $betArray = $bet->toArray();
-                $raffle = isset($raffleModels[$bet->triple_raffle_id]) ? $raffleModels[$bet->triple_raffle_id] : null;
-                $betArray['draw_time'] = $raffle ? $raffle->draw_time : null;
-                $betArray['draw'] = $raffle ? $raffle->draw : null;
-                $betsWithDrawData[] = $betArray;
-            }
-            $ticketWithBets = $ticket->toArray();
-            $ticketWithBets['bets'] = $betsWithDrawData;
+            // Agrupar previamente las apuestas de este ticket por su Lotería correspondiente
+            $betsGroupedByLottery = [];
 
             foreach ($ticket->bets as $bet) {
-                $raffle = isset($raffleModels[$bet->triple_raffle_id]) ? $raffleModels[$bet->triple_raffle_id] : null;
+                $raffle = $bet->raffle;
                 $lotteryName = $raffle && $raffle->lottery ? $raffle->lottery->name : 'Otra';
                 $drawTime = $raffle ? $raffle->draw_time : 'N/A';
                 $amount = (float) $bet->amount;
 
                 $grandTotal += $amount;
 
+                // Inyectar metadatos directamente a la apuesta para fácil uso en Frontend
+                $betArray = $bet->toArray();
+                $betArray['lottery_name'] = $lotteryName;
+                $betArray['draw_time'] = $drawTime;
+                $betArray['draw'] = $raffle ? $raffle->draw : null;
+
+                $betsGroupedByLottery[$lotteryName][] = $betArray;
+
+                // Acumular Totales para Daily Summary
                 if (!isset($dailySummary[$lotteryName])) {
                     $dailySummary[$lotteryName] = [
                         'lottery_name' => $lotteryName,
@@ -101,18 +87,24 @@ class TripleLotteryController extends Controller
                     $dailySummary[$lotteryName]['raffles'][$drawTime] = 0;
                 }
                 $dailySummary[$lotteryName]['raffles'][$drawTime] += $amount;
+            }
 
+            // Asignar el ticket en tickets_by_lottery CONTENIENDO SOLO LAS APUESTAS DE ESA LOTERÍA
+            $ticketBase = $ticket->toArray();
+
+            foreach ($betsGroupedByLottery as $lotteryName => $betsForThisLottery) {
                 if (!isset($ticketsByLottery[$lotteryName])) {
                     $ticketsByLottery[$lotteryName] = [];
                 }
 
-                $exists = collect($ticketsByLottery[$lotteryName])->contains('id', $ticket->id);
-                if (!$exists) {
-                    $ticketsByLottery[$lotteryName][] = $ticketWithBets;
-                }
+                $ticketForLottery = $ticketBase;
+                $ticketForLottery['bets'] = $betsForThisLottery; // <= AQUÍ SE CORRIGE EL DUPLICADO
+
+                $ticketsByLottery[$lotteryName][] = $ticketForLottery;
             }
         }
 
+        // Formatear array de sorteos
         $formattedSummary = array_map(function ($item) {
             $rafflesArray = [];
             foreach ($item['raffles'] as $time => $tot) {
@@ -131,6 +123,7 @@ class TripleLotteryController extends Controller
             'tickets_by_lottery' => $ticketsByLottery,
         ]);
     }
+
 
     /**
      * Crear un nuevo ticket de lotería con código numérico secuencial.

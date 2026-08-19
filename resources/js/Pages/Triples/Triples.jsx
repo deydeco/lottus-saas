@@ -212,187 +212,254 @@ function TicketsTodayModalContent({
           <X className="w-5 h-5" />
         </button>
       </div>
+
+
       {/* Modal Tabs Bar */}
-      <div className="bg-slate-100 border-b border-slate-200 px-4 pt-3 flex flex-wrap  gap-2  shrink-0">
-        <button
-          onClick={() => setSelectedLotteryFilter('ALL')}
-          className={`px-4 py-2 rounded-lg text-xs font-bold transition-all border-b-2 flex items-center gap-2 whitespace-nowrap ${
-            selectedLotteryFilter === 'ALL'
-              ? 'bg-white border-blue-600 text-blue-600 shadow-sm'
-              : 'bg-[#fff] border-gray-200 text-slate-500 hover:text-slate-800 hover:bg-slate-200/60'
+<div className="bg-slate-100 border-b border-slate-200 px-4 pt-3 flex flex-wrap gap-2 shrink-0">
+  <button
+    type="button"
+    onClick={() => setSelectedLotteryFilter('ALL')}
+    className={`px-4 py-2 rounded-lg text-xs font-bold transition-all border-b-2 flex items-center gap-2 whitespace-nowrap ${
+      selectedLotteryFilter === 'ALL'
+        ? 'bg-white border-blue-600 text-blue-600 shadow-sm'
+        : 'bg-[#fff] border-gray-200 text-slate-500 hover:text-slate-800 hover:bg-slate-200/60'
+    }`}
+  >
+    {t("All Lotteries")}
+  </button>
+  {lotteryKeys.map((key) => {
+    const count = dailyData.tickets_by_lottery[key]?.length || 0;
+    const isSelected = String(selectedLotteryFilter) === String(key);
+
+    return (
+      <button
+        key={key}
+        type="button"
+        onClick={() => setSelectedLotteryFilter(key)}
+        className={`px-4 py-2 rounded-lg text-xs font-bold transition-all border-b-2 flex items-center gap-2 whitespace-nowrap ${
+          isSelected
+            ? 'bg-white border-blue-600 text-blue-600 shadow-sm'
+            : 'bg-[#fff] border-gray-200 text-slate-500 hover:text-slate-800 hover:bg-slate-200/60'
+        }`}
+      >
+        <span>{key}</span>
+        <span
+          className={`px-1.5 py-0.5 text-[10px] rounded-full ${
+            isSelected ? 'bg-blue-100 text-blue-700' : 'bg-slate-200 text-slate-600'
           }`}
         >
-          {t("All Lotteries")}
-        </button>
-        {lotteryKeys.map((key) => {
-          const count = dailyData.tickets_by_lottery[key]?.length || 0;
-          return (
-            <button
-              key={key}
-              onClick={() => setSelectedLotteryFilter(key)}
-              className={`px-4 py-2 rounded-lg text-xs font-bold transition-all border-b-2 flex items-center gap-2 whitespace-nowrap ${
-                selectedLotteryFilter === key
-              ? 'bg-white border-blue-600 text-blue-600 shadow-sm'
-              : 'bg-[#fff] border-gray-200 text-slate-500 hover:text-slate-800 hover:bg-slate-200/60'
-              }`}
-            >
-              <span>{key}</span>
-              <span className={`px-1.5 py-0.5 text-[10px] rounded-full ${
-                selectedLotteryFilter === key ? 'bg-blue-100 text-blue-700' : 'bg-slate-200 text-slate-600'
-              }`}>
-                {count}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-      <div className="p-4 overflow-y-auto space-y-6 flex-1 bg-slate-50/50">
-        {lotteryKeys.length === 0 ? (
-          <div className="text-center py-12 text-slate-400 text-xs">
-            {t("No tickets generated today.")}
-          </div>
-        ) : (
-          lotteryKeys
-            .filter((key) => selectedLotteryFilter === 'ALL' || selectedLotteryFilter === key)
-            .map((lotteryName) => {
-              const ticketsList = dailyData.tickets_by_lottery[lotteryName] || [];
-              if (ticketsList.length === 0) return null;
-              return (
-                <div key={lotteryName} className="space-y-2">
-                  <div className="flex justify-between items-center px-1">
-                    <h4 className="font-bold text-xs uppercase tracking-wider text-slate-500">{lotteryName}</h4>
-                    <span className="text-[11px] text-slate-400 font-semibold">{ticketsList.length} {t("ticket(s)")}</span>
-                  </div>
-                  <div className="bg-white rounded-lg border border-slate-200 divide-y divide-slate-100 shadow-sm">
-                    {ticketsList.map((tck) => {
-                      const isExpanded = expandedTicketId === tck.id;
-                      const betsCount = tck.bets?.length || 0;
-                      return (
-                        <div key={tck.id} className="transition-all">
-                          <button
-                            type="button"
-                            onClick={() => toggleTicketDetails(tck.id)}
-                            className={`w-full p-3 flex items-center justify-between text-left hover:bg-blue-50/50 transition-colors ${
-                              isExpanded ? 'bg-blue-50/40' : ''
-                            }`}
+          {count}
+        </span>
+      </button>
+    );
+  })}
+</div>
+
+<div className="p-4 overflow-y-auto space-y-6 flex-1 bg-slate-50/50">
+  {lotteryKeys.length === 0 ? (
+    <div className="text-center py-12 text-slate-400 text-xs">
+      {t("No tickets generated today.")}
+    </div>
+  ) : (
+    lotteryKeys
+      .filter((key) => selectedLotteryFilter === 'ALL' || String(selectedLotteryFilter) === String(key))
+      .map((lotteryName) => {
+        const ticketsList = dailyData.tickets_by_lottery[lotteryName] || [];
+        if (ticketsList.length === 0) return null;
+
+        return (
+          <div key={lotteryName} className="space-y-2">
+            <div className="flex justify-between items-center px-1">
+              <h4 className="font-bold text-xs uppercase tracking-wider text-slate-500">{lotteryName}</h4>
+              <span className="text-[11px] text-slate-400 font-semibold">{ticketsList.length} {t("ticket(s)")}</span>
+            </div>
+            <div className="bg-white rounded-lg border border-slate-200 divide-y divide-slate-100 shadow-sm">
+              {ticketsList.map((tck) => {
+                const isExpanded = expandedTicketId === tck.id;
+
+                // 1. CONDICIÓN 1: Filtrar jugadas pertenecientes estrictamente a esta Lotería
+                const filteredBetsByLottery = (tck.bets || []).filter((bet) => {
+                  const betLottery =
+                    bet.raffle?.lottery?.name ||
+                    bet.lottery_name ||
+                    bet.lottery?.name;
+
+                  return !betLottery || String(betLottery).toUpperCase() === String(lotteryName).toUpperCase();
+                });
+
+                // Suma total por lotería (usando IDs únicos para evitar multiplicaciones)
+                const totalLotteryAmount = (() => {
+                  const seenBetIds = new Set();
+                  return filteredBetsByLottery.reduce((sum, bet) => {
+                    const betId = bet.id || JSON.stringify(bet);
+                    if (!seenBetIds.has(betId)) {
+                      seenBetIds.add(betId);
+                      return sum + (parseFloat(bet.amount) || 0);
+                    }
+                    return sum;
+                  }, 0);
+                })();
+
+                return (
+                  <div key={tck.id} className="transition-all">
+                    <button
+                      type="button"
+                      onClick={() => toggleTicketDetails(tck.id)}
+                      className={`w-full p-3 flex items-center justify-between text-left hover:bg-blue-50/50 transition-colors ${
+                        isExpanded ? 'bg-blue-50/40' : ''
+                      }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="p-2 rounded-lg bg-slate-100 text-slate-600 font-mono text-xs font-bold flex items-center gap-1 border border-slate-200">
+                          <Hash className="w-3.5 h-3.5 text-blue-600" />
+                          <span
+                            className="cursor-pointer"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              viewTicketLocal(tck.ticket_code);
+                            }}
                           >
-                            <div className="flex items-center gap-3">
-                              <div className="p-2 rounded-lg bg-slate-100 text-slate-600 font-mono text-xs font-bold flex items-center gap-1 border border-slate-200">
-                                <Hash className="w-3.5 h-3.5 text-blue-600" />
-                                <span className='cursor-pointer' onClick={(e) => {
-                                  e.stopPropagation();
-                                  viewTicketLocal(tck.ticket_code)
-                                }}>{tck.ticket_code}</span>
-                              </div>
-                              <div>
-                                <div className="flex items-center gap-2">
-                                  <span className="text-xs font-bold text-slate-800">
-                                    {t("Ticket")} #{tck.ticket_code}
-                                  </span>
-                                  {renderStatusBadge(tck.status, tck.paid_at)}
-                                </div>
-                                <span className="text-[11px] text-slate-400">
-                                  {t("Time")}: {new Date(tck.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} • {
-                                    Array.isArray(tck.bets)
-                                      ? new Set(tck.bets.map(bet => bet.number)).size
-                                      : 0
-                                  } {
-                                    Array.isArray(tck.bets)
-                                      ? (new Set(tck.bets.map(bet => bet.number)).size === 1 ? t('bet') : t('bets'))
-                                      : t('bets')
-                                  }
-                                </span>
-                              </div>
-                            </div>
-                            <div className="flex items-center gap-3">
-                              <div className="text-right">
-                                <span className="text-xs font-bold text-emerald-700 block">
-                                  {formatAmount(tck.total_amount, language)}
-                                </span>
-                                <span className="text-[10px] text-blue-600 font-semibold hover:underline">
-                                  {isExpanded ? t('Hide numbers') : t('Show numbers')}
-                                </span>
-                              </div>
-                              {isExpanded ? (
-                                <ChevronUp className="w-4 h-4 text-slate-400" />
-                              ) : (
-                                <ChevronDown className="w-4 h-4 text-slate-400" />
-                              )}
-                            </div>
-                          </button>
-                          {isExpanded && (
-                            <div className="p-3 bg-slate-50 border-t border-slate-100 space-y-2 text-xs">
-                              <div className="text-[11px] font-bold text-slate-500  tracking-wider justify-between flex">
-                                <span className='uppercase'>{t('Played Numbers Detail:')}</span>
-                                <span className="text-blue-600 hover:text-blue-400 cursor-pointer" onClick={() => viewTicketLocal(tck.ticket_code)}><FontAwesomeIcon icon="ticket" /> {t('View ticket')}</span>
-                              </div>
-                              <div className="space-y-4">
-                                {(() => {
-                                  const grouped = groupBetsByDrawAndNumber(tck.bets || []);
-                                  const sortDraw = (arr) => {
-                                    const parseTime = (str) => {
-                                      if (!str) return 0;
-                                      const parts = str.split(':').map(Number);
-                                      if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
-                                      else if (parts.length === 2) return parts[0] * 3600 + parts[1] * 60;
-                                      else return 0;
-                                    };
-                                    return arr.sort((a, b) => parseTime(a.drawTime || a.drawKey) - parseTime(b.drawTime || b.drawKey));
-                                  };
-                                  return sortDraw(grouped).map(({drawKey, draw, drawTime, numbers}) => {
-                                    let displayDraw = '';
-                                    if (draw || drawTime) {
-                                      displayDraw = getDrawDisplayTime({draw, draw_time: drawTime});
-                                    } else {
-                                      displayDraw = drawKey;
-                                    }
-                                    return (
-                                      <div
-                                        key={drawKey}
-                                        className="rounded border border-slate-200 bg-white px-3 pb-2 pt-2 shadow-2xs"
-                                      >
-                                        <div className="font-bold text-slate-700 text-[11px] uppercase tracking-wider mb-2 flex items-center gap-2">
-                                          <span className="text-blue-700">
-                                            {t('Draw')}: {displayDraw}
-                                          </span>
-                                          <span className="text-slate-400 font-medium ml-2">
-                                            {numbers.length} {numbers.length === 1 ? t('bet') : t('bets')}
-                                          </span>
-                                        </div>
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6 gap-1.5">
-                                          {numbers.map(({number, bets}) => {
-                                            const amount = bets.length === 1
-                                              ? parseFloat(bets[0].amount).toFixed(2)
-                                              : bets.reduce((ac, b) => ac + parseFloat(b.amount), 0).toFixed(2);
-                                            return (
-                                              <div key={number} className="flex flex-row border border-slate-100 rounded p-1 items-center bg-slate-50 justify-center">
-                                                <span className="font-mono font-bold text-blue-700 text-base block mr-4">
-                                                  {number}
-                                                </span>
-                                                x
-                                                <span className="font-semibold text-slate-700 text-sm block ml-4">
-                                                  {formatAmount(amount, language)}
-                                                </span>
-                                              </div>
-                                            );
-                                          })}
-                                        </div>
-                                      </div>
-                                    );
-                                  });
-                                })()}
-                              </div>
-                            </div>
-                          )}
+                            {tck.ticket_code}
+                          </span>
                         </div>
-                      );
-                    })}
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-bold text-slate-800">
+                              {t("Ticket")} #{tck.ticket_code}
+                            </span>
+                            {renderStatusBadge(tck.status, tck.paid_at)}
+                          </div>
+                          <span className="text-[11px] text-slate-400">
+                            {t("Time")}: {new Date(tck.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} • {
+                              new Set(filteredBetsByLottery.map((bet) => bet.number)).size
+                            }{' '}
+                            {new Set(filteredBetsByLottery.map((bet) => bet.number)).size === 1
+                              ? t('bet')
+                              : t('bets')}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <div className="text-right">
+                          <span className="text-xs font-bold text-emerald-700 block">
+                            {formatAmount(totalLotteryAmount, language)}
+                          </span>
+                          <span className="text-[10px] text-blue-600 font-semibold hover:underline">
+                            {isExpanded ? t('Hide numbers') : t('Show numbers')}
+                          </span>
+                        </div>
+                        {isExpanded ? (
+                          <ChevronUp className="w-4 h-4 text-slate-400" />
+                        ) : (
+                          <ChevronDown className="w-4 h-4 text-slate-400" />
+                        )}
+                      </div>
+                    </button>
+
+                    {isExpanded && (
+                      <div className="p-3 bg-slate-50 border-t border-slate-100 space-y-2 text-xs">
+                        <div className="text-[11px] font-bold text-slate-500 tracking-wider justify-between flex">
+                          <span className="uppercase">{t('Played Numbers Detail:')}</span>
+                          <span
+                            className="text-blue-600 hover:text-blue-400 cursor-pointer"
+                            onClick={() => viewTicketLocal(tck.ticket_code)}
+                          >
+                            <FontAwesomeIcon icon="ticket" /> {t('View ticket')}
+                          </span>
+                        </div>
+                        <div className="space-y-4">
+                          {(() => {
+                            // 2. CONDICIÓN 2: Agrupar por SORTEO basándonos SOLO en las apuestas de esta lotería
+                            const grouped = groupBetsByDrawAndNumber(filteredBetsByLottery);
+
+                            const sortDraw = (arr) => {
+                              const parseTime = (str) => {
+                                if (!str) return 0;
+                                const parts = str.split(':').map(Number);
+                                if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+                                if (parts.length === 2) return parts[0] * 3600 + parts[1] * 60;
+                                return 0;
+                              };
+                              return arr.sort((a, b) => parseTime(a.drawTime || a.drawKey) - parseTime(b.drawTime || b.drawKey));
+                            };
+
+                            return sortDraw(grouped).map(({ drawKey, draw, drawTime, numbers }) => {
+                              let displayDraw = '';
+                              if (draw || drawTime) {
+                                displayDraw = getDrawDisplayTime({ draw, draw_time: drawTime });
+                              } else {
+                                displayDraw = drawKey;
+                              }
+
+                              return (
+                                <div
+                                  key={drawKey}
+                                  className="rounded border border-slate-200 bg-white px-3 pb-2 pt-2 shadow-2xs"
+                                >
+                                  {/* Encabezado del SORTEO */}
+                                  <div className="font-bold text-slate-700 text-[11px] uppercase tracking-wider mb-2 flex items-center gap-2">
+                                    <span className="text-blue-700">
+                                      {t('Draw')}: {displayDraw}
+                                    </span>
+                                    <span className="text-slate-400 font-medium ml-2">
+                                      {numbers.length} {numbers.length === 1 ? t('bet') : t('bets')}
+                                    </span>
+                                  </div>
+
+                                  {/* Grid de NÚMEROS */}
+                                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6 gap-1.5">
+                                    {numbers.map(({ number, bets }) => {
+                                      // 3. CONDICIÓN 3: Sumar las apuestas que vienen en el array `bets`
+                                      // evitando contar el mismo ID de apuesta más de una vez.
+                                      const seenBetIds = new Set();
+                                      const totalAmount = (bets || []).reduce((acc, b) => {
+                                        const betId = b.id || JSON.stringify(b);
+                                        if (!seenBetIds.has(betId)) {
+                                          seenBetIds.add(betId);
+                                          return acc + (parseFloat(b.amount) || 0);
+                                        }
+                                        return acc;
+                                      }, 0);
+
+                                      const amount = totalAmount.toFixed(2);
+
+                                      if (parseFloat(amount) <= 0) return null;
+
+                                      return (
+                                        <div
+                                          key={`${lotteryName}-${drawKey}-${number}`}
+                                          className="flex flex-row border border-slate-100 rounded p-1 items-center bg-slate-50 justify-center"
+                                        >
+                                          <span className="font-mono font-bold text-blue-700 text-base block mr-4">
+                                            {number}
+                                          </span>
+                                          x
+                                          <span className="font-semibold text-slate-700 text-sm block ml-4">
+                                            {formatAmount(amount, language)}
+                                          </span>
+                                        </div>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
+                              );
+                            });
+                          })()}
+                        </div>
+                      </div>
+                    )}
                   </div>
-                </div>
-              );
-            })
-        )}
-      </div>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })
+  )}
+</div>
+
+
+
       <div className="p-3 bg-white border-t border-slate-200 text-right shrink-0">
         <button
           onClick={onClose}
