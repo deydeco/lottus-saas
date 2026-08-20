@@ -16,7 +16,8 @@ import ScrollToTopButton from "@/Components/ScrollToTopButton";
 import ModalCustom from "@/Components/ModalCustom";
 import BoxManager from "@/Pages/Box/BoxManager";
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-export default function AuthenticatedLayout({ header, children }) {
+import { getImage } from "@/Utils/GetImages";
+export default function AuthenticatedLayout({ header, children, className = '', bgImage = '' }) {
   const { t, changeLanguage, language } = useTranslation();
   const [balance, setBalance] = useState([]);
   const [boxStatus, setBoxStatus] = useState('closed');
@@ -86,7 +87,7 @@ export default function AuthenticatedLayout({ header, children }) {
     useState(false);
 
   return (
-    <div className="h-dvh bg-gray-100 overflow-y-auto">
+    <div className={`h-dvh bg-gray-100 overflow-y-auto`}>
       <ModalCustom
         open={openModalInfo}
         titleModal=''
@@ -631,7 +632,24 @@ export default function AuthenticatedLayout({ header, children }) {
 
       {header && (
 
-        <header className="bg-white shadow">
+        <header
+          className={`bg-white shadow ${className}`}
+          style={
+            bgImage !== ''
+              ? {
+                  backgroundImage: `url(${getImage(bgImage)})`,
+                  backgroundRepeat: 'no-repeat',
+                  backgroundPosition: 'right center',
+                  backgroundSize: 'auto 140px',
+                  // Para aplicar opacidad solo a la imagen de fondo, se usa background-blend-mode con un color semitransparente superpuesto:
+                  backgroundColor: 'rgba(255,255,255,0.6)'
+                }
+              : undefined
+          }
+
+        >
+
+
           <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 mt-[34px]">
             <OfficialRate />
             {header}

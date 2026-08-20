@@ -376,7 +376,12 @@ export default function Animal({ lottery, folder, finalSelection, idLotto, onRel
   return (
     <div className="p-4">
       {alert.show && (
-        <Alert className="mb-4 fixed top-[10%] right-5" typeTitle={alert.type} title={alert.title}>
+        <Alert
+          className="mb-4 z-50 fixed top-[10%] right-5 border-[1px] border-gray-200"
+          typeTitle={alert.type}
+          title={alert.title}
+          onClick={() => setAlert({ ...alert, show: false })}
+        >
           {t(alert.message)}
         </Alert>
       )}

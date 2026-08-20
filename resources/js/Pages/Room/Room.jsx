@@ -242,12 +242,13 @@ export default function Room() {
   return (
     <AuthenticatedLayout
       header={
-        <h2 className="text-xl font-semibold leading-tight text-gray-800">
-          <FontAwesomeIcon icon="gamepad" /> {t("Game room")}
-          <Link href={route('thegoldcombination')}><SecondaryButton className='float-end'>{t('The gold combination')}</SecondaryButton></Link>
+        <h2 className="text-xl font-bold leading-tight text-cyan-700" style={{ textShadow: '0 2px 3px rgba(255,255,255,1)' }}>
+          <FontAwesomeIcon icon='shield-dog' className='text-2xl' /> {t("Little animals")}
+          <Link href={route('thegoldcombination')}><SecondaryButton className='float-end'><FontAwesomeIcon icon='shield-dog' className='text-yellow-700 me-2 text-lg' /> {t('The gold combination')}</SecondaryButton></Link>
           {/* <Link href={route('parlay')}><SecondaryButton className='float-end mr-4'>{t('Parlay')}</SecondaryButton></Link> */}
         </h2>
       }
+      bgImage='banner_selva_right'
     >
       <Head title="Game room" />
 

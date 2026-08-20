@@ -38,6 +38,8 @@ Seccion (Backend - Triples)
 
   - Verficar en el comando si el nuymero triple o terminal es ganador para signar el monto o premio ganado en el campo award de triple_bets
 
+  - revisar porque no esta mostrando los sorteos (100085) el arrendajo A y B, pero el B no se muestra
+
 
 ---------------------------------------------
 

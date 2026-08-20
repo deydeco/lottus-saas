@@ -1112,43 +1112,43 @@ export default function TripleLotteriesApp() {
   };
 
   return (
-    <AuthenticatedLayout header={<h2 className="text-xl font-semibold text-gray-800"></h2>}>
+    <AuthenticatedLayout header={
+      <h2 className="text-xl font-semibold text-gray-800 leading-tight">
+        <div>
+          <h1 className="text-xl font-bold text-slate-800">{t("Sales Terminal - Triple Lotteries")}</h1>
+        </div>
+
+        <div className="flex items-center gap-2 float-end -mt-4">
+          <button
+            onClick={() => setIsResultsModalOpen(true)}
+            className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-2 shadow transition-all"
+          >
+            <BarChart3 className="w-4 h-4" />
+            <span className='hidden xl:flex'>{t('View results')}</span>
+
+          </button>
+
+          <button
+            onClick={() => setIsSearchModalOpen(true)}
+            className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-2 shadow transition-all"
+          >
+            <Search className="w-4 h-4" />
+            <span className='hidden xl:flex'>{t('Search & Manage Ticket')}</span>
+          </button>
+
+          <button
+            onClick={() => setIsModalOpen(true)}
+            className="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-2 shadow transition-all"
+          >
+            <FileText className="w-4 h-4 text-amber-400" />
+            <span className='hidden xl:flex'>{t("Today's Tickets")}</span>
+          </button>
+        </div>
+    </h2>} bgImage='banner_selva_right'>
       <Head title={t('Triples')} />
       <div className="h-[100%] bg-slate-100 p-4 md:p-6 font-sans text-slate-800">
         <div className="max-w-7xl mx-auto space-y-2">
 
-          {/* HEADER & TOP BAR */}
-          <header className="bg-white rounded-xl shadow-sm p-4 border border-slate-200 flex flex-col md:flex-row justify-between items-start md:items-center">
-            <div>
-              <h1 className="text-xl font-bold text-slate-800">{t("Sales Terminal - Triple Lotteries")}</h1>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => setIsResultsModalOpen(true)}
-                className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-2 shadow transition-all"
-              >
-                <Search className="w-4 h-4" />
-                {t('View results')}
-              </button>
-
-              <button
-                onClick={() => setIsSearchModalOpen(true)}
-                className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-2 shadow transition-all"
-              >
-                <Search className="w-4 h-4" />
-                {t('Search & Manage Ticket')}
-              </button>
-
-              <button
-                onClick={() => setIsModalOpen(true)}
-                className="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-2 shadow transition-all"
-              >
-                <FileText className="w-4 h-4 text-amber-400" />
-                {t("Today's Tickets")}
-              </button>
-            </div>
-          </header>
 
           {/* SECTION: DAILY SALES SUMMARY PER LOTTERY & RAFFLE */}
           <section className="bg-white rounded-xl shadow-sm p-4 border border-slate-200">

@@ -585,5 +585,7 @@
   "Canceled": "Cancelado",
   "Finish or cancel your plays to change the lottery.": "Finaliza o cancela tus jugadas para cambiar la lotería.",
   "Pending Payment": "Pendiente de Pago",
+  "Successful bet": "Apuesta exitosa",
+  "Your bet has been successfully generated, under ticket number": "Su apuesta se ha generado correctamente con el número de ticket",
   "Number(s) added successfully": "Numero(s) agregado(s) exitosamente"
 }

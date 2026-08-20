@@ -309,8 +309,25 @@ export default function Bets({ onReloadCallBet, bets }) {
         />
       </ModalCustom>
       {notify.status && (
-        <Alert className="mb-4 fixed z-50 top-[5%] right-[5%] shadow-lg shadow-gray-400" typeTitle={notify.type} title={notify.title}>
-          {t(notify.message)}
+        <Alert className="mb-4 fixed z-50 top-[5%] right-[5%] shadow-lg shadow-gray-400" typeTitle={notify.type} title={t(notify.title)}>
+          {
+            (() => {
+              const translationKeys = [
+                'Your bet has been successfully generated, under ticket number',
+              ];
+              const matchingKey = translationKeys.find(key => notify.message && notify.message.startsWith(key));
+              if (matchingKey) {
+                const variablePart = notify.message.substring(matchingKey.length);
+                return (
+                  <>
+                    {t(matchingKey)}
+                    {variablePart}
+                  </>
+                );
+              }
+              return t(`${notify.message}`);
+            })()
+          }
         </Alert>
       )}
       {error && (
