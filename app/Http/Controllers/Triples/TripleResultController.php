@@ -4,12 +4,13 @@ namespace App\Http\Controllers\Triples;
 
 use App\Http\Controllers\Controller;
 use App\Models\TripleResult;
-use App\Models\TripleLottery;
+use App\Models\TripleLotteryUser;
 use App\Models\TripleTicket;
 use App\Models\TripleBet;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Auth;
 
 class TripleResultController extends Controller
 {
@@ -18,8 +19,9 @@ class TripleResultController extends Controller
      */
     public function getLotteries(): JsonResponse
     {
-        $lotteries = TripleLottery::select('id', 'name', 'status')
+        $lotteries = TripleLotteryUser::select('id', 'name', 'status')
             ->where('status', true)
+            ->where('user_id', Auth::users()->id)
             ->get();
 
         return response()->json([
@@ -60,7 +62,7 @@ class TripleResultController extends Controller
         $date = $request->query('date') ?? Carbon::now('America/Caracas')->format('Y-m-d');
 
         // Traer todas las loterías activas (nombre, logo, id)
-        $lotteries = TripleLottery::select('id', 'name', 'logo')
+        $lotteries = TripleLotteryUser::select('id', 'name', 'logo')
             ->get()
             ->keyBy('name');
 

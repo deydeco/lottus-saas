@@ -36,6 +36,7 @@ Nuevo: Agregar Seccion de Resumen de jugada, asi como (Gestión y Reporte de Tic
 Seccion (Backend - Triples)
 	- Se debe verificar tanto el triple como el TERMINAL del triple para saber que ticket son ganadores, ya que solo funciona para el triple.
 
+  - Verficar en el comando si el nuymero triple o terminal es ganador para signar el monto o premio ganado en el campo award de triple_bets
 
 
 ---------------------------------------------

@@ -85,20 +85,21 @@ class CheckWinningTickets extends Command
                     }
 
                     // Evaluar si la jugada es ganadora
-                    if ($bet->number === $result->winning_number) {
-                        $bet->update(['status' => 'won']);
+                    if (($bet->bet_type === 'triple' && $bet->number === $result->winning_number) || ($bet->bet_type === 'terminal' && $bet->number === substr($result->winning_number, -2))) {
+                        $bet->update(['status' => 'won', 'award' => 6000]);
                         $hasWinningBet = true;
+
                     } else {
-                        $bet->update(['status' => 'lost']);
+                        $bet->update(['status' => 'lost', 'award' => 0]);
                     }
                 }
 
                 // Actualizar estado general del ticket
                 if ($hasWinningBet) {
-                    $ticket->update(['status' => 'won']);
+                    $ticket->update(['status' => 'won', 'award' => 6000 ]);
                 } elseif ($allBetsEvaluated) {
                     // Si todas las jugadas del ticket ya salieron y ninguna ganó, se marca como perdido
-                    $ticket->update(['status' => 'lost']);
+                    $ticket->update(['status' => 'lost', 'award' => 0]);
                 }
             });
 

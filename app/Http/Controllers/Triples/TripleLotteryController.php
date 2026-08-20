@@ -5,11 +5,13 @@ namespace App\Http\Controllers\Triples;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Operators\OperatorTransactionController;
 use App\Models\TripleLottery;
+use App\Models\TripleLotteryUser;
 use App\Models\TripleTicket;
 use App\Models\TripleBet;
 use Illuminate\Http\Request;
 use App\Traits\UtilsTrait;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Auth;
 
 class TripleLotteryController extends Controller
 {
@@ -17,8 +19,55 @@ class TripleLotteryController extends Controller
     /**
      * Obtener todas las loterías con sus sorteos.
      */
+
+    /**
+     * Verifica si el usuario posee información en la tabla TripleLotteryUser.
+     * Si no posee, clona la información de TripleLottery para ese usuario.
+     *
+     * @param int|null $userId
+     * @return void
+     */
+    public function syncUserLotteries()
+    {
+        $user = Auth::user();
+        $userId = $user ? $user->id : null;
+        if (!$userId) {
+            return response()->json(['error' => 'Usuario no autenticado'], 401);
+        }
+
+        $userHasLotteries = TripleLotteryUser::where('user_id', $userId)->exists();
+
+        if (!$userHasLotteries) {
+            $lotteries = TripleLottery::where('is_active', true)->get();
+            $insertData = [];
+
+            foreach ($lotteries as $lottery) {
+                $insertData[] = [
+                    'user_id'     => $userId,
+                    'name'        => $lottery->name,
+                    'is_active'   => $lottery->is_active,
+                    'logo'        => $lottery->logo,
+                    'minimum_bet' => $lottery->minimum_bet,
+                    'maximum_bet' => $lottery->maximum_bet,
+                    'awards_triple'       => $lottery->awards_triple,
+                    'awards_terminal'       => $lottery->awards_terminal,
+                    'awards_termina_aprox'       => $lottery->awards_termina_aprox,
+                    'created_at'  => now(),
+                    'updated_at'  => now(),
+                ];
+            }
+
+            if (!empty($insertData)) {
+                TripleLotteryUser::insert($insertData);
+            }
+        }
+
+        return true;
+    }
+
     public function index()
     {
+        $this->syncUserLotteries();
         $now = now()->setTimezone('America/Caracas');
         $horaLimite = $now->copy()->addMinutes(10)->format('H:i:s');
 
@@ -26,9 +75,69 @@ class TripleLotteryController extends Controller
             $horaLimite = '23:30:00';
         }
 
-        $lotteries = TripleLottery::with(['raffles' => function ($query) use ($horaLimite) {
-            $query->where('is_active', 1)->where('draw_time', '>', $horaLimite);
-        }])->get();
+        $user = Auth::user();
+        $userId = $user ? $user->id : null;
+
+        // Obtén las loterías gestionadas por el usuario, JOIN directo para evitar múltiples consultas
+        $userLotteries = TripleLotteryUser::where('user_id', $userId)
+            ->leftJoin('triple_lotteries as tl', 'triple_lotteries_user.name', '=', 'tl.name')
+            ->select(
+                'triple_lotteries_user.id as user_lottery_id',
+                'triple_lotteries_user.user_id',
+                'triple_lotteries_user.name',
+                'triple_lotteries_user.is_active',
+                'tl.id as lottery_id',
+                'tl.logo',
+                'tl.minimum_bet',
+                'tl.maximum_bet',
+                'tl.awards_triple',
+                'tl.awards_terminal',
+                'tl.awards_termina_aprox'
+            )
+            ->get();
+
+        if ($userLotteries->isEmpty()) {
+            $lotteries = collect();
+        } else {
+            // Consigue IDs de lotería directamente del resultado del JOIN
+            $lotteryIds = $userLotteries->pluck('lottery_id')->filter()->unique()->values()->toArray();
+
+            // Pre-carga TODOS los sorteos de esas loterías en UNA sola consulta y los agrupa por triple_lottery_id
+            $raffles = \App\Models\TripleRaffle::select(
+                    'id',
+                    'triple_lottery_id',
+                    'draw',
+                    'draw_time',
+                    'is_active'
+                )
+                ->whereIn('triple_lottery_id', $lotteryIds)
+                ->where('is_active', true)
+                ->where('draw_time', '>', $horaLimite)
+                ->orderBy('draw_time')
+                ->get()
+                ->groupBy('triple_lottery_id');
+
+            // Mapea las loterías del usuario y une los datos y sorteos
+            $lotteries = $userLotteries->map(function ($userLottery) use ($raffles) {
+                $lotteryId = $userLottery->lottery_id;
+
+                return [
+                    'id' => $userLottery->user_lottery_id,
+                    'name' => $userLottery->name,
+                    'is_active' => $userLottery->is_active,
+                    'logo' => $userLottery->logo,
+                    'minimum_bet' => $userLottery->minimum_bet,
+                    'maximum_bet' => $userLottery->maximum_bet,
+                    'awards_triple' => $userLottery->awards_triple,
+                    'awards_terminal' => $userLottery->awards_terminal,
+                    'awards_termina_aprox' => $userLottery->awards_termina_aprox,
+                    'raffles' => $lotteryId && $raffles->has($lotteryId) ? $raffles->get($lotteryId)->values() : [],
+                ];
+            })->filter(function ($lottery) {
+                // Solo mostrar las loterías del usuario que tengan sorteos activos actualmente disponibles
+                return !empty($lottery['raffles']);
+            })->values();
+        }
 
         return response()->json($lotteries);
     }
