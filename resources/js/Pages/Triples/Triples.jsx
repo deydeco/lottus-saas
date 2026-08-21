@@ -2,7 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import {
   Trash2, Ticket as TicketIcon, Plus, CheckSquare, Square, Loader2,
   X, FileText, BarChart3, RefreshCw, ChevronDown, ChevronUp, Hash,
-  Search, CheckCircle2, Ban, DollarSign, AlertCircle
+  Search, CheckCircle2, Ban, DollarSign, AlertCircle,
+  TimerOff
 } from 'lucide-react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head } from '@inertiajs/react';
@@ -567,6 +568,48 @@ function SearchManageTicketModalContent({
     }
   };
 
+  const drawActiveDate = (dateDraw) => {
+    if (Array.isArray(dateDraw.bets) && dateDraw.bets.length > 0) {
+        // Get all valid draw times (with a valid raffle and draw_time)
+        const drawTimes = dateDraw.bets
+            .map(bet => {
+                if (bet.raffle && bet.raffle.draw_time) {
+                    // Parse draw_time "HH:mm:ss"
+                    const [h, m, s] = bet.raffle.draw_time.split(":").map(Number);
+                    // Set date to today for comparison
+                    const now = new Date();
+                    const drawDate = new Date(
+                        now.getFullYear(),
+                        now.getMonth(),
+                        now.getDate(),
+                        h,
+                        m,
+                        s || 0,
+                        0
+                    );
+                    return {
+                        bet,
+                        drawDate,
+                        drawTimeStr: bet.raffle.draw_time,
+                        display: bet.raffle.draw, // e.g. "10:10 PM"
+                        lotteryName: bet.raffle.lottery?.name
+                    };
+                }
+                return null;
+            })
+            .filter(Boolean);
+
+        if (drawTimes.length > 0) {
+            drawTimes.sort((a, b) => a.drawDate - b.drawDate);
+            // Get the first
+            const first = drawTimes[0];
+            const now = new Date();
+            const isUpcoming = first.drawDate.getTime() >= now.getTime();
+            return  isUpcoming;
+        }
+    }
+  };
+
   return (
     <div className="p-0 flex flex-col h-[85dvh] overflow-auto">
       <ModalCustom
@@ -685,7 +728,7 @@ function SearchManageTicketModalContent({
                     {t("View Ticket")}
                   </button>
 
-                {searchedTicket.paid_at === null && searchedTicket.status !== 'cancelled' && (
+                {searchedTicket.status === 'active' && drawActiveDate(searchedTicket) && (
                   <button
                     type="button"
                     onClick={() => handleCancelTicket(searchedTicket.id)}
@@ -696,7 +739,7 @@ function SearchManageTicketModalContent({
                     {t("Cancel Ticket")}
                   </button>
                 )}
-                {searchedTicket.status !== 'cancelled' && !searchedTicket.paid_at && (
+                {searchedTicket.status === 'won' && searchedTicket.paid_at === null && (
                   <button
                     type="button"
                     onClick={() => handlePayTicket(searchedTicket.id)}
@@ -1088,6 +1131,13 @@ export default function TripleLotteriesApp() {
       return (
         <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700 border border-rose-200 flex items-center gap-1 w-fit">
           <Ban className="w-3.5 h-3.5" /> {t("Cancelled")}
+        </span>
+      );
+    }
+    if (status === 'lost') {
+      return (
+        <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-orange-100 text-orange-700 border border-orange-200 flex items-center gap-1 w-fit">
+          <FontAwesomeIcon icon="times-circle" className="w-3.5 h-3.5" /> {t("Not a winner")}
         </span>
       );
     }
