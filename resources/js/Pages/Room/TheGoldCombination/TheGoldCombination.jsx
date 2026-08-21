@@ -304,7 +304,7 @@ export default function TheGoldCombination() {
           {/* <Link href={route('parlay')}><SecondaryButton className='float-end mr-4'>{t('Parlay')}</SecondaryButton></Link> */}
         </h2>
       }
-      bgImage='banner_selva_right'
+      bgImage='banner_selva_right_animals'
     >
       <Head title={t("The gold combination")} />
       <ModalCustom

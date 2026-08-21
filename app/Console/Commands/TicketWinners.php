@@ -6,6 +6,7 @@ use Illuminate\Console\Command;
 use App\Models\WinningNumber;
 use App\Models\Bets;
 use App\Models\Configuration;
+use App\Models\Lottery;
 use Carbon\Carbon;
 use App\Http\Controllers\Cashier\DepositsController;
 use App\Traits\UtilsTrait;
@@ -34,8 +35,7 @@ class TicketWinners extends Command
     {
 
         $date = $this->argument('date');
-        $configRows = Configuration::where('action', 'PAYOUT_MULTIPLIER')->first();
-        $multiplier = isset($configRows) ? json_decode($configRows->value_numeric) : null;
+        $lotteries = Lottery::get();
 
         $deposits = new DepositsController;
 
@@ -44,7 +44,7 @@ class TicketWinners extends Command
         $winners = WinningNumber::where('date_draw', $currentDate)->orderBy('lotto_id', 'ASC')->orderBy( 'draw_id', 'ASC')->get();
         $result = [];
         $found = [];
-
+        $multiplier = 10;
         foreach ($winners as $key => $value) {
             $drawId = \App\Models\Draw::where('lotto_id', $value->lotto_id)
                 ->where('number_draws', $value->draw_id)
@@ -52,6 +52,14 @@ class TicketWinners extends Command
             $number = $this->fixNumber($value->number);
             $updated = 0;
             if ($drawId) {
+                $multiplier = 0;
+                foreach ($lotteries as $lottery) {
+                    if ($lottery->id == $value->lotto_id) {
+                        $multiplier = (float) $lottery->awards;
+                        break;
+                    }
+                }
+
                 $updated = Bets::where([
                         ['lotto_id', '=', $value->lotto_id],
                         ['draw_id', '=', $drawId],
@@ -88,7 +96,7 @@ class TicketWinners extends Command
         $totalGanadores = count($result);
         $mensaje = "Reporte de ganadores del día:\n";
         $mensaje .= "Total de ganadores: {$totalGanadores}\n";
-        $mensaje .= "Multiplicador aplicado: {$multiplier}\n";
+        // $mensaje .= "Multiplicador aplicado: {$multiplier}\n";
         $mensaje .= "Detalle:\n";
         foreach ($found as $ganador) {
             $mensaje .= "- Lotería ID: {$ganador['lotto_id']}, Sorteo ID: {$ganador['draw_id']}, Número: {$ganador['number']}, Actualizados: {$ganador['updated']}\n";

@@ -12,11 +12,8 @@ class Lottery extends Model
         'draw',
         'minimum_bet',
         'maximum_bet',
-        'awards_triples',
-        'awards_terminal',
-        'awards_terminal_aprox',
         'image',
         'active',
-        'folder',
+        'folder'
     ];
 }

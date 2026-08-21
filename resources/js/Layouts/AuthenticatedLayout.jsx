@@ -640,7 +640,8 @@ export default function AuthenticatedLayout({ header, children, className = '', 
                   backgroundImage: `url(${getImage(bgImage)})`,
                   backgroundRepeat: 'no-repeat',
                   backgroundPosition: 'right center',
-                  backgroundSize: 'auto 140px',
+                backgroundSize: 'auto 120px',
+                  backgroundPositionY: '6px',
                   // Para aplicar opacidad solo a la imagen de fondo, se usa background-blend-mode con un color semitransparente superpuesto:
                   backgroundColor: 'rgba(255,255,255,0.6)'
                 }

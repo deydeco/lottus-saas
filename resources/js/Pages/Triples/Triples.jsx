@@ -1144,7 +1144,7 @@ export default function TripleLotteriesApp() {
             <span className='hidden xl:flex'>{t("Today's Tickets")}</span>
           </button>
         </div>
-    </h2>} bgImage='banner_selva_right'>
+    </h2>} bgImage='banner_right_triple'>
       <Head title={t('Triples')} />
       <div className="h-[100%] bg-slate-100 p-4 md:p-6 font-sans text-slate-800">
         <div className="max-w-7xl mx-auto space-y-2">
