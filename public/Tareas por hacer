@@ -1,4 +1,5 @@
 Seccion de Apuestas combinadas:
+  - Verificar porque al seleccionar por el input al numero 0 y 00 no se anexa a la jugada.
 	- en la hora de los sorteos, colocar opcion para duplicar la jugada ya sea en otro sorteos o en todos los sorteos seleccionados, asi como la opcion de cambiar monto y sorteos.
 	- Mostrar una vista del ticket antes de registrar la jugada, es decir mostrar el ticket desde la tabla betCombinationTemp (Colocar la opcion en la parte superior, es decir en la botonera de remover todo y apostar todo)
 	- Repetir jugada anterior (Aqui se debera usar el serial del ticket para localizar los numeros y montos para asignar a los sorteos selecionados). Colocar opcion antes del icono del afiche, posible menu desplegable como el dropdown de gestion de caja.
@@ -8,11 +9,12 @@ Seccion Apuestas simples:
 	- Mostrar una vista del ticket antes de registrar la jugada, es decir mostrar el ticket desde la tabla betTemp (Colocar la opcion en la parte superior, es decir en la botonera de remover todo y apostar todo)
 	- Repetir jugada anterior (Aqui se debera usar el serial del ticket para localizar los numeros y montos para asignar a los sorteos selecionados). Colocar opcion antes del icono del afiche, posible menu desplegable como el dropdown de gestion de caja.
 	- Validar que al momento de hacer cambio de numero a una loteria diferente el mismo exista, ejemplo, en el caso de guacharo activo, si el numero que quiero cambiar o asignar a otra loteria es mayor a al numero de otras loterias como loto activo, la grangita... no debera aparecer en el listado de loterias, solo las loterias con ese numero asi no se llamen igual los animales, en este caso si el numero a cambia es 40 solo debera mostrase loto chaima y viceversa.
-  - Corregir los resultados de los animalitos para cada usuario, ya que esta mostrando los resultados de todos los usuario, es decir esta mezclado
+  (LISTO) - Corregir los resultados de los animalitos para cada usuario, ya que esta mostrando los resultados de todos los usuario, es decir esta mezclado
+  (LISTO) - Corregir bug al momento de bloquear una loteria, es decir que siempre se muestren los sorteos de la primera loteria activa, ejemplo: si lotoactivo esta bloqueada y al monento de entrar al modulo de apuestas simples se mostraran los tabs de las las loterias activa, pero en este caso se selecciona el tab automatico de la la primera loteria, pero se muestran los sorteos de la loteria loto activo, se debe corregir, ya que permitira realizar apuestas a esa loteria.
 Seccion de gestion y reportes de tickets (Tickets)
-	- Agregar el listado de apuestas combinadas para pagos y cancelaciones.
-	- Anexar la vista de ticket.
+	- Agregar el listado de apuestas combinadas para pagos y cancelaciones(Mostrar en su estatus que fue un ticket ganador - esto seria en el Backend).
 	- En montos generados colocar el monto aparte de las apuestas combinadas y luego un monto total, es decir, seccionar los montos de apuestas de animalitos (Monto Simple/Monto Combinado/Total).
+	- Anexar la vista de ticket.
 	- Habilitar la opcion para saber si la jugada de la apuesta combinada es ganadora y cuanto es el monto a cobrar.
 	- Validar si el ticket no es ganador y el sorteo ha pasado no se muestre el boton cancelar.
 	- Agregar boton para exportar excel o PDF del reporte solicitado.

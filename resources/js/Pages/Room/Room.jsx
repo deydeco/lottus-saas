@@ -77,11 +77,14 @@ export default function Room() {
 
       // Inicializar el tab activo al primer lottery válido (activo y no bloqueado)
       const firstActive = response.data.find(lot => lot.active === 1 && lot.is_blocked === 0);
-      if (firstActive) setActiveLotteryTab(firstActive.id);
+      // if (firstActive) setActiveLotteryTab(firstActive.id);
 
       if (lottoId && lottoName) {
         fetchDraws(lottoId, lottoName);
         fetchBets();
+        setTimeout(() => {
+          handleLotteryTabChange(firstActive);
+        }, 300);
       } else {
         dispatch({ type: 'SET_ERROR', payload: `No se encontraron loterías.` });
       }
@@ -212,9 +215,9 @@ export default function Room() {
             key={lottery.id}
             className={`px-2 rounded-md border transition-all duration-200
                 ${activeLotteryTab === lottery.id
-                  ? 'bg-blue-600 text-white font-bold border-blue-700'
-                  : 'bg-blue-200 text-blue-800 border-blue-200 hover:bg-blue-300'
-                }
+                ? 'bg-blue-600 text-white font-bold border-blue-700'
+                : 'bg-blue-200 text-blue-800 border-blue-200 hover:bg-blue-300'
+              }
               `}
             style={{ minWidth: 100 }}
             onClick={() => handleLotteryTabChange(lottery)}

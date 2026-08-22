@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Exception;
 
@@ -33,6 +34,7 @@ class AnimalAdmissionController extends Controller
 
             // Obtener las activaciones/desactivaciones (operan como "bloqueos") desde 'lotteries_activations'
             $activations = DB::table('lotteries_activations')
+                ->where('user_id', Auth::user()->id)
                 ->whereIn('lotto_id', $lotteryIds)
                 ->get();
 
@@ -171,7 +173,7 @@ class AnimalAdmissionController extends Controller
                     'message' => 'Usuario no autenticado',
                 ], 401);
             }
-            \Log::info(print_r($request->input(), true));
+
             $lottoId   = $request->input('lotto_id');
             $drawId    = $request->input('draw_id');
             $animalId  = $request->input('animal_id');
@@ -214,9 +216,8 @@ class AnimalAdmissionController extends Controller
                       ->where('animal_id', $animalId);
             }
 
-
             $activation = $query->first();
-
+            $stored = false;
             // Si se está bloqueando (is_blocked = true), DEBE crear o actualizar el registro
             if (!$isBlocked) {
                 $recordData = [
@@ -239,6 +240,7 @@ class AnimalAdmissionController extends Controller
                 }
                 $stored = true;
             } else {
+                // habilitar loteria, sorteos y numeros
                 if($element == 'lottery') {
                     DB::table('lotteries_activations')->where('user_id', $userId)->where('lotto_id', $lottoId)->whereNull('draw_id')->whereNull('animal_id')->delete();
                 } else if($element == 'draw') {
