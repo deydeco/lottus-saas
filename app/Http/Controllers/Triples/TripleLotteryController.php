@@ -84,6 +84,7 @@ class TripleLotteryController extends Controller
             ->leftJoin('triple_lotteries as tl', 'triple_lotteries_user.name', '=', 'tl.name')
             ->select(
                 'triple_lotteries_user.id as user_lottery_id',
+                'triple_lotteries_user.triple_lottery_id',
                 'triple_lotteries_user.user_id',
                 'triple_lotteries_user.name',
                 'triple_lotteries_user.is_active',
@@ -124,6 +125,7 @@ class TripleLotteryController extends Controller
 
                 return [
                     'id' => $userLottery->user_lottery_id,
+                    'triple_lottery_id' => $userLottery->triple_lottery_id,
                     'name' => $userLottery->name,
                     'is_active' => $userLottery->is_active,
                     'logo' => $userLottery->logo,
@@ -243,6 +245,7 @@ class TripleLotteryController extends Controller
         $request->validate([
             'bets' => 'required|array|min:1',
             'bets.*.triple_raffle_id' => 'required|exists:triple_raffles,id',
+            'bets.*.triple_lottery_id' => 'required|exists:triple_lotteries,id',
             'bets.*.bet_type' => 'required|in:triple,terminal',
             'bets.*.number' => 'required|string',
             'bets.*.amount' => 'required|numeric|min:0.01',
@@ -275,7 +278,7 @@ class TripleLotteryController extends Controller
                 TripleBet::create([
                     'triple_ticket_id' => $ticket->id,
                     'triple_raffle_id' => $betData['triple_raffle_id'],
-                    'triple_lottery_user_id' => $betData['triple_lottery_user_id'],
+                    'triple_lottery_user_id' => $betData['triple_lottery_id'],
                     'bet_type' => $betData['bet_type'],
                     'number' => $betData['number'],
                     'amount' => $betData['amount'],

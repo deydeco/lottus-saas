@@ -665,6 +665,8 @@ function SearchManageTicketModalContent({
           <X className="w-5 h-5" />
         </button>
       </div>
+
+
       {/* Search Input Bar */}
       <div className="p-4 bg-slate-50 border-b border-slate-200">
         <form onSubmit={handleSearchTicket} className="flex gap-2">
@@ -685,6 +687,7 @@ function SearchManageTicketModalContent({
           </button>
         </form>
       </div>
+
       {/* Result Body */}
       <div className="p-4 space-y-4 max-h-[60vh] overflow-y-auto flex-1">
         {!searchedTicket ? (
@@ -752,16 +755,40 @@ function SearchManageTicketModalContent({
                 )}
               </div>
             </div>
-            {/* Bets by Draw - mimicking TicketsTodayModalContent */}
+            {/* Bets by Draw - corregido para mostrar todas las apuestas */}
             <div className="space-y-1.5">
               <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                {t("Played Bets")} ({groupBetsByDrawAndNumber(searchedTicket.bets || []).reduce((acc, g) => acc + g.numbers.length, 0)})
-
+                {t("Played Bets")} ({searchedTicket.bets ? searchedTicket.bets.length : 0})
               </h4>
               <div className="border border-slate-200 rounded-lg overflow-hidden p-2">
                 <div className="space-y-4">
                   {(() => {
-                    const grouped = groupBetsByDrawAndNumber(searchedTicket.bets || []);
+                    // Agrupa las apuestas por Lotería + Sorteo + Hora, para asegurar que cada combinación sea único grupo
+                    const bets = searchedTicket.bets || [];
+                    // Creamos una estructura de { [lotteryId_drawTime]: [bets] }
+                    const groupBy = {};
+                    bets.forEach(bet => {
+                      // Usar: LoteríaId + SorteoId + Hora
+                      const lotteryId = bet.raffle?.lottery?.id || bet.raffle?.lottery_id || bet.lottery?.id || bet.lottery_id;
+                      const raffleId = bet.raffle?.id || bet.raffle_id;
+                      const drawTime = bet.raffle?.draw_time || (bet.raffle && bet.raffle.draw) || '';
+                      const key = [lotteryId, raffleId, drawTime].join('_');
+                      if (!groupBy[key]) {
+                        groupBy[key] = {
+                          lottery: bet.raffle?.lottery || bet.lottery,
+                          raffle: bet.raffle,
+                          draw: bet.raffle?.draw || bet.raffle?.draw_time || '',
+                          drawTime: bet.raffle?.draw_time || '',
+                          raffleId: raffleId,
+                          bets: []
+                        };
+                      }
+                      groupBy[key].bets.push(bet);
+                    });
+                    // Convertimos en array
+                    const groupedArray = Object.values(groupBy);
+
+                    // Ordenamos por drawTime (hora) si existe
                     const parseTime = (str) => {
                       if (!str) return 0;
                       const parts = str.split(':').map(Number);
@@ -769,65 +796,40 @@ function SearchManageTicketModalContent({
                       else if (parts.length === 2) return parts[0] * 3600 + parts[1] * 60;
                       else return 0;
                     };
-                    grouped.sort((a, b) => parseTime(a.drawTime || a.drawKey) - parseTime(b.drawTime || b.drawKey));
-                    return grouped.map(({drawKey, draw, drawTime, numbers}) => {
-                      let displayDraw = '';
-                      if (draw || drawTime) {
-                        displayDraw = getDrawDisplayTime({draw, draw_time: drawTime});
-                      } else {
-                        displayDraw = drawKey;
-                      }
+                    groupedArray.sort((a, b) => parseTime(a.drawTime || a.draw) - parseTime(b.drawTime || b.draw));
 
-                      // 1. Identificamos los IDs exactos de Lotería y Sorteo para el bloque actual
-                      const sampleBet = numbers[0]?.bets[0];
-                      const currentLotteryId = sampleBet?.raffle?.lottery_id || sampleBet?.raffle?.lottery?.id;
-                      const currentRaffleId = sampleBet?.raffle_id || sampleBet?.raffle?.id;
-
-                      const numberToTotalAmount = {};
-
-                      numbers.forEach(({ number, bets }) => {
-                        const processedBetIds = new Set();
-
-                        bets.forEach((bet) => {
-                          const betLotteryId = bet.raffle?.lottery_id || bet.raffle?.lottery?.id;
-                          const betRaffleId = bet.raffle_id || bet.raffle?.id;
-
-                          // 2. Condicionamos que la apuesta pertenezca únicamente a ESTA Lotería y ESTE Sorteo
-                          const matchesLottery = !currentLotteryId || betLotteryId === currentLotteryId;
-                          const matchesRaffle = !currentRaffleId || betRaffleId === currentRaffleId;
-
-                          const betId = bet.id || JSON.stringify(bet);
-
-                          if (matchesLottery && matchesRaffle && !processedBetIds.has(betId)) {
-                            processedBetIds.add(betId);
-
-                            if (!numberToTotalAmount[number]) {
-                              numberToTotalAmount[number] = 0;
-                            }
-                            numberToTotalAmount[number] += parseFloat(bet.amount) || 0;
-                          }
-                        });
+                    return groupedArray.map((group, idx) => {
+                      // Agrupamos apuestas por número (en la misma lotería y sorteo)
+                      const betsByNumber = {};
+                      group.bets.forEach(bet => {
+                        if (!betsByNumber[bet.number]) {
+                          betsByNumber[bet.number] = 0;
+                        }
+                        betsByNumber[bet.number] += parseFloat(bet.amount) || 0;
                       });
 
+                      // Nombre lotería/sorteo
+                      const lotteryName = group.lottery?.name || t('Lottery');
+                      const drawLabel = group.raffle?.draw || group.draw || group.drawTime;
+                      const displayDraw = drawLabel;
+
                       return (
-                        <div key={drawKey} className="mb-2">
+                        <div key={idx} className="mb-2">
                           <div className='flex justify-between'>
                             <div className="text-xs text-slate-400 mb-1">
-                              {numbers[0].bets[0].raffle?.lottery?.name
-                                ? `${numbers[0].bets[0].raffle?.lottery?.name}`
-                                : t('Lottery')}
+                              {lotteryName}
                             </div>
                             <div className="flex items-center gap-2 mb-0.5">
                               <span className="text-xs font-bold text-blue-700 uppercase">
                                 {t('Draw')}: {displayDraw}
                               </span>
                               <span className="text-xs text-slate-400 font-medium">
-                                {Object.keys(numberToTotalAmount).length} {Object.keys(numberToTotalAmount).length === 1 ? t('bet') : t('bets')}
+                                {Object.keys(betsByNumber).length} {Object.keys(betsByNumber).length === 1 ? t('bet') : t('bets')}
                               </span>
                             </div>
                           </div>
                           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6 gap-1.5">
-                            {Object.entries(numberToTotalAmount).map(([number, totalAmount]) => (
+                            {Object.entries(betsByNumber).map(([number, totalAmount]) => (
                               <div key={number} className="flex flex-row border border-slate-100 rounded p-1 items-center bg-slate-50 justify-center">
                                 <span className="font-mono font-bold text-blue-700 text-base block mr-4">
                                   {number}
@@ -843,13 +845,13 @@ function SearchManageTicketModalContent({
                       );
                     });
                   })()}
-
                 </div>
               </div>
             </div>
           </div>
         )}
       </div>
+
       <div className="p-3 bg-white border-t border-slate-200 text-right">
         <button
           onClick={() => {
@@ -986,7 +988,8 @@ export default function TripleLotteriesApp() {
     }
   };
 
-  const toggleRaffle = (tripleRaffleId, lotteryName, drawTime, draw = null) => {
+  const toggleRaffle = (tripleRaffleId, lotteryName, lotteryId, drawTime, draw = null) => {
+
     const exists = selectedRaffles.some((r) => r.triple_raffle_id === tripleRaffleId);
     if (exists) {
       setSelectedRaffles(selectedRaffles.filter((r) => r.triple_raffle_id !== tripleRaffleId));
@@ -998,6 +1001,7 @@ export default function TripleLotteriesApp() {
           lotteryName,
           drawTime: drawTime,
           draw: draw,
+          lotteryId
         },
       ]);
     }
@@ -1071,6 +1075,7 @@ export default function TripleLotteriesApp() {
           id: Math.random().toString(36).substring(2, 9),
           triple_raffle_id: raffle.triple_raffle_id,
           lotteryName: raffle.lotteryName,
+          lotteryId: raffle.lotteryId,
           drawTime: raffle.drawTime,
           draw: raffle.draw,
           betType: betType,
@@ -1100,6 +1105,7 @@ export default function TripleLotteriesApp() {
       const payload = {
         bets: ticket.map((item) => ({
           triple_raffle_id: item.triple_raffle_id,
+          triple_lottery_id: item.lotteryId,
           bet_type: item.betType,
           number: item.number,
           amount: item.amount,
@@ -1319,6 +1325,7 @@ export default function TripleLotteriesApp() {
                         lottery.raffles.map(raffle => ({
                           triple_raffle_id: raffle.id,
                           lotteryName: lottery.name,
+                          lotteryId: lottery.triple_lottery_id, //DR
                           drawTime: raffle.draw_time,
                           draw: raffle.draw,
                         }))
@@ -1361,6 +1368,7 @@ export default function TripleLotteriesApp() {
                                 onClick={() => toggleRaffle(
                                   raffle.id,
                                   lottery.name,
+                                  lottery.triple_lottery_id,
                                   raffle.draw_time,
                                   raffle.draw
                                 )}
