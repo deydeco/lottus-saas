@@ -9,6 +9,7 @@ return new class extends Migration {
         Schema::create('triple_lotteries_user', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('user_id');
+            $table->unsignedBigInteger('triple_lottery_id');
             $table->string('name');
             $table->boolean('is_active')->default(true);
             $table->string('logo');

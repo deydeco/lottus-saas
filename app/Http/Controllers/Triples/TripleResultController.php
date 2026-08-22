@@ -21,7 +21,7 @@ class TripleResultController extends Controller
     {
         $lotteries = TripleLotteryUser::select('id', 'name', 'status')
             ->where('status', true)
-            ->where('user_id', Auth::users()->id)
+            ->where('user_id', Auth::user()->id)
             ->get();
 
         return response()->json([
@@ -85,6 +85,7 @@ class TripleResultController extends Controller
         // Encontrar todos los tickets de ese día (NO solo los ganadores)
         $tickets = TripleTicket::whereBetween('created_at', [$dateFrom, $dateTo])
             ->where('status', 'won')
+            ->where('user_id', Auth::user()->id)
             ->get(['id', 'status']);
 
         // Obtener las apuestas de TODOS LOS TICKETS en ese día, no solo status 'won' -- queremos mapear bien la relación ticket->bet ganador

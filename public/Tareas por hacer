@@ -8,7 +8,7 @@ Seccion Apuestas simples:
 	- Mostrar una vista del ticket antes de registrar la jugada, es decir mostrar el ticket desde la tabla betTemp (Colocar la opcion en la parte superior, es decir en la botonera de remover todo y apostar todo)
 	- Repetir jugada anterior (Aqui se debera usar el serial del ticket para localizar los numeros y montos para asignar a los sorteos selecionados). Colocar opcion antes del icono del afiche, posible menu desplegable como el dropdown de gestion de caja.
 	- Validar que al momento de hacer cambio de numero a una loteria diferente el mismo exista, ejemplo, en el caso de guacharo activo, si el numero que quiero cambiar o asignar a otra loteria es mayor a al numero de otras loterias como loto activo, la grangita... no debera aparecer en el listado de loterias, solo las loterias con ese numero asi no se llamen igual los animales, en este caso si el numero a cambia es 40 solo debera mostrase loto chaima y viceversa.
-
+  - Corregir los resultados de los animalitos para cada usuario, ya que esta mostrando los resultados de todos los usuario, es decir esta mezclado
 Seccion de gestion y reportes de tickets (Tickets)
 	- Agregar el listado de apuestas combinadas para pagos y cancelaciones.
 	- Anexar la vista de ticket.
@@ -37,7 +37,7 @@ Nuevo: Agregar en el Dashboard la vista de apuestas de triples y terminales con 
 Seccion (Backend - Triples)
 	- Se debe verificar tanto el triple como el TERMINAL del triple para saber que ticket son ganadores, ya que solo funciona para el triple.
 
-  - Verficar en el comando si el nuymero triple o terminal es ganador para signar el monto o premio ganado en el campo award de triple_bets
+  (LISTO)- Verficar en el comando si el nuymero triple o terminal es ganador para asignar el monto o premio ganado en el campo award de triple_bets
 
   - revisar porque no esta mostrando los sorteos (100085) el arrendajo A y B, pero el B no se muestra
 

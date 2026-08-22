@@ -44,6 +44,7 @@ class TripleLotteryController extends Controller
             foreach ($lotteries as $lottery) {
                 $insertData[] = [
                     'user_id'     => $userId,
+                    'triple_lottery_id'   => $lottery->id,
                     'name'        => $lottery->name,
                     'is_active'   => $lottery->is_active,
                     'logo'        => $lottery->logo,
@@ -274,6 +275,7 @@ class TripleLotteryController extends Controller
                 TripleBet::create([
                     'triple_ticket_id' => $ticket->id,
                     'triple_raffle_id' => $betData['triple_raffle_id'],
+                    'triple_lottery_user_id' => $betData['triple_lottery_user_id'],
                     'bet_type' => $betData['bet_type'],
                     'number' => $betData['number'],
                     'amount' => $betData['amount'],
