@@ -109,11 +109,12 @@ export default function AnimalCombination({ lottery, folder, finalSelectionCombi
         if (
           number_bet &&
           number_bet.trim() !== '' &&
-          !isNaN(number_bet) &&
-          Number(number_bet) > 0 &&
+          // !isNaN(number_bet) &&
+          // Number(number_bet) > 0 &&
           Number(number_bet) <= lastNumber
         ) {
-          selectAnimal(fixNumber(number_bet));
+          if (!numberToSelect.includes(fixNumber(number_bet)))
+            selectAnimal(fixNumber(number_bet));
         }
         numberBetEl.value = '';
       }

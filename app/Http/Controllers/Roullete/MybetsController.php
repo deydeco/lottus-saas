@@ -437,10 +437,12 @@ class MybetsController extends Controller
                     }
                     // $monto = number_format($bet->amount, 2, ',', '.');
                     $monto = $bet->amount;
+                    $award = $bet->award;
                     $totalVenta += (float)$bet->amount;
                     $jugada = [
                         'animal' => $animal,
                         'monto' => $monto,
+                        'award' => $award,
                         'name' => $name,
                         'prize' => isset($bet->prize) ? $bet->prize : 0,
                     ];
@@ -527,6 +529,7 @@ class MybetsController extends Controller
             $lines[] = "Fecha: {$fecha} Hora: {$hora}";
             $lines[] = "SNº: {$sn} TNº: {$tn} NJº: {$nj}";
             $lines[] = "------------------------";
+            $awards = 0;
 
             foreach ($grupos as $grupo) {
                 $awardValue = null;
@@ -560,6 +563,7 @@ class MybetsController extends Controller
                     );
                     if (isset($jugada['prize']) && $jugada['prize'] == 1) {
                         $linea = "[*{$linea}*]";
+                        $awards += $jugada['award'];
                     }
 
                     $lines[] = $linea;
@@ -573,6 +577,7 @@ class MybetsController extends Controller
             }
 
             $lines[] = "Total Venta: " . $this->formatAmount((float)$totalVenta, $user['language']);
+            $lines[] = "Ganancia: " . $this->formatAmount((float)$awards, $user['language']);
             $lines[] = "________________________";
             $lines[] = "VERIFIQUE SU TICKET";
             $lines[] = "Caduca a los 3 días";

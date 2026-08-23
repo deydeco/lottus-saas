@@ -1,5 +1,5 @@
 Seccion de Apuestas combinadas:
-  - Verificar porque al seleccionar por el input al numero 0 y 00 no se anexa a la jugada.
+  (LISTO)   - Verificar porque al seleccionar por el input al numero 0 y 00 no se anexa a la jugada.
 	- en la hora de los sorteos, colocar opcion para duplicar la jugada ya sea en otro sorteos o en todos los sorteos seleccionados, asi como la opcion de cambiar monto y sorteos.
 	- Mostrar una vista del ticket antes de registrar la jugada, es decir mostrar el ticket desde la tabla betCombinationTemp (Colocar la opcion en la parte superior, es decir en la botonera de remover todo y apostar todo)
 	- Repetir jugada anterior (Aqui se debera usar el serial del ticket para localizar los numeros y montos para asignar a los sorteos selecionados). Colocar opcion antes del icono del afiche, posible menu desplegable como el dropdown de gestion de caja.
