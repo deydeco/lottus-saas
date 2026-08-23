@@ -512,6 +512,8 @@ class TripleLotteryController extends Controller
 
             $animal = $bet->number ?? $bet->triple_number ?? '';
             $zodiac = $bet->zodiac_sign ?? '';
+            $award = $bet->award ?? 0;
+            $statusNumber = $bet->status ?? 'lost';
 
             $key = trim($lotteryName . '||' . $raffleName . '||' . $drawTime);
             if (!isset($jugadasPorGrupo[$key])) {
@@ -529,6 +531,8 @@ class TripleLotteryController extends Controller
             $jugadasPorGrupo[$key]['jugadas'][] = [
                 'animal' => $animal,
                 'zodiac' => $zodiac,
+                'statusNumber' => $statusNumber,
+                'award' => $award,
                 'monto' => $monto,
                 'prize' => isset($bet->prize) ? $bet->prize : 0,
             ];
@@ -551,6 +555,7 @@ class TripleLotteryController extends Controller
             return strcmp($a['lottery'], $b['lottery']);
         });
 
+        $awards = 0;
         foreach ($grupos as $grupo) {
 
             $tituloGrupo = "***{$grupo['lottery']} - {$grupo['draw_name']}***";
@@ -559,20 +564,36 @@ class TripleLotteryController extends Controller
             // Mostrar cada jugada alineada y tabulada
             foreach ($grupo['jugadas'] as $jugada) {
                 $numero = $jugada['animal'];
-                $zodiac = $jugada['zodiac'];
+                $zodiac = !empty($jugada['zodiac']) ? $jugada['zodiac'] : null;
+                $status = $jugada['statusNumber'];
+                $award = $jugada['award'] > 0 ? "G: " . $this->formatAmount($jugada['award'], $user['language']) : '';
                 $monto = $this->formatAmount($jugada['monto'], $user['language']);
-                $lineajugada = sprintf(
-                    "%-6s\t%-2s\t%-2s\t%2s",
-                    // "%2d. %-7s\t%-10s\t%6s",
-                    // $cont,
-                    $numero,
-                    'x',
-                    $zodiac,
-                    $monto
-                );
-                // Si es ganador
-                if (isset($jugada['prize']) && $jugada['prize']) {
+                if ($zodiac) {
+                    $lineajugada = sprintf(
+                        "%-3s\t%1s\t%-1s\t%-3s\t%2s",
+                        // "%2d. %-7s\t%-10s\t%6s",
+                        // $cont,
+                        $numero,
+                        'x',
+                        $zodiac,
+                        $monto,
+                        $award
+                    );
+                } else {
+                    $lineajugada = sprintf(
+                        "%-3s\t%1s\t%-3s\t%2s",
+                        // "%2d. %-7s\t%-10s\t%6s",
+                        // $cont,
+                        $numero,
+                        'x',
+                        $monto,
+                        $award
+                    );
+                    // Si es ganador
+                }
+                if (isset($jugada['statusNumber']) && $jugada['statusNumber'] == 'won') {
                     $lineajugada = "[*{$lineajugada}*]";
+                    $awards += $jugada['award'];
                 }
                 $lines[] = $lineajugada;
                 $cont++;
@@ -582,6 +603,7 @@ class TripleLotteryController extends Controller
             $lines[] = "";
         }
         $lines[] = "Total Venta: " . $this->formatAmount($totalVenta, $user['language']);
+        $lines[] = "Ganancia: " . $this->formatAmount($awards, $user['language']);
         $lines[] = "________________________";
         $lines[] = "VERIFIQUE SU TICKET";
         $lines[] = "Caduca a los 3 días";

@@ -11,13 +11,6 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 
-/**
- * NOTA IMPORTANTE:
- * Este comando se ejecuta desde consola, por lo que no existe un usuario autenticado.
- * Por eso, no se puede usar Auth::user()->id ni ninguna variable de sesión de usuario.
- * El user_id asociado a la apuesta debe estar accesible a través del modelo $bet o $ticket,
- * o debe ajustarse la lógica para obtenerlo correctamente.
- */
 
 class CheckWinningTickets extends Command
 {
@@ -113,10 +106,11 @@ class CheckWinningTickets extends Command
                         } elseif ($numeroJugado === ($terminalGanador + 1) || $numeroJugado === ($terminalGanador - 1)) {
                             // terminal aproximación
                             $amountWinner = $this->calculateAward($bet, $ticket, 'terminal_aprox');
+                            // Fix: Update only status/award here; NEVER change bet_type field!
                             $bet->update([
                                 'status' => 'won',
-                                'award' => $amountWinner,
-                                'bet_type' => 'terminal_aprox' // Cambia el tipo solo si es aproximacion
+                                'award' => $amountWinner
+                                // 'bet_type' left as original value to prevent "Data truncated" warning!
                             ]);
                             $hasWinningBet = true;
                         } else {
@@ -150,7 +144,7 @@ class CheckWinningTickets extends Command
     }
 
 
-    public function calculateAward($bet, $ticket = null)
+    public function calculateAward($bet, $ticket = null, $overrideBetType = null)
     {
         $lotteryUser = null;
 
@@ -174,18 +168,19 @@ class CheckWinningTickets extends Command
 
         $lotteryUser = \App\Models\TripleLotteryUser::where('triple_lottery_id', $raffle->triple_lottery_id)
             ->where('user_id', $userId)
-           ->first();
+            ->first();
 
         if (!$lotteryUser) {
             return 0;
         }
 
         // Calcular el premio dependiendo del tipo de apuesta
-        if ($bet->bet_type === 'triple') {
+        $actualBetType = $overrideBetType ?: $bet->bet_type;
+        if ($actualBetType === 'triple') {
             $awardMultiplier = $lotteryUser->awards_triple ?? 0;
-        } elseif ($bet->bet_type === 'terminal') {
+        } elseif ($actualBetType === 'terminal') {
             $awardMultiplier = $lotteryUser->awards_terminal ?? 0;
-        } elseif ($bet->bet_type === 'terminal_aprox') {
+        } elseif ($actualBetType === 'terminal_aprox') {
             $awardMultiplier = $lotteryUser->awards_termina_aprox ?? 0;
         } else {
             $awardMultiplier = 0;

@@ -38,7 +38,7 @@ Nuevo: Agregar Seccion de Resumen de jugada, asi como (Gestión y Reporte de Tic
 Nuevo: Agregar en el Dashboard la vista de apuestas de triples y terminales con el mismo formato de las apuestas de animalitos
 
 Seccion (Backend - Triples)
-	- Se debe verificar tanto el triple como el TERMINAL del triple para saber que ticket son ganadores, ya que solo funciona para el triple.
+	(LISTO) - Se debe verificar tanto el triple como el TERMINAL del triple para saber que ticket son ganadores, ya que solo funciona para el triple.
 
   (LISTO) - Verficar en el comando si el nuymero triple o terminal es ganador para asignar el monto o premio ganado en el campo award de triple_bets
 

@@ -116,6 +116,7 @@ function TicketsTodayModalContent({
   };
 
   const selectWinner = (ticket) => {
+
     if (typeof ticket !== "string" || ticket == null) {
       return null;
     }
@@ -1143,26 +1144,31 @@ export default function TripleLotteriesApp() {
     if (status === 'lost') {
       return (
         <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-orange-100 text-orange-700 border border-orange-200 flex items-center gap-1 w-fit">
-          <FontAwesomeIcon icon="times-circle" className="w-3.5 h-3.5" /> {t("Not a winner")}
+          <FontAwesomeIcon icon="times-circle" className="w-3.5 h-3.5" />
+          <span className="h-3.5">{t("Not a winner")}</span>
         </span>
       );
     }
     if (status === 'won' && !paidAt) {
       return (
         <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 flex items-center gap-1 w-fit">
-          <CheckCircle2 className="w-3.5 h-3.5" /> {t("Winner")}
+          <CheckCircle2 className="w-3.5 h-3.5" />
+          <span className="h-3.5">{t("Winner")}</span>
         </span>
+
       );
     } else if (status === 'won' && paidAt) {
       return (
         <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 flex items-center gap-1 w-fit">
-          <CheckCircle2 className="w-3.5 h-3.5" /> {t("Paid / Winner")}
+          <CheckCircle2 className="w-3.5 h-3.5" />
+          <span className="h-3.5">{t("Paid / Winner")}</span>
         </span>
       );
     }
     return (
       <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-100 text-blue-700 border border-blue-200 flex items-center gap-1 w-fit">
-        <AlertCircle className="w-3.5 h-3.5" /> {t("Active")}
+        <AlertCircle className="w-3.5 h-3.5" />
+        <span className="h-3.5">{t("Active")}</span>
       </span>
     );
   };
