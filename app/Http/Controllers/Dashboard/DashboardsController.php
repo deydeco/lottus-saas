@@ -945,7 +945,7 @@ public function getTodayBetsTriple()
             });
 
             // Limitar a los 3 animalitos más frecuentes
-            $topAnimals = array_slice($animals, 0, 9);
+            $topAnimals = array_slice($animals, 0, 8);
 
             foreach ($topAnimals as $a) {
                 $result[] = [

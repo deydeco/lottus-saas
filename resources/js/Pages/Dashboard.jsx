@@ -111,7 +111,7 @@ export default function Dashboard() {
       }
     >
       <Head title={t("Dashboard")} />
-      <div className='grid grid-cols-1 lg:grid-cols-12 gap-6 mt-4 p-4'>
+      <div className='grid grid-cols-1 lg:grid-cols-12 gap-4 mt-4 p-4'>
         <ModalCustom
           open={openModalInfo}
           titleModal=''
@@ -129,15 +129,19 @@ export default function Dashboard() {
             <AccountSummary balance={balance} data={dataSummary} />
           </Section>
 
-          <Section classBody='!p-4 !rounded-[16px] !border-4 !border-blue-100'>
+          <Section className="mt-4" classBody='!p-4 !rounded-[16px] !border-4 !border-blue-100'>
+            <RecentBets dataBets={dataTodayBets} dataLottery={dataLottery} />
+          </Section>
+
+          <Section className="mt-4" classBody='!p-4 !rounded-[16px] !border-4 !border-blue-100'>
+            <RecentBetsTriple dataBets={dataTodayBetsTriple} dataLottery={dataLottery} />
+          </Section>
+
+          <Section classBody='mt-4 !p-4 !rounded-[16px] !border-4 !border-blue-100'>
             {/* <DelayAnalytics dataDelay={dataMostDelay} dataLottery={dataLottery} /> */}
             <SpecialStrategies dataStrategies={dataStrategies} lottery={dataLottery} />
           </Section>
 
-          <Section className="mt-4" classBody='!p-4 !rounded-[16px] !border-4 !border-blue-100'>
-            {/* <SpecialStrategies dataStrategies={dataStrategies} lottery={dataLottery} /> */}
-            <DelayAnalytics dataDelay={dataMostDelay} dataLottery={dataLottery} />
-          </Section>
         </div>
 
         <div className='lg:col-span-5'>
@@ -150,11 +154,8 @@ export default function Dashboard() {
           </Section>
 
           <Section className="mt-4" classBody='!p-4 !rounded-[16px] !border-4 !border-blue-100'>
-            <RecentBets dataBets={dataTodayBets} dataLottery={dataLottery} />
-          </Section>
-
-          <Section className="mt-4" classBody='!p-4 !rounded-[16px] !border-4 !border-blue-100'>
-            <RecentBetsTriple dataBets={dataTodayBetsTriple} dataLottery={dataLottery} />
+            {/* <SpecialStrategies dataStrategies={dataStrategies} lottery={dataLottery} /> */}
+            <DelayAnalytics dataDelay={dataMostDelay} dataLottery={dataLottery} />
           </Section>
         </div>
       </div>
