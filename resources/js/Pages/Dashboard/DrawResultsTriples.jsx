@@ -49,21 +49,6 @@ export default function DrawResultsTriples({ lottery = [], lotteryName = null, l
     fetchResults(selectedDate);
   }, [selectedDate, t]);
 
-  // Resolver logo
-  const getLotteryLogo = (lot) => {
-    if (lot.logo) return `/images/logos/${lot.logo}.png`;
-    if (Array.isArray(lottery)) {
-      const found = lottery.find(
-        (x) =>
-          (x.name && lot.lottery_name && x.name.trim().toLowerCase() === lot.lottery_name.trim().toLowerCase()) ||
-          (x.folder && lot.lottery_name && x.folder.trim().toLowerCase().includes(lot.lottery_name.trim().toLowerCase()))
-      );
-      if (found && found.folder)
-        return `/images/logos/logo_${found.folder}.png`;
-    }
-    return `/images/logos/logo_lottus.png`;
-  };
-
   // Main view (always show calendar!)
   return (
     <div className="w-full bg-white rounded-xl p-5 border border-gray-200 shadow-sm min-h-[380px]">
@@ -141,7 +126,7 @@ export default function DrawResultsTriples({ lottery = [], lotteryName = null, l
           >
             <div className="flex items-center gap-3 mb-4">
               <img
-                src={getLotteryLogo(lotteries[tabIndex])}
+                src={getImage(lotteries[tabIndex].logo, 'logo_triples')}
                 className="w-12 h-12 object-contain rounded-full bg-white border border-gray-200"
                 alt={lotteries[tabIndex].lottery_name}
                 onError={e => { e.target.onerror = null; e.target.style.display = 'none'; }}
