@@ -310,7 +310,7 @@ export default function RecentBets({ dataBets, dataLottery }) {
       {/* Encabezado */}
       <div className="flex justify-between items-center mb-4 pb-2 border-b border-gray-200">
         <h2 className="text-xl font-semibold text-[#1e293b]">
-          {t('My latest bets')}
+          {t('My latest bets')} <span className='text-blue-600 font-bold'>({t('Little animals')})</span>
         </h2>
         <span className="text-xs text-gray-500 bg-white px-2 py-1 rounded-md border border-gray-100 font-medium">
           {t('Today')}: {formatDate(new Date(), language)}

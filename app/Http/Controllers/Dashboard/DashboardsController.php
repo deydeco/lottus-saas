@@ -272,6 +272,7 @@ class DashboardsController extends Controller
             'lotteries' => $this->resultOfDay()[1],
             'mostDelayed' => $this->getMostDelayedAnimalitos(),
             'todayBets' => $this->getTodayBets(),
+            'todayBetsTriple' => $this->getTodayBetsTriple(),
             'specialStrategies' => $this->getSpecialStrategies()
         ];
         return response()->json(['success' => true, $data]);
@@ -702,6 +703,206 @@ public function getTodayBets()
     });
 
     return $tickets;
+}
+
+public function getTodayBetsTriple()
+{
+    $today = Carbon::now('America/Caracas')->format('Y-m-d');
+    $now = Carbon::now('America/Caracas');
+    $userId = Auth::user()->id;
+
+    // Definimos el rango para todo el día
+    $startOfDay = $today . ' 00:00:00';
+    $endOfDay = $today . ' 23:59:59';
+
+    // Traer todos los tickets del usuario, del día actual, con sus jugadas (bets) y datos de lotería y sorteos
+    $tickets = \App\Models\TripleTicket::with([
+        'bets.raffle.lottery'
+    ])
+        ->where('user_id', $userId)
+        ->whereBetween('created_at', [$startOfDay, $endOfDay])
+        ->orderByDesc('created_at')
+        ->get();
+
+    $ticketsOut = [];
+
+    foreach ($tickets as $ticket) {
+        $amountSum = $ticket->total_amount ?? 0;
+        $prizeSum = 0;
+        $details = [];
+        $draws = [];
+        $rafflesAux = [];
+
+        // Contadores de status por ticket
+        $countWon = 0;
+        $countLost = 0;
+        $countPending = 0;
+        $countCancelled = 0;
+
+        // --- Para determinar si todas las jugadas son de la misma loteria
+        $lotteryIds = [];
+        $lotteryIdForLogo = null;
+        // ---
+
+        foreach ($ticket->bets as $bet) {
+            $raffle = $bet->raffle;
+            $lottery = $raffle ? $raffle->lottery : null;
+
+            $lotteryId = $raffle ? $raffle->triple_lottery_id : null;
+            $lotteryName = $lottery ? $lottery->name : null;
+            $drawLabel = $raffle ? $raffle->draw : null;
+            $drawTime = $raffle ? $raffle->draw_time : null;
+
+            // Guardar lotteryId para evaluar si todas las jugadas son de la misma lotería
+            if (!is_null($lotteryId)) {
+                $lotteryIds[] = $lotteryId;
+                $lotteryIdForLogo = $lotteryId; // siempre supuesto de ultimo; si hay mas, igual lo checaremos abajo
+            }
+
+            $drawDateTime = null;
+            try {
+                $drawDateTime = $drawTime ? Carbon::parse($today . ' ' . $drawTime, 'America/Caracas') : null;
+            } catch (\Exception $e) {}
+
+            $awardAmount = floatval($bet->award);
+
+            // Definir clasificación por status directamente desde $bet->status
+            $betStatus = $bet->status;
+            $isWinner = false;
+
+            if ($betStatus === 'won') {
+                $isWinner = true;
+                $countWon++;
+                $prizeSum += $awardAmount;
+            } elseif ($betStatus === 'lost') {
+                $countLost++;
+            } elseif ($betStatus === 'pending' || $betStatus === 'active') {
+                $countPending++;
+            } elseif ($betStatus === 'cancelled') {
+                $countCancelled++;
+            }
+
+            $details[] = [
+                'type' => $bet->bet_type ?? 'triple',
+                'id' => $bet->id,
+                'raffle_id' => $raffle ? $raffle->id : null,
+                'draw' => $drawLabel,
+                'number' => $bet->number,
+                'amount' => $bet->amount,
+                'award' => $awardAmount,
+                'is_winner' => $isWinner,
+                'paid' => !empty($bet->paid_at),
+                'lottery_id' => $lotteryId,
+                'lottery_name' => $lotteryName,
+                'draw_time' => $drawTime,
+                'draw_datetime' => $drawDateTime ? $drawDateTime->toDateTimeString() : null,
+                'created_at' => $bet->created_at,
+                'status' => $betStatus,
+            ];
+
+            // Para info agregada de draws por ticket ('draws' array)
+            $drawKey = $drawLabel . '|' . $drawTime;
+            if (!isset($rafflesAux[$drawKey])) {
+                $rafflesAux[$drawKey] = true;
+                $draws[] = [
+                    'draw' => $drawLabel,
+                    'hour_bet' => $drawTime,
+                    'lottery_id' => $lotteryId,
+                    'lottery_name' => $lotteryName,
+                ];
+            }
+        }
+
+        // --- LOGO LOGIC START ---
+        // Si hay jugadas y todas las jugadas son de la misma loteria
+        $logo = 'logo_triple';
+        $lottoUserLogo = [];
+        if (!empty($lotteryIds) && count(array_unique($lotteryIds)) === 1 && $lotteryIdForLogo !== null) {
+            // Buscar el logo en triple_lotteries_user
+            $lottoUserLogo = \DB::table('triple_lotteries_user')
+                ->where('user_id', $userId)
+                ->where('triple_lottery_id', $lotteryIdForLogo)
+                ->value('logo');
+
+            if (!empty($lottoUserLogo)) {
+                $logo = $lottoUserLogo;
+            }
+        }
+
+        // --- LOGO LOGIC END ---
+
+        $betsCount = count($ticket->bets);
+        if ($countCancelled === $betsCount) {
+            $status = 4; // 'cancelled'
+        } elseif ($countCancelled > 0) {
+            $status = 4; // 'cancelled'
+        } elseif ($countWon > 0 && $countPending > 0) {
+            $status = 3; // 'won and pending'
+        } elseif ($countWon > 0 && $countPending == 0) {
+            $status = 1; // 'won'
+        } elseif ($countWon == 0 && $countPending > 0) {
+            $status = 0; // 'pending'
+        } elseif ($countLost > 0 && $countPending == 0 && $countWon == 0) {
+            $status = 2; // 'lost'
+        } else {
+            $status = 0; // fallback to pending if no other
+        }
+
+        switch ($status) {
+            case 0:
+                $status_label = 'pending';
+                break;
+            case 1:
+                $status_label = 'won';
+                break;
+            case 2:
+                $status_label = 'lost';
+                break;
+            case 3:
+                $status_label = 'won and pending';
+                break;
+            case 4:
+                $status_label = 'cancelled';
+                break;
+            default:
+                $status_label = 'unknown';
+        }
+
+        $ticketsOut[] = [
+            'ticket_id' => $ticket->id,
+            'ticket_code' => $ticket->ticket_code,
+            'amount' => $amountSum,
+            'prize' => $prizeSum,
+            'lottery' => $details[0]['lottery_name'] ?? null,
+            'draws' => $draws,
+            'serial' => $ticket->ticket_code,
+            'date_bet'=> $ticket->created_at,
+            'details' => $details,
+            'status' => $status,
+            'status_label' => $status_label,
+            'has_win' => ($countWon > 0), // Para saber si hay jugada ganadora (true/false)
+            'logo' => $logo, // Nuevo campo segun lo requerido
+        ];
+    }
+
+    // Reordenar por la fecha de creación más reciente
+    usort($ticketsOut, function ($a, $b) {
+        $maxA = null;
+        $maxB = null;
+        foreach ($a['details'] as $detail) {
+            if (is_null($maxA) || $detail['created_at'] > $maxA) {
+                $maxA = $detail['created_at'];
+            }
+        }
+        foreach ($b['details'] as $detail) {
+            if (is_null($maxB) || $detail['created_at'] > $maxB) {
+                $maxB = $detail['created_at'];
+            }
+        }
+        return strcmp($maxB, $maxA);
+    });
+
+    return $ticketsOut;
 }
 
     /**

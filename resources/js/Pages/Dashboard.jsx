@@ -10,6 +10,7 @@ import DelayAnalytics from "./Dashboard/DelayAnalytics";
 import DrawResults from "./Dashboard/DrawResults";
 import DrawResultsTriples from "./Dashboard/DrawResultsTriples";
 import RecentBets from "./Dashboard/RecentBets";
+import RecentBetsTriple from "./Dashboard/RecentBetsTriple";
 import SpecialStrategies from "./Dashboard/SpecialStrategies";
 import { getImage } from "@/Utils/GetImages";
 import ModalCustom from "@/Components/ModalCustom";
@@ -23,6 +24,7 @@ export default function Dashboard() {
   const [dataLottery, setDataLottery] = useState([]);
   const [dataMostDelay, setDataMostDelay] = useState([]);
   const [dataTodayBets, setDataTodayBets] = useState([]);
+  const [dataTodayBetsTriple, setDataTodayBetsTriple] = useState([]);
   const [dataStrategies, setDataStrategies] = useState([]);
   const [nameLotteryDefault, setNameLotteryDefault] = useState([]);
   const [folderLotteryDefault, setFolderLotteryDefault] = useState([]);
@@ -45,6 +47,7 @@ export default function Dashboard() {
       setDataLottery(data.lotteries);
       setDataMostDelay(data.mostDelayed);
       setDataTodayBets(data.todayBets);
+      setDataTodayBetsTriple(data.todayBetsTriple);
       setDataStrategies(data.specialStrategies);
       setNameLotteryDefault(data.lotteries[0].name);
       setFolderLotteryDefault(data.lotteries[0].id);
@@ -148,6 +151,10 @@ export default function Dashboard() {
 
           <Section className="mt-4" classBody='!p-4 !rounded-[16px] !border-4 !border-blue-100'>
             <RecentBets dataBets={dataTodayBets} dataLottery={dataLottery} />
+          </Section>
+
+          <Section className="mt-4" classBody='!p-4 !rounded-[16px] !border-4 !border-blue-100'>
+            <RecentBetsTriple dataBets={dataTodayBetsTriple} dataLottery={dataLottery} />
           </Section>
         </div>
       </div>
