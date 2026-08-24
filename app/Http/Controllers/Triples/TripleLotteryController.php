@@ -293,12 +293,8 @@ class TripleLotteryController extends Controller
                 'amount'           => $totalAmount,
                 'description'      => 'Lottery sales (Triples/Terminals)',
             ];
-            $fakeRequest = new \Illuminate\Http\Request();
-            $fakeRequest->replace($transactionData);
-            $fakeRequest->setUserResolver(function () use ($request) {
-                return $request->user();
-            });
-            $registerTransaction->store($fakeRequest);
+            $registerTransaction->addSaleOperator($transactionData, Auth::user());
+
 
             DB::commit();
 
@@ -390,6 +386,16 @@ class TripleLotteryController extends Controller
                 return $bet;
             });
         }
+
+        $registerTransaction = new OperatorTransactionController;
+        $transactionData = [
+            'type'             => 'canceled',
+            'payment_method'   => 'cash',
+            'ticket_code'      => (string) $ticket->ticket_code,
+            'amount'           => $ticket->total_amount,
+            'description'      => 'Lottery sales (Triples/Terminals)',
+        ];
+        $registerTransaction->addSaleOperator($transactionData, Auth::user());
 
         return response()->json([
             'message' => 'Ticket cancelado con éxito.',
@@ -617,4 +623,5 @@ class TripleLotteryController extends Controller
             'user'   => $request->user()
         ]);
     }
+
 }

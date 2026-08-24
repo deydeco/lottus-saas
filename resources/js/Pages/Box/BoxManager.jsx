@@ -565,6 +565,20 @@ export default function BoxManager({ status = 'closed', onClose }) {
                         operatorTransList.map((mov) => (
                           <tr key={mov.id} className="hover:bg-slate-50 transition-colors">
                             <td className="p-3 font-medium whitespace-nowrap">
+                              {mov.type === 'canceled' ? (
+                                <span className='me-2 text-[10px] bg-orange-100 p-[2px] border-[0.5px] border-orange-200 rounded-md text-orange-600'>
+                                  {t(mov.type)}
+                                </span>
+                                ) : mov.type === 'payout' ? (
+                                  <span className='me-2 text-[10px] bg-green-100 p-[2px] border-[0.5px] border-green-200 rounded-md text-green-600'>
+                                    {t(mov.type)}
+                                  </span>
+                                ) : mov.type === 'sale' && (
+                                  <span className='me-2 text-[10px] bg-blue-100 p-[2px] border-[0.5px] border-blue-200 rounded-md text-blue-600'>
+                                    {t(mov.type)}
+                                  </span>
+                                )
+                              }
                               {t(mov.description) || mov.concepto || '-'}
                             </td>
                             <td className="p-3 text-gray-500 whitespace-nowrap">
@@ -586,7 +600,7 @@ export default function BoxManager({ status = 'closed', onClose }) {
                               className={`p-3 text-right font-semibold whitespace-nowrap ${mov.type === 'sale' || mov.tipo === 'ingreso'
                                   ? 'text-emerald-600'
                                   : mov.type === 'payout' || mov.tipo === 'egreso' || mov.tipo === 'premio'
-                                    ? 'text-red-600'
+                                    ? 'text-red-600' : mov.type === 'canceled' ? 'text-orange-400'
                                     : ''
                                 }`}
                             >

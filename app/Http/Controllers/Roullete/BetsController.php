@@ -327,6 +327,7 @@ class BetsController extends Controller
                         ];
                         $notification = new NotificationsController;
                         $notification->createNotification($notify);
+                        $registerTransaction = new OperatorTransactionController;
                         $transactionData = [
                             'type'             => 'sale',
                             'payment_method'   => 'cash',
@@ -334,7 +335,7 @@ class BetsController extends Controller
                             'amount'           => (float) $betsAmount->amountTotal,
                             'description'      => 'Littler animals (Simple Bets)',
                         ];
-                        $saveSale = $this->addSaleOperator($transactionData, Auth::user());
+                        $saveSale = $registerTransaction->addSaleOperator($transactionData, Auth::user());
 
 
 
@@ -832,6 +833,7 @@ class BetsController extends Controller
                     $notification->createNotification($notify);
 
                     // IMPORTANT: Use a string serial, not array
+                    $registerTransaction = new OperatorTransactionController;
                     $transactionData = [
                         'type'             => 'sale',
                         'payment_method'   => 'cash',
@@ -839,7 +841,7 @@ class BetsController extends Controller
                         'amount'           => (float) $totalRequiredAmount,
                         'description'      => 'Littler animals (Combined Bets)',
                     ];
-                    $saveSale = $this->addSaleOperator($transactionData);
+                    $saveSale = $registerTransaction->addSaleOperator($transactionData, Auth::user());
 
                     return response()->json([
                         'success' => true,
@@ -866,23 +868,6 @@ class BetsController extends Controller
             }
             return response()->json(['success' => false, 'error' => $error->getMessage()]);
         }
-    }
-
-    public function addSaleOperator($transactionData) {
-        $registerTransaction = new OperatorTransactionController;
-        $fakeRequest = new \Illuminate\Http\Request();
-        $fakeRequest->replace($transactionData);
-        // Corregido: Se elimina el uso de $request no definido
-        // Se asume que OperatorTransactionController::store puede funcionar sólo con los datos en $fakeRequest
-        $result = $registerTransaction->store($fakeRequest);
-        // Si store retorna una respuesta con success true, lo reflejamos
-        if (method_exists($result, 'getData')) {
-            $data = $result->getData();
-            if (isset($data->success) && $data->success === true) {
-                return true;
-            }
-        }
-        return false;
     }
 
     /**
@@ -950,12 +935,7 @@ class BetsController extends Controller
             'amount'           => $totalAward,
             'description'      => 'Littler animals (Simple Bets)',
         ];
-        $fakeRequest = new \Illuminate\Http\Request();
-        $fakeRequest->replace($transactionData);
-        $fakeRequest->setUserResolver(function () use ($request) {
-            return $request->user();
-        });
-        $registerTransaction->store($fakeRequest);
+        $registerTransaction->addSaleOperator($transactionData, Auth::user());
 
         return response()->json([
             'success' => true,
@@ -979,8 +959,14 @@ class BetsController extends Controller
             ]);
         }
 
-        // Buscar todas las jugadas (números) asociadas al ticket
-        $bets = Bets::where('serial', $serial)->get();
+        // Determinar si el serial corresponde a combinación (prefijo CB-)
+        $isCombination = (stripos($serial, 'CB-') === 0);
+
+        // Seleccionar el modelo adecuado
+        $model = $isCombination ? \App\Models\BetsCombination::class : \App\Models\Bets::class;
+
+        // Buscar todas las jugadas asociadas al ticket/serial
+        $bets = $model::where('serial', $serial)->get();
 
         if ($bets->isEmpty()) {
             return response()->json([
@@ -1005,11 +991,26 @@ class BetsController extends Controller
         }
 
         // Cambiar el campo 'prize' a 2 (cancelado) en todas las jugadas del ticket y actualizar 'updated_at'
+        $amountTotal = 0;
         foreach ($bets as $bet) {
+            $amountTotal += $bet->amount;
             $bet->prize = 2;
             $bet->updated_at = now();
             $bet->save();
         }
+
+        $serial = $bets[0]['serial'];
+        $description = $isCombination ? 'Littler animals (Combined Bets)' : 'Littler animals (Simple Bets)';
+
+        $registerTransaction = new OperatorTransactionController;
+        $transactionData = [
+            'type'             => 'canceled',
+            'payment_method'   => 'cash',
+            'ticket_code'      => (string) $bets[0]['serial'],
+            'amount'           =>  $amountTotal,
+            'description'      => $description,
+        ];
+        $registerTransaction->addSaleOperator($transactionData, Auth::user());
 
         return response()->json([
             'success' => true,

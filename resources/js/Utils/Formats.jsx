@@ -194,3 +194,19 @@ export const formatRelativeTime = (dateString, language = 'es') => {
     return `${years} year${years !== 1 ? 's' : ''} ago`;
   }
 };
+
+
+  /**
+   * Recibe un string JSON y retorna el valor como objeto (array o dict).
+   * Si el valor es inválido o no es parseable, retorna null.
+   * @param {string} value - Un string que representa un JSON válido.
+   * @returns {any} El JSON parseado (array u objeto), o null si hay error.
+   */
+
+export const parseJsonString = (value) => {
+  try {
+    return JSON.parse(value);
+  } catch (e) {
+    return null;
+  }
+};

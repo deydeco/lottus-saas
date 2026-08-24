@@ -3,7 +3,7 @@ import axios from 'axios';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head } from '@inertiajs/react';
 import { useTranslation } from "../../TranslationContext";
-import { formatDateTime } from "@/Utils/Formats";
+import { formatDateTime, parseJsonString } from "@/Utils/Formats";
 import { BarChart3, Wallet, Award, Calendar, Layers, Search, FileText } from "lucide-react";
 import DataTable from 'react-data-table-component';
 
@@ -29,7 +29,6 @@ function mapApiTicketToInternal(ticket) {
         ? Number(ticket.award)
         : 0
     );
-console.log(ticket.created_at);
 
   return {
     id: ticket.serial,
@@ -218,8 +217,80 @@ export default function TicketManagerDashboard({ tickets: initialTickets = [], d
   const puedeMostrarPagar = (ticket) =>
     ticket.premiado === true && ticket.estado !== 'Accredited';
 
-  const puedeMostrarCancelar = (ticket) =>
-    ticket.premiado === false && ticket.sorteoCerrado === false && ticket.estado !== 'Canceled';
+  /**
+   * Devuelve el registro con la hora menor, usando la propiedad 'hour_draw' del objeto.
+   * @param {Array<Object>} draws - Array de objetos con la propiedad hour_draw, formato 'HH:MM:SS'
+   * @returns {Object|null} El objeto con la hora mínima, o null si vacío
+   */
+  function getDrawWithEarliestHour(draws) {
+    if (!Array.isArray(draws) || draws.length === 0) return null;
+    // Compara usando hour_draw asumiendo que siempre es tipo "HH:MM:SS"
+    return draws.reduce((minDraw, current) => {
+      if (!minDraw) return current;
+      // Compara lexicográficamente "HH:MM:SS"
+      if (
+        typeof current.hour_draw === "string" &&
+        typeof minDraw.hour_draw === "string" &&
+        current.hour_draw < minDraw.hour_draw
+      ) {
+        return current;
+      }
+      return minDraw;
+    }, null);
+  }
+
+  // Devuelve true si la fecha/hora del sistema ha pasado la fecha/hora del ticket (ej. 2026-08-22 2 Pm)
+  const yaPasoFechaDelTicket = (ticket) => {
+    // console.log(ticket);
+    let hourString = '';
+    if (ticket.raw?.draw.length > 0 && ticket.raw?.combination === null) {
+      if (!ticket.fecha || !ticket.raw?.draw?.[0]) return false;
+      // dateString: '2026-08-22', hourString: ej. '2 Pm' (puede variar)
+      hourString = ticket.raw.draw[0];
+    } else if (ticket.raw?.draw.length === 0 && ticket.raw?.combination !== null) {
+      const playsString = getDrawWithEarliestHour(parseJsonString(ticket.raw.combination));
+      hourString = playsString.draw;
+    }
+   const dateString = ticket.fecha;
+
+
+    // Normaliza hourString: reemplazar 'Pm'/'pm'/'AM'/'am' -> 'PM'/'AM' para Date.parse
+    hourString = hourString
+      .replace(/(\d+)\s*([AaPp][Mm])/, (_, hr, ampm) => `${hr}:00 ${ampm.toUpperCase()}`);
+
+    // Si tiene por ejemplo formato '14:00', lo forzamos a '14:00' (24h) para Date
+    if (!/AM|PM/i.test(hourString) && !/:/.test(hourString)) {
+      hourString = hourString + ':00';
+    }
+
+    // Unir en un string de fecha y hora completa local
+    const targetDateTimeString = `${dateString} ${hourString}`;
+    const targetDate = new Date(targetDateTimeString);
+    // Intenta parsear tipo '2026-08-22 2 PM'
+    const altString = `${dateString} ${hourString}`;
+    try {
+      if (targetDate && !isNaN(targetDate.getTime())) {
+        return new Date() > targetDate;
+      }
+    } catch (e) {
+      return false;
+    }
+    // Nueva fecha/hora del sistema
+    const now = new Date();
+    // Retorna true si ya pasó la fecha/hora límite
+    return now > targetDate;
+  };
+
+  // Ahora puedeMostrarCancelar considera si ya pasó la hora o no.
+  const puedeMostrarCancelar = (ticket) => {
+    // Solo cancelar si es NO premiado, sorteo no cerrado, no cancelado, y aún NO ha pasado la fecha/hora de sorteo
+    return (
+      ticket.premiado === false &&
+      ticket.sorteoCerrado === false &&
+      ticket.estado !== 'Canceled' &&
+      !yaPasoFechaDelTicket(ticket)
+    );
+  };
 
   // Columns: "Paid" column next to Prize
   const columns = [
@@ -227,7 +298,16 @@ export default function TicketManagerDashboard({ tickets: initialTickets = [], d
       name: t('Ticket ID'),
       selector: row => row.id,
       sortable: true,
-      cell: row => <span className="font-medium text-blue-600 cursor-pointer hover:underline">{row.id}</span>,
+      cell: row => (
+        <span
+          className="font-medium text-blue-600 cursor-pointer hover:underline"
+          onClick={() => showTicket(row.raw, row.id)}
+          title="Ver ticket"
+        >
+          {row.id}
+        </span>
+      ),
+
     },
     {
       name: t('Date'),

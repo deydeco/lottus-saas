@@ -17,8 +17,9 @@ Seccion Apuestas simples:
 	- En montos generados colocar el monto aparte de las apuestas combinadas y luego un monto total, es decir, seccionar los montos de apuestas de animalitos (Monto Simple/Monto Combinado/Total).
 	- Anexar la vista de ticket.
 	- Habilitar la opcion para saber si la jugada de la apuesta combinada es ganadora y cuanto es el monto a cobrar.
-	- Validar si el ticket no es ganador y el sorteo ha pasado no se muestre el boton cancelar.
+	(LISTO) - Validar si el ticket no es ganador y el sorteo ha pasado no se muestre el boton cancelar.
 	- Agregar boton para exportar excel o PDF del reporte solicitado.
+  (LISTO) - Cuando se cancela un ticket, se debe reflejar en las transacciones de caja, ya que el dinero fue devuelto
 
 Seccion de Matriz de control de admisión (Gestion de animalitos)
 	- Agregar por cada sorteo de animalitos el monto restringido, es decir si en el sorteo de las 8am el toro posee un limite de jugada de 2000bs puedo variar ese monto para la jugada de las 9am u otros sorteos, ya sea por un monto inferior o superior, pero por defecto que el monto limite de animalitos sea agregado por defecto desde la restriccion de la loteria.
@@ -29,13 +30,14 @@ Seccion de Matriz de control de admisión (Gestion de animalitos)
 Seccion de Buscar & Administrar Ticket (Triples)
 	(LISTO)- Corregir montos asignados a cada numero segun su hora de sorteo, ya que esta mostrando montos superiores por numero, revisar ticket 100067.
 	(LISTO)- verificar porque se muestar el boton Cancelar ticket si el ticket es ganador sin pagar o ya paso el sorteo (Verificar si en verdad es ganador)
+  (LISTO)- Cuando se cancela un ticket, se debe reflejar en las transacciones de caja, ya que el dinero fue devuelto (Backend)
 
 Seccion de Tickets Registrados Hoy (Triples)
 	(LISTO)- Verificar cuando selecciono un tab de loteria se muestre solo la informacion de esa loteria, es decir si selecciono "Chance A" solo debe mostrarme los numeros jugados del mismo por ticket, ya que me muestra la misma informacion para todos los tabs.
 	(LISTO)- Revisar el endpoint de calculo del monto jugado, creo que es superior al mismo, mismo problema de la tarea anterior.
 
 Nuevo: Agregar Seccion de Resumen de jugada, asi como (Gestión y Reporte de Tickets de animalitos), esto para comprobar montos de ventas, premiacion y ganancias
-Nuevo: Agregar en el Dashboard la vista de apuestas de triples y terminales con el mismo formato de las apuestas de animalitos
+	(LISTO)Nuevo: Agregar en el Dashboard la vista de apuestas de triples y terminales con el mismo formato de las apuestas de animalitos
 
 Seccion (Backend - Triples)
 	(LISTO) - Se debe verificar tanto el triple como el TERMINAL del triple para saber que ticket son ganadores, ya que solo funciona para el triple.
@@ -43,6 +45,7 @@ Seccion (Backend - Triples)
   (LISTO) - Verficar en el comando si el nuymero triple o terminal es ganador para asignar el monto o premio ganado en el campo award de triple_bets
 
   (LISTO) - revisar porque no esta mostrando los sorteos (100085) el arrendajo A y B, pero el B no se muestra
+
 
 
 ---------------------------------------------

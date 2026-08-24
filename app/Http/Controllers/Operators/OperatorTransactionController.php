@@ -40,9 +40,15 @@ class OperatorTransactionController extends Controller
 
         // Obtener totales discriminados
         $totalVentas = (clone $query)->where('type', 'sale')->sum('amount');
-        $totalVentasEfectivo = (clone $query)->where('type', 'sale')->where('payment_method', 'cash')->sum('amount');
-        $totalVentasPagoMovil = (clone $query)->where('type', 'sale')->where('payment_method', 'mobile_payment')->sum('amount');
-        $totalPremiosPagados = (clone $query)->where('type', 'payout')->sum('amount');
+        $totalVentasEfectivo = (clone $query)->where('type', 'sale')
+            ->where('payment_method', 'cash')->sum('amount');
+        $totalVentasPagoMovil = (clone $query)->where('type', 'sale')
+            ->where('payment_method', 'mobile_payment')->sum('amount');
+
+        // Consideramos tanto 'payout' como 'canceled' como dinero devuelto
+        $totalPayout = (clone $query)->where('type', 'payout')->sum('amount');
+        $totalCanceled = (clone $query)->where('type', 'canceled')->sum('amount');
+        $totalPremiosPagados = $totalPayout + $totalCanceled;
 
         // Listado de historial de transacciones para la sesión actual
         $transactions = (clone $query)->orderBy('created_at', 'desc')->get();
@@ -92,7 +98,7 @@ class OperatorTransactionController extends Controller
         // Permitir uso desde un Request o desde un array directo
         if ($data instanceof Request) {
             $validated = $data->validate([
-                'type'           => ['required', 'in:sale,payout'],
+                'type'           => ['required', 'in:sale,payout,canceled'],
                 'payment_method' => ['required', 'in:cash,mobile_payment,transfer'],
                 'ticket_code'    => ['required', 'string', 'max:50'],
                 'amount'         => ['required', 'numeric', 'min:0.01'],
@@ -161,5 +167,23 @@ class OperatorTransactionController extends Controller
             ], 201);
         }
         return $transaction;
+    }
+
+
+    public function addSaleOperator($transactionData) {
+        $registerTransaction = new OperatorTransactionController;
+        $fakeRequest = new \Illuminate\Http\Request();
+        $fakeRequest->replace($transactionData);
+        // Corregido: Se elimina el uso de $request no definido
+        // Se asume que OperatorTransactionController::store puede funcionar sólo con los datos en $fakeRequest
+        $result = $registerTransaction->store($fakeRequest);
+        // Si store retorna una respuesta con success true, lo reflejamos
+        if (method_exists($result, 'getData')) {
+            $data = $result->getData();
+            if (isset($data->success) && $data->success === true) {
+                return true;
+            }
+        }
+        return false;
     }
 }

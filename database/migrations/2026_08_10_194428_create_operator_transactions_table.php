@@ -21,7 +21,7 @@ return new class extends Migration
             $table->foreignId('cash_register_id')->nullable()->constrained('cash_registers')->nullOnDelete();
 
             // Tipo de transacción: 'sale' (Venta de ticket) o 'payout' (Pago de premio)
-            $table->enum('type', ['sale', 'payout'])->default('sale');
+            $table->enum('type', ['sale', 'payout', 'canceled'])->default('sale');
 
             // Método de pago de la transacción
             $table->enum('payment_method', ['cash', 'mobile_payment', 'transfer'])->default('cash');
