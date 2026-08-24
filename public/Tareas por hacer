@@ -14,9 +14,9 @@ Seccion Apuestas simples:
 
   Seccion de gestion y reportes de tickets (Tickets)
 	- Agregar el listado de apuestas combinadas para pagos y cancelaciones(Mostrar en su estatus que fue un ticket ganador - esto seria en el Backend).
-	- En montos generados colocar el monto aparte de las apuestas combinadas y luego un monto total, es decir, seccionar los montos de apuestas de animalitos (Monto Simple/Monto Combinado/Total).
-	- Anexar la vista de ticket.
 	- Habilitar la opcion para saber si la jugada de la apuesta combinada es ganadora y cuanto es el monto a cobrar.
+	- En montos generados colocar el monto aparte de las apuestas combinadas y luego un monto total, es decir, seccionar los montos de apuestas de animalitos (Monto Simple/Monto Combinado/Total).
+	(LISTO) - Anexar la vista de ticket.
 	(LISTO) - Validar si el ticket no es ganador y el sorteo ha pasado no se muestre el boton cancelar.
 	- Agregar boton para exportar excel o PDF del reporte solicitado.
   (LISTO) - Cuando se cancela un ticket, se debe reflejar en las transacciones de caja, ya que el dinero fue devuelto

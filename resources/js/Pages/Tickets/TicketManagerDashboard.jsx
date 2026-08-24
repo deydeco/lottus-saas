@@ -2,8 +2,9 @@ import React, { useState, useEffect, useMemo } from 'react';
 import axios from 'axios';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head } from '@inertiajs/react';
-import { useTranslation } from "../../TranslationContext";
-import { formatDateTime, parseJsonString } from "@/Utils/Formats";
+import { useTranslation } from "@/TranslationContext";
+import { formatAmount, formatDateTime, parseJsonString } from "@/Utils/Formats";
+import ViewTicket from "@/Utils/ViewTicket";
 import { BarChart3, Wallet, Award, Calendar, Layers, Search, FileText } from "lucide-react";
 import DataTable from 'react-data-table-component';
 
@@ -55,6 +56,8 @@ export default function TicketManagerDashboard({ tickets: initialTickets = [], d
   const [searchTerm, setSearchTerm] = useState('');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
+  const [myTicket, setMyTicket] = useState('');
+  const [typeTicket, setTypeTicket] = useState('');
 
   // Ticket state
   const [tickets, setTickets] = useState(
@@ -95,6 +98,12 @@ export default function TicketManagerDashboard({ tickets: initialTickets = [], d
   useEffect(() => {
     fetchTickets();
   }, []);
+
+  const showTicket = (id) => {
+    const type = id && id.includes('CB-');
+    setMyTicket(id);
+    setTypeTicket(type);
+  };
 
   const loteriasDisponibles = useMemo(() => {
     const setLoteria = new Set();
@@ -176,9 +185,7 @@ export default function TicketManagerDashboard({ tickets: initialTickets = [], d
   // --------------------------------------------------------------------------
 
   const formatCurrency = (value) => {
-    return new Intl.NumberFormat('es-VE', { style: 'currency', currency: 'VES' })
-      .format(value)
-      .replace('VES', 'Bs.');
+    return formatAmount(value, language);
   };
 
   // -- API to pay ticket --
@@ -293,42 +300,47 @@ export default function TicketManagerDashboard({ tickets: initialTickets = [], d
   };
 
   // Columns: "Paid" column next to Prize
+  // -- Changes: remove width props to avoid DOM warning --
   const columns = [
     {
       name: t('Ticket ID'),
+      // width: "132px", // Removed
       selector: row => row.id,
       sortable: true,
       cell: row => (
         <span
           className="font-medium text-blue-600 cursor-pointer hover:underline"
-          onClick={() => showTicket(row.raw, row.id)}
+          onClick={() => showTicket(row.id)}
           title="Ver ticket"
         >
           {row.id}
         </span>
       ),
-
     },
     {
       name: t('Date'),
+      // width: "132px", // Removed
       selector: row => row.fecha,
       sortable: true,
       cell: row => <span className="text-gray-500">{formatDateTime(row.fecha_creacion, language)}</span>,
     },
     {
       name: t('Lottery'),
+      // width: "160px", // Removed
       selector: row => row.loteria,
       sortable: true,
       cell: row => <span className="font-medium">{row.loteria}</span>,
     },
     {
       name: t('Bet Amount'),
+      // width: "132px", // Removed
       selector: row => row.monto,
       sortable: true,
       cell: row => <span className="font-semibold">{formatCurrency(row.monto)}</span>,
     },
     {
       name: t('Prize'),
+      // width: "132px", // Removed
       selector: row => row.montoPremio,
       sortable: true,
       cell: row => (
@@ -343,6 +355,7 @@ export default function TicketManagerDashboard({ tickets: initialTickets = [], d
     },
     {
       name: t('Paid'),
+      // width: "132px", // Removed
       selector: row => row.montoPagado,
       sortable: true,
       cell: row =>
@@ -352,10 +365,11 @@ export default function TicketManagerDashboard({ tickets: initialTickets = [], d
     },
     {
       name: t('Status'),
+      // width: "132px", // Removed
       selector: row => row.estado,
       sortable: true,
       cell: row => (
-        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+        <span className={`inline-flex min-w-max items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
           (row.prize === 2 || row.estado === 'Canceled')
             ? 'bg-red-100 text-red-700 ring-1 ring-red-600/20'
             : row.estado === 'Accredited'
@@ -375,8 +389,8 @@ export default function TicketManagerDashboard({ tickets: initialTickets = [], d
     {
       name: t('Actions'),
       ignoreRowClick: true,
-      allowOverflow: true,
-      button: true,
+      // allowOverflow: true,  // <-- REMOVE this line to prevent the warning
+      // Fix: remove 'button' prop from DataTable columns definition; this is not a valid DOM attribute and causes React warning
       cell: row => (
         <div className="flex gap-2">
           {puedeMostrarPagar(row) && (
@@ -441,6 +455,9 @@ export default function TicketManagerDashboard({ tickets: initialTickets = [], d
       }
     >
       <Head title={t("Tickets")} />
+
+      <ViewTicket ticket={myTicket} typePlay={typeTicket} />
+
       <div className="p-6 bg-gray-50 h-[100%] text-slate-800">
         {/* Module Header */}
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 pb-4 border-b border-gray-200">
@@ -453,16 +470,16 @@ export default function TicketManagerDashboard({ tickets: initialTickets = [], d
             </p>
           </div>
           {/* Time Filters */}
-          <div className="flex bg-white p-1 rounded-lg shadow-sm border border-gray-200 mt-4 md:mt-0">
+          <div className="flex bg-white p-1 rounded-lg shadow-sm border border-gray-200 mt-4 md:mt-0 max-w-full">
             {['dia', 'semana', 'mes', 'personalizado'].map((periodo) => (
               <button
                 key={periodo}
                 onClick={() => setFilterPeriodo(periodo)}
-                className={`px-4 py-2 text-sm font-medium rounded-md transition-all capitalize ${
-                  filterPeriodo === periodo
+                className={`px-4 py-2 text-sm font-medium rounded-md transition-all capitalize truncate ${filterPeriodo === periodo
                     ? 'bg-[#0f2447] text-white shadow-sm'
                     : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
-                }`}
+                  }`}
+                title={periodTranslations[periodo]}
               >
                 {periodTranslations[periodo]}
               </button>
@@ -497,7 +514,7 @@ export default function TicketManagerDashboard({ tickets: initialTickets = [], d
         )}
 
         {/* Metric Cards (KPIs) */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+        <div className="grid grid-cols-1 sm:grid-cols-1 lg:grid-cols-2 2xl:grid-cols-2 3xl:grid-cols-4 gap-4 mb-6">
           <div className="bg-white p-5 rounded-xl shadow-sm border border-gray-100 flex items-center justify-between">
             <div>
               <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">{t("Generated Amount")}</p>
@@ -510,11 +527,12 @@ export default function TicketManagerDashboard({ tickets: initialTickets = [], d
               <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">
                 {t("Prize Amount")} <span className="text-xs font-semibold text-slate-400">/ {t('Paid')}</span>
               </p>
-              <h3 className="text-xl font-bold text-emerald-600 mt-1">
-                {formatCurrency(metrics.totalPremios)}
+              <h3 className="text-xl font-bold mt-1 2xl:flex-wrap">
+                <span className="2xl:ml-2 text-emerald-600 text-lg">
+                  {formatCurrency(metrics.totalPremios)}
+                </span>
                 <span className="ml-2 text-blue-800 text-lg">
-                  /
-                  <span className="ml-2">{formatCurrency(metrics.totalPagado)}</span>
+                  / {formatCurrency(metrics.totalPagado)}
                 </span>
               </h3>
             </div>
