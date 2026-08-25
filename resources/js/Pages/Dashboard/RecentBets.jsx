@@ -1,5 +1,5 @@
 import React, { useState, useRef, useCallback } from 'react';
-import { Clock, CheckCircle2, XCircle, Search } from 'lucide-react';
+import { Clock, CheckCircle2, XCircle, Search, Ban } from 'lucide-react';
 import { useTranslation } from "@/TranslationContext";
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { formatAmount, formatDate } from "@/Utils/Formats";
@@ -237,6 +237,12 @@ export default function RecentBets({ dataBets, dataLottery }) {
             <CheckCircle2 size={14} /> {t('Winner / pending')}
           </span>
         );
+      case 'canceled':
+        return (
+          <span className="flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full bg-orange-600 text-white border border-slate-200">
+            <Ban size={14} /> {t('Canceled')}
+          </span>
+        );
       case 'pending':
       default:
         return (
@@ -375,7 +381,7 @@ export default function RecentBets({ dataBets, dataLottery }) {
                   <span>{t('View ticket')}</span>
                 </button>
                 <div className="flex sm:flex-col items-end justify-between sm:justify-center w-full sm:w-auto gap-2 border-t sm:border-t-0 pt-2 sm:pt-0 border-gray-50 min-w-[96px] sm:min-w-0">
-                  {getStatusBadge(bet.status === 1 ? 'won' : (bet.status === 0) ? 'pending' : (bet.status === 3) ? 'winner-pending' : 'finalized')}
+                  { bet.canceled  ? getStatusBadge('canceled'): getStatusBadge(bet.status === 1 ? 'won' : (bet.status === 0) ? 'pending' : (bet.status === 3) ? 'winner-pending' : 'finalized')}
                 </div>
               </div>
             </div>

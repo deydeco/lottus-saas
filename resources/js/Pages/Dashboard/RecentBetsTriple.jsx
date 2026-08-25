@@ -1,5 +1,5 @@
 import React, { useState, useRef, useCallback } from 'react';
-import { Clock, CheckCircle2, XCircle, Search } from 'lucide-react';
+import { Clock, CheckCircle2, XCircle, Search, Ban } from 'lucide-react';
 import { useTranslation } from "@/TranslationContext";
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { formatAmount, formatDate } from "@/Utils/Formats";
@@ -71,9 +71,9 @@ export default function RecentBetsTriple({ dataBets, dataLottery }) {
         });
         return;
       }
-      const ticket = ticketCode;
+      const serial = ticketCode;
       const apiUrl = `/triple-lotteries/preview-ticket/`;
-      const response = await axios.get(apiUrl, { params: { ticket } });
+      const response = await axios.get(apiUrl, { params: { serial } });
       const responseData = response?.data;
       if (responseData && responseData.success === true && responseData.ticket) {
         setModalTicketData(responseData.ticket);
@@ -187,27 +187,64 @@ export default function RecentBetsTriple({ dataBets, dataLottery }) {
     return dataLottery.find((l) => l.id === id) || null;
   }, [dataLottery]);
 
-  const getStatusBadge = (status) => {
+  // const getStatusBadge = (status) => {
+  //   switch (status) {
+  //     case 1:
+  //       return (
+  //         <span className="flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-200">
+  //           <CheckCircle2 size={14} /> {t('Won')}
+  //         </span>
+  //       );
+  //     case 2:
+  //       return (
+  //         <span className="flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full bg-red-100 text-red-300 border border-slate-200">
+  //           <XCircle size={14} /> {t('Finalized')}
+  //         </span>
+  //       );
+  //     case 3:
+  //       return (
+  //         <span className="flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full bg-green-600 text-white border border-slate-200">
+  //           <CheckCircle2 size={14} /> {t('Winner / pending')}
+  //         </span>
+  //       );
+  //     case 0:
+  //     default:
+  //       return (
+  //         <span className="flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-50 text-amber-600 border border-amber-200 animate-pulse">
+  //           <Clock size={14} /> {t('Pending')}
+  //         </span>
+  //       );
+  //   }
+  // };
+
+    const getStatusBadge = (status) => {
+
     switch (status) {
-      case 1:
+      case 'won':
         return (
           <span className="flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-200">
             <CheckCircle2 size={14} /> {t('Won')}
           </span>
         );
-      case 2:
+      case 'finalized':
         return (
           <span className="flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full bg-red-100 text-red-300 border border-slate-200">
             <XCircle size={14} /> {t('Finalized')}
           </span>
         );
-      case 3:
+      case 'winner-pending':
         return (
           <span className="flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full bg-green-600 text-white border border-slate-200">
             <CheckCircle2 size={14} /> {t('Winner / pending')}
           </span>
         );
-      case 0:
+      case 'canceled':
+        return (
+          <span className="flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full bg-orange-600 text-white border border-slate-200">
+            <Ban size={14} /> {t('Canceled')}
+          </span>
+        );
+      case 'pending':
       default:
         return (
           <span className="flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-50 text-amber-600 border border-amber-200 animate-pulse">
@@ -216,7 +253,6 @@ export default function RecentBetsTriple({ dataBets, dataLottery }) {
         );
     }
   };
-
   return (
     <div className="w-full bg-[#f4f6fa] rounded-xl p-5 border border-gray-200 shadow-sm flex flex-col !h-[80dvh]">
       {notify.status && (
@@ -343,7 +379,8 @@ export default function RecentBetsTriple({ dataBets, dataLottery }) {
                   <span>{t('View ticket')}</span>
                 </button>
                 <div className="flex sm:flex-col items-end justify-between sm:justify-center w-full sm:w-auto gap-2 border-t sm:border-t-0 pt-2 sm:pt-0 border-gray-50 min-w-[96px] sm:min-w-0">
-                  {getStatusBadge(bet.status)}
+                  {/* {getStatusBadge(bet.status)} */}
+                  { bet.canceled  ? getStatusBadge('canceled'): getStatusBadge(bet.status === 1 ? 'won' : (bet.status === 0) ? 'pending' : (bet.status === 3) ? 'winner-pending' : 'finalized')}
                 </div>
               </div>
             </div>

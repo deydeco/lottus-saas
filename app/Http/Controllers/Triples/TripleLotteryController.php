@@ -456,7 +456,7 @@ class TripleLotteryController extends Controller
      */
     public function viewTicket(Request $request)
     {
-        $ticket_code = $request->input('ticket') ?? null;
+        $ticket_code = $request->input('serial') ?? null;
         if (is_null($ticket_code)) {
             $ticket_code = $request->query('ticket_code');
         }

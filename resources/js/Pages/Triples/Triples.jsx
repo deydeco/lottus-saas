@@ -12,6 +12,7 @@ import { getImage } from "@/Utils/GetImages";
 import { formatAmount } from "@/Utils/Formats";
 import axios from 'axios';
 import TripleResults from './TripleResults';
+import ViewTicket from "@/Utils/ViewTicket";
 import ModalCustom from "@/Components/ModalCustom";
 import html2canvas from 'html2canvas';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -75,133 +76,26 @@ function TicketsTodayModalContent({
   const { t, language } = useTranslation();
 
   // BEGIN CHANGES: add state for sub-modal ticket preview (ticket PDF/html preview)
-  const [isModalTicketOpen, setIsModalTicketOpen] = useState(false);
-  const [modalTicketData, setModalTicketData] = useState(null);
-  const [ticketCurrent, setTicketCurrent] = useState(null);
+  const [myTicketToday, setMyTicketToday] = useState(null);
+  const [typeTicketToday, setTypeTicketToday] = useState(null);
   // For optional capture/download features
 
   const captureRef = useRef(null);
 
-  const capture = async () => {
-    const element = captureRef.current;
-    if (!element) return;
-
-    try {
-      const canvas = await html2canvas(element, {
-        useCORS: true,
-        allowTaint: true,
-        backgroundColor: "#ffffff",
-        scale: 1,
-        windowHeight: element.scrollHeight, // 👈 2) Fuerza el alto real
-        height: element.scrollHeight,
-        onclone: (clonedDoc) => {
-          const preElement = clonedDoc.querySelector('pre');
-          if (preElement) {
-            preElement.style.maxHeight = 'none';
-            preElement.style.overflowY = 'visible';
-            preElement.style.height = 'auto';
-            preElement.style.display = 'block';
-          }
-        }
-      });
-
-      const image = canvas.toDataURL("image/png");
-      const link = document.createElement('a');
-      link.href = image;
-      link.download = `${ticketCurrent}.png`;
-      link.click();
-    } catch (error) {
-      console.error("Error al generar la imagen:", error);
-    }
-  };
-
-  const selectWinner = (ticket) => {
-
-    if (typeof ticket !== "string" || ticket == null) {
-      return null;
-    }
-    const parts = [];
-    let lastIndex = 0;
-    const regex = /\[\*([^\]]+)\*\]/g;
-    let match;
-    let key = 0;
-    while ((match = regex.exec(ticket)) !== null) {
-      if (match.index > lastIndex) {
-        parts.push(ticket.slice(lastIndex, match.index));
-      }
-      parts.push(
-        <span key={key++} className="text-green-900 font-bold bg-green-200">
-          {match[1]}&nbsp;&nbsp;&nbsp;&nbsp;
-        </span>
-      );
-      lastIndex = regex.lastIndex;
-    }
-    if (typeof ticket === "string" && lastIndex < ticket.length) {
-      parts.push(ticket.slice(lastIndex));
-    }
-    return parts;
-  };
-
-  // Function to open the modal and load ticket preview
-  // (kept local for this modal only)
-  const viewTicketLocal = async (ticket_code = null) => {
-    if (!ticket_code) return;
-    let url = '/triple-lotteries/preview-ticket';
-    if (ticket_code) {
-      url += `?ticket=${ticket_code}`;
-    }
-    try {
-      const response = await axios.get(url);
-      setModalTicketData(response?.data?.ticket);
-      setTicketCurrent(ticket_code);
-      setIsModalTicketOpen(true);
-    } catch (error) {
-      if (error.response && error.response.status === 404) {
-        alert('Ticket no encontrado o no pertenece al usuario autentificado.');
-      } else {
-        alert('Ocurrió un error al obtener el ticket.');
-      }
-    }
+  const showTicketToday = (id) => {
+    // Permitir siempre volver a hacer click aunque sea el mismo ticket.
+    setMyTicketToday(null); // Esto fuerza a desmontar/remontar el ViewTicket
+    setTypeTicketToday(null);
+    setTimeout(() => {
+      setMyTicketToday(id);
+      setTypeTicketToday('triple');
+    }, 10); // Un pequeño delay para garantizar remount
   };
 
   return (
     <div className="p-0 flex flex-col h-[85dvh] overflow-auto">
-      <ModalCustom
-        open={isModalTicketOpen}
-        titleModal={t('Ticket')}
-        iconTitle="ticket"
-        onClose={() => setIsModalTicketOpen(false)}
-        maxWidth="md"
-        showBtnClose={true}
-        dialogClassName="sm:!px-4 !px-0"
-        titleClassName="!px-4"
-        className="!p-2 !m-0"
-      >
-        <button className='float-end w-auto h-[20px] text-green-700' onClick={capture}>
-          <FontAwesomeIcon icon="download" className='me-2' />{t('Download')}
-        </button>
-        <br />
-        <div className="modal-overlay">
-          <div className="modal-content" style={{ overflowY: 'auto', maxHeight: '500px' }}>
-            <div ref={captureRef} className="clase-de-tu-ticket" style={{ background: 'white' }}>
-              <pre
-                className="text-black whitespace-pre p-2"
-                style={{
-                  fontSize: '12px',
-                  fontFamily: 'monospace',
-                  tabSize: 4,
-                  maxHeight: '500px',
-                  overflowY: 'auto',
-                  minWidth: '320px',
-                  maxWidth: '400px',
-                }}
-              >
-                { selectWinner(modalTicketData) }
-              </pre>
-            </div>
-          </div>
-        </div>
-      </ModalCustom>
+
+      <ViewTicket ticket={myTicketToday} typePlay={typeTicketToday} />
       <div className="p-4 text-gray-900 flex justify-between items-center shrink-0">
         <div className="flex items-center gap-2">
           <FileText className="w-5 h-5 text-amber-400" />
@@ -318,7 +212,7 @@ function TicketsTodayModalContent({
                             className="cursor-pointer"
                             onClick={(e) => {
                               e.stopPropagation();
-                              viewTicketLocal(tck.ticket_code);
+                              showTicketToday(tck.ticket_code);
                             }}
                           >
                             {tck.ticket_code}
@@ -364,7 +258,7 @@ function TicketsTodayModalContent({
                           <span className="uppercase">{t('Played Numbers Detail:')}</span>
                           <span
                             className="text-blue-600 hover:text-blue-400 cursor-pointer"
-                            onClick={() => viewTicketLocal(tck.ticket_code)}
+                            onClick={() => showTicketToday(tck.ticket_code)}
                           >
                             <FontAwesomeIcon icon="ticket" /> {t('View ticket')}
                           </span>
@@ -494,7 +388,8 @@ function SearchManageTicketModalContent({
   const [isModalTicketOpen, setIsModalTicketOpen] = useState(false);
   const [modalTicketData, setModalTicketData] = useState(null);
   const [ticketCurrent, setTicketCurrent] = useState(null);
-
+  const [myTicket, setMyTicket] = useState('');
+  const [typeTicket, setTypeTicket] = useState('');
   const captureRef = useRef(null);
   const capture = async () => {
     const element = captureRef.current;
@@ -549,25 +444,6 @@ function SearchManageTicketModalContent({
     return parts;
   };
 
-  const viewTicket = async (ticket_code = null) => {
-    if (!ticket_code) return;
-    let url = '/triple-lotteries/preview-ticket';
-    if (ticket_code) {
-      url += `?ticket=${ticket_code}`;
-    }
-    try {
-      const response = await axios.get(url);
-      setModalTicketData(response?.data?.ticket);
-      setTicketCurrent(ticket_code);
-      setIsModalTicketOpen(true);
-    } catch (error) {
-      if (error.response && error.response.status === 404) {
-        alert('Ticket no encontrado o no pertenece al usuario autentificado.');
-      } else {
-        alert('Ocurrió un error al obtener el ticket.');
-      }
-    }
-  };
 
   const drawActiveDate = (dateDraw) => {
     if (Array.isArray(dateDraw.bets) && dateDraw.bets.length > 0) {
@@ -610,45 +486,21 @@ function SearchManageTicketModalContent({
         }
     }
   };
+  //Search Ticket
+  const showTicket = (id) => {
+    // Permitir siempre volver a hacer click aunque sea el mismo ticket.
+    setMyTicket(null); // Esto fuerza a desmontar/remontar el ViewTicket
+    setTypeTicket(null);
+    setTimeout(() => {
+      setMyTicket(id);
+      setTypeTicket('triple');
+    }, 10); // Un pequeño delay para garantizar remount
+  };
+
 
   return (
     <div className="p-0 flex flex-col h-[85dvh] overflow-auto">
-      <ModalCustom
-        open={isModalTicketOpen}
-        titleModal={t('Ticket')}
-        iconTitle="ticket"
-        onClose={() => setIsModalTicketOpen(false)}
-        maxWidth="md"
-        showBtnClose={true}
-        dialogClassName="sm:!px-4 !px-0"
-        titleClassName="!px-4"
-        className="!p-2 !m-0"
-      >
-        <button className='float-end w-auto h-[20px] text-green-700' onClick={capture}>
-          <FontAwesomeIcon icon="download" className='me-2' />{t('Download')}
-        </button>
-        <br />
-        <div className="modal-overlay">
-          <div className="modal-content" style={{ overflowY: 'auto', maxHeight: '500px' }}>
-            <div ref={captureRef} className="clase-de-tu-ticket" style={{ background: 'white' }}>
-              <pre
-                className="text-black whitespace-pre p-2"
-                style={{
-                  fontSize: '12px',
-                  fontFamily: 'monospace',
-                  tabSize: 4,
-                  maxHeight: '500px',
-                  overflowY: 'auto',
-                  minWidth: '320px',
-                  maxWidth: '400px',
-                }}
-              >
-                { selectWinner(modalTicketData) }
-              </pre>
-            </div>
-          </div>
-        </div>
-      </ModalCustom>
+      <ViewTicket ticket={myTicket} typePlay={typeTicket} />
       {/* Header */}
       <div className="p-4 text-black flex justify-between items-center">
         <div className="flex items-center gap-2">
@@ -724,7 +576,7 @@ function SearchManageTicketModalContent({
 
                   <button
                     type="button"
-                    onClick={() => viewTicket(searchedTicket.ticket_code)}
+                    onClick={() => showTicket(searchedTicket.ticket_code)}
                     disabled={actionLoading}
                     className="px-3 py-1.5 bg-slate-600 hover:bg-slate-700 disabled:bg-slate-300 text-white text-xs font-bold rounded-md flex items-center gap-1.5 shadow-xs transition-all"
                   >
@@ -949,7 +801,7 @@ export default function TripleLotteriesApp() {
       });
       setSearchedTicket(response.data);
     } catch (error) {
-      alert(error.response?.data?.message || t('Ticket not found.'));
+      console.log(error.response?.data?.message || '');
     } finally {
       setSearching(false);
     }

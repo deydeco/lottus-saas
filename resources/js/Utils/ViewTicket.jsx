@@ -43,6 +43,7 @@ export default function ViewTicket({ ticket, typePlay = 'simple'}) {
   const { t, language } = useTranslation();
 
   const viewTicketPrinter = async (serial) => {
+
     const apiUrl = typePlay === 'triple' ? '/triple-lotteries/preview-ticket' : '/roullete/view-ticket';
 
     try {
@@ -90,6 +91,11 @@ export default function ViewTicket({ ticket, typePlay = 'simple'}) {
     return parts;
   };
 
+  const closeModalViewTicket = () => {
+    setModalTicketData('');
+    setTicketCurrent('');
+    setIsModalTicketOpen(false);
+  };
   return (
     <div>
 
@@ -97,7 +103,7 @@ export default function ViewTicket({ ticket, typePlay = 'simple'}) {
         open={isModalTicketOpen}
         titleModal={t('Ticket')}
         iconTitle="ticket"
-        onClose={() => setIsModalTicketOpen(false)}
+        onClose={() => closeModalViewTicket()}
         maxWidth="md"
         showBtnClose={true}
         dialogClassName="sm:!px-4 !px-0"

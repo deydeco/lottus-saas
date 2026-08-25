@@ -537,6 +537,8 @@ public function getTodayBets()
             }
         }
 
+        $statusSimple = $bet->prize == 2 ? true : false;
+        $prizeSum = $bet->prize == 2 ? 0 : $prizeSum;
         $betsBySerial[$serial] = [
             'amount' => $amountSum,
             'lottery' => $lotteries[$betsGroup[0]->lotto_id] ?? null,
@@ -547,6 +549,7 @@ public function getTodayBets()
             'prize' => $prizeSum,
             'details' => $details,
             'status' => 0,
+            'canceled' => $statusSimple,
             '__draw_info' => $drawInfoList,
             '__has_ganador' => $hasGanador,
             '__is_combination' => false,
@@ -617,6 +620,8 @@ public function getTodayBets()
         }
 
         if (!isset($betsBySerial[$serial])) {
+            $statusCB = $comb->prize == 2 ? true : false;
+            $prizeSum = $comb->prize == 2 ? 0 : $prizeSum;
             $betsBySerial[$serial] = [
                 'amount' => $amountSum,
                 'lottery' => $lotteries[$combGroup[0]->lotto_id] ?? null,
@@ -627,6 +632,7 @@ public function getTodayBets()
                 'prize' => $prizeSum,
                 'details' => $details,
                 'status' => 0,
+                'canceled' => $statusCB,
                 '__draw_info' => $drawInfoList,
                 '__has_ganador' => $hasGanador,
                 '__is_combination' => true,
@@ -868,6 +874,7 @@ public function getTodayBetsTriple()
                 $status_label = 'unknown';
         }
 
+        $ticketCancel = $ticket->status == 'cancelled' ? true : false;
         $ticketsOut[] = [
             'ticket_id' => $ticket->id,
             'ticket_code' => $ticket->ticket_code,
@@ -879,6 +886,7 @@ public function getTodayBetsTriple()
             'date_bet'=> $ticket->created_at,
             'details' => $details,
             'status' => $status,
+            'canceled' => $ticketCancel,
             'status_label' => $status_label,
             'has_win' => ($countWon > 0), // Para saber si hay jugada ganadora (true/false)
             'logo' => $logo, // Nuevo campo segun lo requerido
