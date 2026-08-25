@@ -38,7 +38,10 @@ class WinningPoolsTickets extends Command
         $dateCurrent = $date != null ? $date : $dateNow;
 
         // Obtener las combinaciones de tickets del día
-        $bets = BetsCombination::where('date_bet', $dateCurrent)->orderBy('lotto_id', 'ASC')->get();
+        $bets = BetsCombination::where('date_bet', $dateCurrent)
+            ->where('prize', 0)
+            ->orderBy('lotto_id', 'ASC')
+            ->get();
 
         // Obtener todos los números ganadores de la fecha indicada
         $winners = WinningNumber::where('date_draw', $dateCurrent)
