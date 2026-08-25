@@ -1,185 +1,30 @@
-import React, { useState, useRef, useCallback } from 'react';
+import React, { useState } from 'react';
 import { Clock, CheckCircle2, XCircle, Search, Ban } from 'lucide-react';
 import { useTranslation } from "@/TranslationContext";
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { formatAmount, formatDate } from "@/Utils/Formats";
 import { getImage } from "@/Utils/GetImages";
-import Alert from "@/Components/Alert";
 import NavLink from '@/Components/NavLink';
-import ModalCustom from "@/Components/ModalCustom";
-import html2canvas from 'html2canvas';
-import axios from 'axios';
+import ViewTicket from "@/Utils/ViewTicket";
 
 export default function RecentBetsTriple({ dataBets, dataLottery }) {
   const { t, language } = useTranslation();
-  const [isModalTicketOpen, setIsModalTicketOpen] = useState(false);
-  const [printSelected, setPrintSelected] = useState(null);
-  const [notify, setNotify] = useState({});
-  const messages = [
-    "The printer is not connected. Please click on 'Connect Printer'",
-    "The printer could not be connected",
-    "Alert: The printer is out of paper",
-    `${printSelected}`,
-    "Printed ticket!"
-  ];
-  const [modalTicketData, setModalTicketData] = useState('');
-  const [ticketCurrent, setTicketCurrent] = useState('');
+  const [myTicket, setMyTicket] = useState('');
+  const [typeTicket, setTypeTicket] = useState('');
 
-  const captureRef = useRef(null);
-
-  const capture = async () => {
-    const element = captureRef.current;
-    if (!element) return;
-    const canvas = await html2canvas(element, {
-      useCORS: true,
-      allowTaint: true,
-      backgroundColor: "#ffffff",
-      scale: 2,
-      onclone: (clonedDoc) => {
-        const preElement = clonedDoc.querySelector('pre');
-        if (preElement) {
-          preElement.style.maxHeight = 'none';
-          preElement.style.overflowY = 'visible';
-          preElement.style.height = 'auto';
-          preElement.style.display = 'block';
-        }
-      }
-    });
-    const image = canvas.toDataURL("image/png");
-    const link = document.createElement('a');
-    link.href = image;
-    link.download = `${ticketCurrent}.png`;
-    link.click();
+  const showTicket = (id) => {
+    // Permitir siempre volver a hacer click aunque sea el mismo ticket.
+    setMyTicket(null); // Esto fuerza a desmontar/remontar el ViewTicket
+    setTypeTicket(null);
+    setTimeout(() => {
+      setMyTicket(id);
+      setTypeTicket('triple');
+    }, 10); // Un pequeño delay para garantizar remount
   };
-
   // Calcular el monto total de jugada y el monto total de ganancia
   const totalAmount = dataBets.reduce((acc, bet) => acc + (Number(bet.amount) || 0), 0);
   const totalPrize = dataBets.reduce((acc, bet) => acc + (Number(bet.prize) || 0), 0);
 
-  // API para buscar ticket y renderizarlo en el modal
-  // /api/tickets/{ticket_id}
-  const viewTicket = async (ticketCode) => {
-    try {
-      // Buscar el objeto bet por ticketCode
-      const bet = dataBets.find(b => b.ticket_code === ticketCode);
-      if (!bet) {
-        setNotify({
-          status: true,
-          type: 'error',
-          title: t('Error'),
-          message: t('Ticket not found')
-        });
-        return;
-      }
-      const serial = ticketCode;
-      const apiUrl = `/triple-lotteries/preview-ticket/`;
-      const response = await axios.get(apiUrl, { params: { serial } });
-      const responseData = response?.data;
-      if (responseData && responseData.success === true && responseData.ticket) {
-        setModalTicketData(responseData.ticket);
-        setTicketCurrent(ticketCode);
-        setIsModalTicketOpen(true);
-      } else {
-        setNotify({
-          status: true,
-          type: 'error',
-          title: t('Error'),
-          message: responseData?.message ?? 'No se pudo obtener el ticket.'
-        });
-      }
-    } catch (error) {
-      setNotify({
-        status: true,
-        type: 'error',
-        title: t('Error'),
-        message: error?.response?.data?.message || error?.message || 'Error desconocido'
-      });
-    }
-  };
-
-  const [device, setDevice] = useState(null);
-  let CLEARTIME;
-  // 2. Función para conectar la impresora
-  const conectarImpresora = async () => {
-    clearTimeout(CLEARTIME);
-    try {
-      const selectedPrint = await navigator.usb.requestDevice({ filters: [] });
-      await selectedPrint.open();
-      await selectedPrint.selectConfiguration(1);
-      await selectedPrint.claimInterface(0);
-
-      setDevice(selectedPrint);
-      setPrintSelected(selectedPrint.productName);
-      setNotify({
-        status: true,
-        type: 'error',
-        title: t('Error'),
-        message: messages[3],
-      });
-      CLEARTIME = setTimeout(() => { setNotify({ status: false }); }, 8000);
-    } catch (error) {
-      setNotify({
-        status: true,
-        type: 'error',
-        title: t('Error'),
-        message: messages[1],
-      });
-      CLEARTIME = setTimeout(() => { setNotify({ status: false }); }, 8000);
-    }
-  };
-
-  const printTicket = async () => {
-    if (!device) {
-      setNotify({
-        status: true,
-        type: 'error',
-        title: t('Error'),
-        message: messages[0],
-      });
-      CLEARTIME = setTimeout(() => { setNotify({ status: false }); }, 8000);
-      return;
-    }
-    // Lógica simulada/demo
-    setNotify({
-      status: true,
-      type: 'success',
-      title: t('Success'),
-      message: messages[4],
-    });
-    CLEARTIME = setTimeout(() => { setNotify({ status: false }); }, 8000);
-  };
-
-  const selectWinner = (ticket) => {
-    if (typeof ticket !== "string" || ticket == null) {
-      return null;
-    }
-    const parts = [];
-    let lastIndex = 0;
-    const regex = /\[\*([^\]]+)\*\]/g;
-    let match;
-    let idx = 0;
-    while ((match = regex.exec(ticket)) !== null) {
-      if (match.index > lastIndex) {
-        parts.push(
-          <span key={`text_${ticket}_${lastIndex}_${idx}`}>{ticket.slice(lastIndex, match.index)}</span>
-        );
-        idx++;
-      }
-      parts.push(
-        <span key={`win_${ticket}_${match.index}_${idx}`} className="text-green-900 font-bold bg-green-200">
-          {match[1]}&nbsp;&nbsp;&nbsp;&nbsp;
-        </span>
-      );
-      idx++;
-      lastIndex = regex.lastIndex;
-    }
-    if (typeof ticket === "string" && lastIndex < ticket.length) {
-      parts.push(
-        <span key={`text_${ticket}_${lastIndex}_${idx}`}>{ticket.slice(lastIndex)}</span>
-      );
-    }
-    return parts;
-  };
 
   const getStatusBadge = (status) => {
 
@@ -219,63 +64,8 @@ export default function RecentBetsTriple({ dataBets, dataLottery }) {
   };
   return (
     <div className="w-full bg-[#f4f6fa] rounded-xl p-5 border border-gray-200 shadow-sm flex flex-col !h-[80dvh]">
-      {notify.status && (
-        <Alert
-          className="mb-4 fixed !z-[1001] top-[2px] right-[8px] shadow-lg shadow-gray-400"
-          typeTitle={notify.type}
-          title={t(notify.title)}
-        >
-          {t(notify.message)}
-        </Alert>
-      )}
-      <div>
-        {/* 4. Interfaz de usuario obligatoria para WebUSB */}
-        <div style={{ marginBottom: '20px' }}>
-          {!device ? (
-            <button onClick={conectarImpresora} className="text-orange-700mt-4 bg-amber-50/60 border border-amber-200 rounded-lg p-3 flex items-start gap-2.5 text-[12px] text-amber-800 leading-relaxed">
-              🔌 {t('Connect Ticket Printer')} 🖨
-            </button>
-          ) : (
-            <span style={{ color: 'green' }}>🟢 Conectado a: {device.productName}</span>
-          )}
-        </div>
-      </div>
-      {/* Modal de ticket */}
-      <ModalCustom
-        open={isModalTicketOpen}
-        titleModal={t('Ticket')}
-        iconTitle="ticket"
-        onClose={() => setIsModalTicketOpen(false)}
-        maxWidth="md"
-        showBtnClose={true}
-        dialogClassName="sm:!px-4 !px-0"
-        titleClassName="!px-4"
-        className="!p-2 !m-0"
-      >
-        <button className='float-end w-auto h-[20px] text-green-700' onClick={() => capture()}><FontAwesomeIcon icon="download" className='me-2' />{t('Download')}</button>
-        <button className='float-end me-2 w-auto h-[20px] text-blue-700' onClick={() => printTicket()}><FontAwesomeIcon icon="print" className='me-2' />{t('Print')}</button>
-        <br />
-        <div className="modal-overlay">
-          <div className="modal-content" style={{ overflowY: 'auto', maxHeight: '500px' }}>
-            <div ref={captureRef} className="clase-de-tu-ticket" style={{ background: 'white' }}>
-              <pre
-                className="text-black whitespace-pre p-2"
-                style={{
-                  fontSize: '12px',
-                  fontFamily: 'monospace',
-                  tabSize: 4,
-                  maxHeight: '500px',
-                  overflowY: 'auto',
-                  minWidth: '320px',
-                  maxWidth: '400px',
-                }}
-              >
-                {selectWinner(modalTicketData)}
-              </pre>
-            </div>
-          </div>
-        </div>
-      </ModalCustom>
+
+      <ViewTicket ticket={myTicket} typePlay={typeTicket} />
 
       {/* Encabezado */}
       <div className="flex justify-between items-center mb-4 pb-2 border-b border-gray-200">
@@ -337,7 +127,7 @@ export default function RecentBetsTriple({ dataBets, dataLottery }) {
               <div className='flex flex-wrap w-full justify-between mt-2'>
                 <button
                   className="text-[11px] text-gray-600 hover:text-blue-400 hover:border-blue-200 rounded-lg"
-                  onClick={() => viewTicket(bet.ticket_code)}
+                  onClick={() => showTicket(bet.ticket_code)}
                 >
                   <FontAwesomeIcon icon="list" className="me-2" />
                   <span>{t('View ticket')}</span>
@@ -357,8 +147,8 @@ export default function RecentBetsTriple({ dataBets, dataLottery }) {
               <FontAwesomeIcon icon="warning" className='flex text-4xl text-yellow-400' />
               <span className="flex text-center text-gray-400 py-4">{t('No bets to show')}.</span>
               <NavLink
-                href={route('room')}
-                active={route().current('room')}
+                href={route('triples')}
+                active={route().current('triples')}
               >
                 <button className="mt-8 w-fit flex items-center gap-1.5 text-sm font-medium text-blue-600 hover:text-white bg-blue-50 hover:bg-blue-600 border border-blue-100 hover:border-blue-600 px-3 py-1.5 rounded-md transition-all duration-200 shadow-2xs">
                   {t('I want to place a bet')}

@@ -4,8 +4,7 @@ import PropTypes from 'prop-types';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useTranslation } from '../../TranslationContext';
 import DataTable from 'react-data-table-component';
-import ModalCustom from '@/Components/ModalCustom';
-import html2canvas from 'html2canvas';
+import ViewTicket from "@/Utils/ViewTicket";
 import { formatAmount } from "@/Utils/Formats";
 
 export default function HistoryBets({ type = '', nreg = 7}) {
@@ -17,32 +16,15 @@ export default function HistoryBets({ type = '', nreg = 7}) {
   const [ticketCurrent, setTicketCurrent] = useState(null);
   const [isModalTicketOpen, setIsModalTicketOpen] = useState(false);
 
-  const captureRef = useRef(null);
-  const capture = async () => {
-    const element = captureRef.current;
-    if (!element) return;
+  const [myTicket, setMyTicket] = useState('');
+  const [typeTicket, setTypeTicket] = useState('');
 
-    const canvas = await html2canvas(element, {
-      useCORS: true,
-      allowTaint: true,
-      backgroundColor: "#ffffff",
-      scale: 2,
-      onclone: (clonedDoc) => {
-        const preElement = clonedDoc.querySelector('pre');
-        if (preElement) {
-          preElement.style.maxHeight = 'none';
-          preElement.style.overflowY = 'visible';
-          preElement.style.height = 'auto';
-          preElement.style.display = 'block';
-        }
-      }
-    });
-
-    const image = canvas.toDataURL("image/png");
-    const link = document.createElement('a');
-    link.href = image;
-    link.download = `${ticketCurrent}.png`;
-    link.click();
+  const showTicket = (id) => {
+    setMyTicket(null);
+    setTypeTicket(null);
+    setTimeout(() => {
+      setMyTicket(id);
+    }, 10); // Un pequeño delay para garantizar remount
   };
 
   const fetchMyBets = async () => {
@@ -91,7 +73,7 @@ export default function HistoryBets({ type = '', nreg = 7}) {
               whiteSpace: 'normal',
               overflow: 'auto'
             }}
-            onClick={() => viewTicket(row.serial)}
+            onClick={() => showTicket(row.serial)}
           >
             <span
               className="inline-block bg-green-50 text-green-800 rounded-lg text-[11px] font-semibold px-2 py-2 mr-1 mb-1"
@@ -113,7 +95,7 @@ export default function HistoryBets({ type = '', nreg = 7}) {
             <span
               key={draw + idx}
               className="inline-block bg-blue-100 text-blue-800 text-xs font-semibold rounded-full px-2 mr-1 mb-1 pointer"
-              onClick={() => viewTicket(row.serial)}
+              onClick={() => showTicket(row.serial)}
             >
               {draw}
             </span>
@@ -124,7 +106,7 @@ export default function HistoryBets({ type = '', nreg = 7}) {
       width: '160px',
     }] : []),
     { name: t('Amount'), selector: row => formatAmount(row.amount, language), sortable: true,  width: '100px' },
-    { name: t('Serial'), selector: row => row.serial, sortable: true,  width: '140px', cell: row => <span className="text-blue-700 font-semibold hover:underline cursor-pointer" onClick={() => viewTicket(row.serial)}><FontAwesomeIcon icon="ticket" /> {row.serial}</span> },
+    { name: t('Serial'), selector: row => row.serial, sortable: true,  width: '140px', cell: row => <span className="text-blue-700 font-semibold hover:underline cursor-pointer" onClick={() => showTicket(row.serial)}><FontAwesomeIcon icon="ticket" /> {row.serial}</span> },
     {
       name: t('Date Bet'),
       selector: row => row.date_bet,
@@ -178,48 +160,7 @@ export default function HistoryBets({ type = '', nreg = 7}) {
       </span>
     );
   };
-  const viewTicket = async (serial) => {
-    const apiUrl = '/roullete/view-ticket';
-    try {
-      const response = await axios.get(apiUrl, { params: { serial } });
-      const responseData = response?.data;
-      if (responseData?.success === true) {
-        setModalTicketData(responseData?.ticket);
-        setTicketCurrent(serial);
-        setIsModalTicketOpen(true);
-      } else {
-        console.log(responseData?.message);
-      }
-    } catch (error) {
-      console.log(error);
-    }
-  };
 
-  const selectWinner = (ticket) => {
-    if (typeof ticket !== "string" || ticket == null) {
-      return null;
-    }
-    const parts = [];
-    let lastIndex = 0;
-    const regex = /\[\*([^\]]+)\*\]/g;
-    let match;
-    let key = 0;
-    while ((match = regex.exec(ticket)) !== null) {
-      if (match.index > lastIndex) {
-        parts.push(ticket.slice(lastIndex, match.index));
-      }
-      parts.push(
-        <span key={key++} className="text-green-900 font-bold bg-green-200">
-          {match[1]}&nbsp;&nbsp;&nbsp;&nbsp;
-        </span>
-      );
-      lastIndex = regex.lastIndex;
-    }
-    if (typeof ticket === "string" && lastIndex < ticket.length) {
-      parts.push(ticket.slice(lastIndex));
-    }
-    return parts;
-  };
   const filteredItems = data.filter(item =>
     (item.lottery && String(item.lottery).toLowerCase().includes(filterText.toLowerCase())) ||
     (item.draw && String(item.draw).toLowerCase().includes(filterText.toLowerCase())) ||
@@ -248,47 +189,10 @@ export default function HistoryBets({ type = '', nreg = 7}) {
   const [rowsPerPage, setRowsPerPage] = useState(nreg);
 
   return (
-    <div>
 
-      <ModalCustom
-        open={isModalTicketOpen}
-        titleModal={t('Ticket')}
-        iconTitle="ticket"
-        onClose={() => setIsModalTicketOpen(false)}
-        maxWidth="md"
-        showBtnClose={true}
-        dialogClassName="sm:!px-4 !px-0"
-        titleClassName="!px-4"
-        className="!p-2 !m-0"
-      >
-        <button className='float-end w-auto h-[20px] text-green-700' onClick={() => capture()}><FontAwesomeIcon icon="download" className='me-2' />{t('Download')}</button>
-        <br />
-        <div className="modal-overlay">
-          <div className="modal-content" style={{ overflowY: 'auto', maxHeight: '500px' }}>
 
-            <div ref={captureRef} className="clase-de-tu-ticket" style={{ background: 'white' }}>
-              <pre
-                className="text-black whitespace-pre p-2"
-                style={{
-                  fontSize: '12px',
-                  fontFamily: 'monospace',
-                  tabSize: 4,
-                  maxHeight: '500px',
-                  overflowY: 'auto',
-                  minWidth: '320px',
-                  maxWidth: '400px',
-                }}
-              >
-                {selectWinner(modalTicketData)}
-              </pre>
-            </div>
-
-          </div>
-        </div>
-
-      </ModalCustom>
-
-      <div className="py-4 bg-white">
+    <div className="py-4 bg-white">
+        <ViewTicket ticket={myTicket} typePlay={typeTicket} />
         <div className="mx-auto max-w-full sm:px-0 lg:px-0 ">
           <div className="overflow-hidden bg-white shadow-sm sm:rounded-lg">
             <div className="p-0 text-gray-900">

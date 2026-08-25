@@ -3,54 +3,13 @@ import { Clock, CheckCircle2, XCircle, Search, Ban } from 'lucide-react';
 import { useTranslation } from "@/TranslationContext";
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { formatAmount, formatDate } from "@/Utils/Formats";
-import Alert from "@/Components/Alert";
 import NavLink from '@/Components/NavLink';
-import ModalCustom from "@/Components/ModalCustom";
-import html2canvas from 'html2canvas';
+import ViewTicket from "@/Utils/ViewTicket";
 
 export default function RecentBets({ dataBets, dataLottery }) {
   const { t, language } = useTranslation();
-  const [isModalTicketOpen, setIsModalTicketOpen] = useState(false);
-  const [printSelected, setPrintSelected] = useState(null);
-  const [notify, setNotify] = useState({});
-  const messages = [
-    "The printer is not connected. Please click on 'Connect Printer'",
-    "The printer could not be connected",
-    "Alert: The printer is out of paper",
-    `${printSelected}`,
-    "Printed ticket!"
-  ];
-  // fix: use state for modalTicketData and ticketCurrent
-  const [modalTicketData, setModalTicketData] = useState('');
-  const [ticketCurrent, setTicketCurrent] = useState('');
-
-  const captureRef = useRef(null);
-  const capture = async () => {
-    const element = captureRef.current;
-    if (!element) return;
-
-    const canvas = await html2canvas(element, {
-      useCORS: true,
-      allowTaint: true,
-      backgroundColor: "#ffffff",
-      scale: 2,
-      onclone: (clonedDoc) => {
-        const preElement = clonedDoc.querySelector('pre');
-        if (preElement) {
-          preElement.style.maxHeight = 'none';
-          preElement.style.overflowY = 'visible';
-          preElement.style.height = 'auto';
-          preElement.style.display = 'block';
-        }
-      }
-    });
-
-    const image = canvas.toDataURL("image/png");
-    const link = document.createElement('a');
-    link.href = image;
-    link.download = `${ticketCurrent}.png`;
-    link.click();
-  };
+  const [myTicket, setMyTicket] = useState('');
+  const [typeTicket, setTypeTicket] = useState('');
 
   let baseUrl;
   try {
@@ -59,157 +18,17 @@ export default function RecentBets({ dataBets, dataLottery }) {
     baseUrl = '/img/lottoactivo';
   }
 
+  const showTicket = (id) => {
+    setMyTicket(null);
+    setTypeTicket(null);
+    setTimeout(() => {
+      setMyTicket(id);
+    }, 10); // Un pequeño delay para garantizar remount
+  };
   // Calcular el monto total de jugada y el monto total de ganancia
   const totalAmount = dataBets.reduce((acc, bet) => acc + (Number(bet.amount) || 0), 0);
   const totalPrize = dataBets.reduce((acc, bet) => acc + (Number(bet.prize) || 0), 0);
 
-  const viewTicket = async (serial) => {
-    const apiUrl = '/roullete/view-ticket';
-    try {
-      const response = await axios.get(apiUrl, { params: { serial } });
-      const responseData = response?.data;
-      if (responseData?.success === true) {
-        setModalTicketData(responseData?.ticket);
-        setTicketCurrent(serial);
-        setIsModalTicketOpen(true);
-      } else {
-        console.log(responseData?.message);
-      }
-    } catch (error) {
-      console.log(error);
-    }
-  };
-
-  const [device, setDevice] = useState(null);
-  let CLEARTIME;
-  // 2. Función para conectar la impresora (Se ejecuta al pulsar un botón de "Conectar")
-  const conectarImpresora = async () => {
-    clearTimeout(CLEARTIME);
-    try {
-      // Abre el selector nativo del navegador para elegir el dispositivo USB
-      const selectedPrint = await navigator.usb.requestDevice({ filters: [] });
-      await selectedPrint.open();
-      await selectedPrint.selectConfiguration(1);
-      await selectedPrint.claimInterface(0);
-
-      // Guardamos el objeto en el estado de React
-      setDevice(selectedPrint);
-      setPrintSelected(selectedPrint.productName);
-      setNotify({
-        status: true,
-        type: 'error',
-        title: t('Error'),
-        message: messages[3],
-      });
-      CLEARTIME = setTimeout(() => { setNotify({ status: false }); }, 8000);
-    } catch (error) {
-      console.error("Error al emparejar el dispositivo USB:", error);
-      setNotify({
-        status: true,
-        type: 'error',
-        title: t('Error'),
-        message: messages[1],
-      });
-      CLEARTIME = setTimeout(() => { setNotify({ status: false }); }, 8000);
-    }
-  };
-
-  // 3. Tu función modificada (Ahora ya reconoce a 'device' desde el estado)
-  const printTicket = async () => {
-    const apiUrl = '/printer';
-
-    if (!device) {
-      setNotify({
-        status: true,
-        type: 'error',
-        title: t('Error'),
-        message: messages[0],
-      });
-      CLEARTIME = setTimeout(() => { setNotify({ status: false }); }, 8000);
-      return;
-    }
-
-    try {
-      const response = await axios.post(apiUrl);
-      const responseData = response?.data;
-
-      if (responseData?.status === 'success' || responseData?.success === true) {
-
-        // Verificar papel
-        const comandoEstado = new Uint8Array([0x10, 0x04, 0x04]);
-        await device.transferOut(1, comandoEstado);
-
-        const resultDevice = await device.transferIn(2, 1);
-        const byteStatus = resultDevice.data.getUint8(0);
-        const outOfpaper = (byteStatus & 0x60) === 0x60;
-
-        if (outOfpaper) {
-          setNotify({
-            status: true,
-            type: 'error',
-            title: t('Error'),
-            message: messages[2],
-          });
-          CLEARTIME = setTimeout(() => { setNotify({ status: false }); }, 8000);
-          return;
-        }
-
-        // Imprimir ticket
-        const binaryString = window.atob(responseData.ticket_base64);
-        const bytesTicket = new Uint8Array(binaryString.length);
-        for (let i = 0; i < binaryString.length; i++) {
-          bytesTicket[i] = binaryString.charCodeAt(i);
-        }
-
-        await device.transferOut(1, bytesTicket);
-        setNotify({
-          status: true,
-          type: 'success',
-          title: t('Success'),
-          message: messages[4],
-        });
-        CLEARTIME = setTimeout(() => { setNotify({ status: false }); }, 8000);
-      } else {
-        console.log(responseData?.message);
-      }
-    } catch (error) {
-      console.log(error);
-    }
-  };
-
-  // 'selectWinner' - fixes for unique key in a flat way based on ticket + part index
-  const selectWinner = (ticket) => {
-    if (typeof ticket !== "string" || ticket == null) {
-      return null;
-    }
-    const parts = [];
-    let lastIndex = 0;
-    const regex = /\[\*([^\]]+)\*\]/g;
-    let match;
-    let idx = 0;
-    while ((match = regex.exec(ticket)) !== null) {
-      if (match.index > lastIndex) {
-        parts.push(
-          // Key includes the main ticket string, a separator, and the part index for stable unique keys
-          <span key={`text_${ticket}_${lastIndex}_${idx}`}>{ticket.slice(lastIndex, match.index)}</span>
-        );
-        idx++;
-      }
-      parts.push(
-        <span key={`win_${ticket}_${match.index}_${idx}`} className="text-green-900 font-bold bg-green-200">
-          {match[1]}&nbsp;&nbsp;&nbsp;&nbsp;
-        </span>
-      );
-      idx++;
-      lastIndex = regex.lastIndex;
-    }
-    if (typeof ticket === "string" && lastIndex < ticket.length) {
-      parts.push(
-        <span key={`text_${ticket}_${lastIndex}_${idx}`}>{ticket.slice(lastIndex)}</span>
-      );
-    }
-    return parts;
-  };
 
   const selectLottery = useCallback((id) => {
     if (!Array.isArray(dataLottery)) return null;
@@ -255,63 +74,8 @@ export default function RecentBets({ dataBets, dataLottery }) {
 
   return (
     <div className="w-full bg-[#f4f6fa] rounded-xl p-5 border border-gray-200 shadow-sm flex flex-col !h-[80dvh]">
-      {notify.status && (
-        <Alert
-          className="mb-4 fixed !z-[1001] top-[2px] right-[8px] shadow-lg shadow-gray-400"
-          typeTitle={notify.type}
-          title={t(notify.title)}
-        >
-          {t(notify.message)}
-        </Alert>
-      )}
-      <div>
-        {/* 4. Interfaz de usuario obligatoria para WebUSB */}
-        <div style={{ marginBottom: '20px' }}>
-          {!device ? (
-            <button onClick={conectarImpresora} className="text-orange-700mt-4 bg-amber-50/60 border border-amber-200 rounded-lg p-3 flex items-start gap-2.5 text-[12px] text-amber-800 leading-relaxed">
-              🔌 {t('Connect Ticket Printer')} 🖨
-            </button>
-          ) : (
-            <span style={{ color: 'green' }}>🟢 Conectado a: {device.productName}</span>
-          )}
-        </div>
-      </div>
-      {/* Modal de ticket */}
-      <ModalCustom
-        open={isModalTicketOpen}
-        titleModal={t('Ticket')}
-        iconTitle="ticket"
-        onClose={() => setIsModalTicketOpen(false)}
-        maxWidth="md"
-        showBtnClose={true}
-        dialogClassName="sm:!px-4 !px-0"
-        titleClassName="!px-4"
-        className="!p-2 !m-0"
-      >
-        <button className='float-end w-auto h-[20px] text-green-700' onClick={() => capture()}><FontAwesomeIcon icon="download" className='me-2' />{t('Download')}</button>
-        <button className='float-end me-2 w-auto h-[20px] text-blue-700' onClick={() => printTicket()}><FontAwesomeIcon icon="print" className='me-2' />{t('Print')}</button>
-        <br />
-        <div className="modal-overlay">
-          <div className="modal-content" style={{ overflowY: 'auto', maxHeight: '500px' }}>
-            <div ref={captureRef} className="clase-de-tu-ticket" style={{ background: 'white' }}>
-              <pre
-                className="text-black whitespace-pre p-2"
-                style={{
-                  fontSize: '12px',
-                  fontFamily: 'monospace',
-                  tabSize: 4,
-                  maxHeight: '500px',
-                  overflowY: 'auto',
-                  minWidth: '320px',
-                  maxWidth: '400px',
-                }}
-              >
-                {selectWinner(modalTicketData)}
-              </pre>
-            </div>
-          </div>
-        </div>
-      </ModalCustom>
+
+      <ViewTicket ticket={myTicket} typePlay={typeTicket} />
 
       {/* Encabezado */}
       <div className="flex justify-between items-center mb-4 pb-2 border-b border-gray-200">
@@ -375,7 +139,7 @@ export default function RecentBets({ dataBets, dataLottery }) {
               <div className='flex flex-wrap w-full justify-between mt-2'>
                 <button
                   className="text-[11px] text-gray-600 hover:text-blue-400 hover:border-blue-200 rounded-lg"
-                  onClick={() => viewTicket(bet.serial)}
+                  onClick={() => showTicket(bet.serial)}
                 >
                   <FontAwesomeIcon icon="list" className="me-2" />
                   <span>{t('View ticket')}</span>
