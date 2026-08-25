@@ -181,43 +181,7 @@ export default function RecentBetsTriple({ dataBets, dataLottery }) {
     return parts;
   };
 
-  // No olvides adaptar selectLottery: pero para ejemplo, se basa en dataLottery
-  const selectLottery = useCallback((id) => {
-    if (!Array.isArray(dataLottery)) return null;
-    return dataLottery.find((l) => l.id === id) || null;
-  }, [dataLottery]);
-
-  // const getStatusBadge = (status) => {
-  //   switch (status) {
-  //     case 1:
-  //       return (
-  //         <span className="flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-200">
-  //           <CheckCircle2 size={14} /> {t('Won')}
-  //         </span>
-  //       );
-  //     case 2:
-  //       return (
-  //         <span className="flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full bg-red-100 text-red-300 border border-slate-200">
-  //           <XCircle size={14} /> {t('Finalized')}
-  //         </span>
-  //       );
-  //     case 3:
-  //       return (
-  //         <span className="flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full bg-green-600 text-white border border-slate-200">
-  //           <CheckCircle2 size={14} /> {t('Winner / pending')}
-  //         </span>
-  //       );
-  //     case 0:
-  //     default:
-  //       return (
-  //         <span className="flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-50 text-amber-600 border border-amber-200 animate-pulse">
-  //           <Clock size={14} /> {t('Pending')}
-  //         </span>
-  //       );
-  //   }
-  // };
-
-    const getStatusBadge = (status) => {
+  const getStatusBadge = (status) => {
 
     switch (status) {
       case 'won':
