@@ -2,12 +2,15 @@ import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import {
   Lock, Unlock, DollarSign, ArrowUpRight, ArrowDownLeft,
   Receipt, AlertTriangle, CheckCircle2, RefreshCw, UserCheck,
-  KeyRound, Menu, LayoutDashboard, History, PlusCircle, LogOut, X, ArrowLeft, MoreVertical
+  KeyRound, Menu, LayoutDashboard, History, PlusCircle, LogOut, X, ArrowLeft, MoreVertical, FileText
 } from 'lucide-react';
 import axios from 'axios';
 import { formatDateTime, formatAmount } from "@/Utils/Formats";
 import { useTranslation } from '@/TranslationContext';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+
+// Utilidades para exportar a Excel
+import * as XLSX from "xlsx";
 
 export default function BoxManager({ status = 'closed', onClose }) {
   const { t, language } = useTranslation();
@@ -198,6 +201,43 @@ export default function BoxManager({ status = 'closed', onClose }) {
   }, [operatorTransSummary]);
 
   // ---------------------------------------------------------------------------
+  // EXPORT FUNCTIONS
+  // ---------------------------------------------------------------------------
+  // Export to Excel
+  const handleExportExcel = () => {
+    if (!operatorTransList || operatorTransList.length === 0) return;
+    // Construir los datos
+    const wsData = [
+      [
+        t('Status'),
+        t('Detail'),
+        t('Method'),
+        t('Ticket Number'),
+        t('Date'),
+        t('Amount'),
+      ],
+      ...operatorTransList.map(mov => [
+        (t(mov.type) || ''),
+        (t(mov.description) || mov.concepto || '-'),
+        mov.payment_method
+          ? (mov.payment_method === 'cash'
+            ? t('Cash')
+            : mov.payment_method === 'mobile_payment'
+              ? t('Mobile Payment')
+              : t(mov.payment_method))
+          : (mov.metodo || '-'),
+        mov.ticket_code || '-',
+        formatDateTime(mov.created_at, language),
+        (mov.type === 'sale' || mov.tipo === 'ingreso' ? '+' : '-') + formatAmount(mov.amount ?? mov.monto ?? 0, language)
+      ])
+    ];
+    const ws = XLSX.utils.aoa_to_sheet(wsData);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Movimientos');
+    XLSX.writeFile(wb, `MovimientosCaja-${(activeOperator?.name || '')}.xlsx`);
+  };
+
+  // ---------------------------------------------------------------------------
   // 2. APERTURA Y CIERRE DE CAJA
   // ---------------------------------------------------------------------------
   const handleApertura = async (e) => {
@@ -317,6 +357,15 @@ export default function BoxManager({ status = 'closed', onClose }) {
               >
                 <History className="w-3.5 h-3.5" /> {t('View Transactions')}
               </button>
+
+              {/* Opciones de exportar */}
+              <button
+                onClick={() => { handleExportExcel(); setShowMenu(false); }}
+                className="w-full text-left px-4 py-2 hover:bg-green-50 flex items-center gap-2"
+              >
+                <FontAwesomeIcon icon="file-excel" className="text-green-700 w-3.5 h-3.5" /> {t('Export to Excel')}
+              </button>
+
               <hr className="my-1 border-gray-100" />
               <button
                 onClick={() => { setCajaEstado('closing'); setShowMenu(false); }}
@@ -525,13 +574,23 @@ export default function BoxManager({ status = 'closed', onClose }) {
           {activeTab === 'movimientos' && (
             <div className="bg-white p-4 sm:p-5 rounded-xl border border-gray-200 shadow-sm w-full">
               {/* Encabezado superior */}
-              <div className="flex items-center justify-between mb-3">
+              <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2 mb-3">
                 <h4 className="font-bold text-sm text-[#0f2447]">{t('Transaction History')}</h4>
-                <FontAwesomeIcon
-                  icon="refresh"
-                  className='text-xs cursor-pointer text-gray-500 hover:text-gray-700 transition-colors'
-                  onClick={() => { fetchOperatorTransactions() }}
-                />
+                <div className="flex gap-3 items-center">
+                  <button
+                    title={t('Export to Excel')}
+                    onClick={handleExportExcel}
+                    className="px-2 py-1 bg-green-50 hover:bg-green-100 border border-green-300 rounded-lg flex items-center gap-1 text-xs text-green-700 font-semibold transition"
+                  >
+                    <FontAwesomeIcon icon="file-excel" className="w-4 h-4" />
+                    {t('Excel')}
+                  </button>
+                  <FontAwesomeIcon
+                    icon="refresh"
+                    className='text-xs cursor-pointer text-gray-500 hover:text-gray-700 transition-colors'
+                    onClick={() => { fetchOperatorTransactions() }}
+                  />
+                </div>
               </div>
 
               {/*
@@ -549,6 +608,7 @@ export default function BoxManager({ status = 'closed', onClose }) {
                   <table className="w-full min-w-[750px] text-left text-xs border-collapse">
                     <thead className="sticky top-0 z-10 bg-gray-100 text-gray-600 font-medium">
                       <tr>
+                        <th className="p-3 whitespace-nowrap">{t('Status')}</th>
                         <th className="p-3 whitespace-nowrap">{t('Detail')}</th>
                         <th className="p-3 whitespace-nowrap">{t('Method')}</th>
                         <th className="p-3 whitespace-nowrap">{t('Ticket Number')}</th>
@@ -581,6 +641,8 @@ export default function BoxManager({ status = 'closed', onClose }) {
                                   </span>
                                 )
                               }
+                            </td>
+                            <td className="p-3 font-medium whitespace-nowrap">
                               {t(mov.description) || mov.concepto || '-'}
                             </td>
                             <td className="p-3 text-gray-500 whitespace-nowrap">

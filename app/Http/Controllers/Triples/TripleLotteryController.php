@@ -153,9 +153,29 @@ class TripleLotteryController extends Controller
     {
         $userId = $request->user()->id;
 
-        // Cargar directamente las relaciones anidadas para evitar re-consultas manuales
-        $ticketsToday = TripleTicket::where('user_id', $userId)
-            ->whereDate('created_at', now()->today())
+        // Verificar si existe una caja abierta para el usuario actualmente
+        $openCashRegister = \App\Models\CashRegister::where('user_id', $userId)
+            ->where('status', 'open')
+            ->orderByDesc('opened_at')
+            ->first();
+
+        if (!$openCashRegister) {
+            return response()->json([
+                'grand_total' => 0,
+                'daily_summary' => [],
+                'tickets_by_lottery' => [],
+                'message' => 'No hay caja abierta. Solo puedes ver el reporte cuando la caja está abierta.'
+            ]);
+        }
+
+        $openAt = $openCashRegister->opened_at;
+        // Si la caja fue abierta hoy, limitar a partir de ese momento; si tiene cierre, respetar ese "rango"
+        $closeAt = $openCashRegister->closed_at ?? now();
+
+        // Cargar los tickets del usuario SOLO dentro del periodo de caja abierta
+        $tickets = \App\Models\TripleTicket::where('user_id', $userId)
+            ->where('created_at', '>=', $openAt)
+            ->where('created_at', '<=', $closeAt)
             ->where('status', '!=', 'cancelled')
             ->with(['bets.raffle.lottery'])
             ->get();
@@ -164,19 +184,17 @@ class TripleLotteryController extends Controller
         $ticketsByLottery = [];
         $grandTotal = 0;
 
-        foreach ($ticketsToday as $ticket) {
-            // Agrupar previamente las apuestas de este ticket por su Lotería correspondiente
+        foreach ($tickets as $ticket) {
             $betsGroupedByLottery = [];
 
             foreach ($ticket->bets as $bet) {
                 $raffle = $bet->raffle;
                 $lotteryName = $raffle && $raffle->lottery ? $raffle->lottery->name : 'Otra';
                 $drawTime = $raffle ? $raffle->draw_time : 'N/A';
-                $amount = (float) $bet->amount;
+                $amount = (float)$bet->amount;
 
                 $grandTotal += $amount;
 
-                // Inyectar metadatos directamente a la apuesta para fácil uso en Frontend
                 $betArray = $bet->toArray();
                 $betArray['lottery_name'] = $lotteryName;
                 $betArray['draw_time'] = $drawTime;
@@ -210,7 +228,7 @@ class TripleLotteryController extends Controller
                 }
 
                 $ticketForLottery = $ticketBase;
-                $ticketForLottery['bets'] = $betsForThisLottery; // <= AQUÍ SE CORRIGE EL DUPLICADO
+                $ticketForLottery['bets'] = $betsForThisLottery;
 
                 $ticketsByLottery[$lotteryName][] = $ticketForLottery;
             }
