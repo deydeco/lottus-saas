@@ -76,8 +76,11 @@ class BetsController extends Controller
                 'L.active AS lottery_active',
                 'L.folder AS lottery_folder',
             )
+            ->orderBy('bets_temps.draw_id', 'asc')
+            ->orderByRaw('CAST(bets_temps.number AS UNSIGNED) asc')
             ->distinct()
             ->get();
+
 
         $listsByLottery = $rawLists->groupBy('lottery_name')->toArray();
         // Filtrar los registros que estén dentro de la hora según su sorteo o draw

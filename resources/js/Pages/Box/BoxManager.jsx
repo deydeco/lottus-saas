@@ -155,6 +155,8 @@ export default function BoxManager({ status = 'closed', onClose }) {
           grossSales += amt;
         } else if (type === 'payout' || type === 'egreso' || type === 'premio') {
           payments += amt;
+        } else if (type === 'canceled' || type === 'egreso') {
+          grossSales -= amt;
         }
       });
     }
