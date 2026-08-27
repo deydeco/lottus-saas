@@ -60,6 +60,7 @@ class BetsController extends Controller
                 'bets_temps.date_bet',
                 'bets_temps.hour_bet',
                 'bets_temps.user_id',
+                'bets_temps.operator_id',
                 'bets_temps.created_at',
                 'bets_temps.updated_at',
                 'A.id AS animal_db_id',
@@ -182,7 +183,9 @@ class BetsController extends Controller
         $data = json_decode(json_encode($request->input()));
         $notAcceptedNumbers = [];
         try {
-            DB::transaction(function () use ($data, $balancer, &$notAcceptedNumbers) {
+            $operator = \App\Http\Controllers\Box\CashRegisterController::getActiveOperator(Auth::user());
+
+            DB::transaction(function () use ($data, $balancer, &$notAcceptedNumbers, $operator) {
                 $now = Carbon::now('America/Caracas');
                 foreach ($data->drawBet as $value) {
                     $draw = Draw::find($value);
@@ -244,7 +247,8 @@ class BetsController extends Controller
                             'amount' => $montoARegistrar,
                             'date_bet' => $now->toDateString(),
                             'hour_bet' => $now->toTimeString(),
-                            'user_id' => Auth::user()->id
+                            'user_id' => Auth::user()->id,
+                            'operator_id' => $operator->id
                         ];
 
                         $bets = BetsTemp::where('number', $ani)
@@ -443,7 +447,8 @@ class BetsController extends Controller
         $data = json_decode(json_encode($request->input()));
         try {
             $valueBet = 500;
-            DB::transaction(function () use ($data, $valueBet) {
+            $operator = \App\Http\Controllers\Box\CashRegisterController::getActiveOperator(Auth::user());
+            DB::transaction(function () use ($data, $valueBet, $operator) {
 
                 $now = Carbon::now('America/Caracas');
                 /**Eliminamos las apuestas temporales del sorteo anterior*/
@@ -475,7 +480,8 @@ class BetsController extends Controller
                             'amount' => $valueBet,
                             'date_bet' => $now->toDateString(),
                             'hour_bet' => $now->toTimeString(),
-                            'user_id' => Auth::user()->id
+                            'user_id' => Auth::user()->id,
+                            'operator_id' => $operator->id
                         ];
 
                         $bets = BetsCombinationTemp::where('number', $ani)
@@ -529,6 +535,7 @@ class BetsController extends Controller
                 'bets_combination_temps.date_bet',
                 'bets_combination_temps.hour_bet',
                 'bets_combination_temps.user_id',
+                'bets_combination_temps.operator_id',
                 'bets_combination_temps.created_at',
                 'bets_combination_temps.updated_at',
                 'A.id AS animal_db_id',
@@ -662,7 +669,6 @@ class BetsController extends Controller
             ]);
         }
     }
-
 
     public function removeLotteryAllCombination(Request $request): JsonResponse {
         $remove = BetsCombinationTemp::where('lotto_id', $request->id)->delete();

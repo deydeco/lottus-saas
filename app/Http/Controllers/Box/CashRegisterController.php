@@ -28,6 +28,45 @@ class CashRegisterController extends Controller
     }
 
     /**
+     * Devuelve el operador activo actualmente utilizado por el usuario autenticado.
+     * Puede ser llamado desde otros controladores.
+     * Retorna el objeto Operator o null si no hay operador activo.
+     *
+     * @param \Illuminate\Contracts\Auth\Authenticatable|int|null $user El usuario autenticado o su ID (opcional, intenta con auth user si es null)
+     * @return Operator|null
+     */
+    public static function getActiveOperator($user = null)
+    {
+        // Si se pasa id, buscar el usuario actual
+        if (is_numeric($user)) {
+            $userId = $user;
+        } elseif ($user && isset($user->id)) {
+            $userId = $user->id;
+        } else {
+            $user = auth()->user();
+            $userId = $user ? $user->id : null;
+        }
+
+        if (!$userId) {
+            return null;
+        }
+
+        // Buscar la última caja abierta para este usuario, y tomar su operador_id
+        $register = CashRegister::where('user_id', $userId)
+            ->where('status', 'open')
+            ->orderByDesc('id')
+            ->first();
+
+        if (!$register || !$register->operator_id) {
+            return null;
+        }
+
+        // Devolver el operador activo
+        return Operator::where('id', $register->operator_id)->where('status', 'active')->first();
+    }
+
+
+    /**
      * Obtener el estado actual de la caja para UN OPERADOR ESPECÍFICO en este equipo/navegador.
      * Ejemplo de consumo desde React: GET /box/status?operator_id=2
      *

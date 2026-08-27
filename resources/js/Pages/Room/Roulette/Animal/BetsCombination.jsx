@@ -1,14 +1,18 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import PropTypes from 'prop-types';
 import Tooltip from '@/Components/Tooltip/Tooltip';
 import Alert from '@/Components/Alert';
 import Processing from '@/Components/Processing';
+import ViewTicket from "@/Utils/ViewTicket";
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useTranslation } from '../../../../TranslationContext';
 import axios from 'axios';
 
-
 export default function BetsCombination({ onReloadCallBet, bets, draws, accountPlays, betsAmountMin, totalAmount }) {
+  let operator = null;
+  if (Array.isArray(bets) && bets.length > 0 && Array.isArray(bets[0][1]) && bets[0][1].length > 0) {
+    operator = bets[0][1][0]?.operator_id;
+  }
   const { t } = useTranslation();
   const [notify, setNotify] = useState({});
   const [error, setError] = useState(null);
@@ -16,10 +20,24 @@ export default function BetsCombination({ onReloadCallBet, bets, draws, accountP
   const [accodion, setAccodion] = useState([]);
   const [betActive, setBetActive] = useState(false);
   const [betActiveBtnAll, setBetActiveBtnAll] = useState(false);
+  const [myTicket, setMyTicket] = useState('');
+  const [typeTicket, setTypeTicket] = useState('');
+  const [pendingLottoId, setPendingLottoId] = useState(''); // Nuevo state opcional para pasar lottoId entre padres/hijo
 
-    // Mostrar solo los últimos 6 registros de draws
+  // Ahora showTicketTemp acepta opcionalmente un lottoId para guardar y lo pasa a ViewTicket
+  const showTicketTemp = (lottoId = '') => {
+    setMyTicket(null);
+    setTypeTicket(null);
+    setPendingLottoId(lottoId || '');
+    setTimeout(() => {
+      setMyTicket(operator);
+      setTypeTicket('betsCombination');
+      setPendingLottoId(lottoId || '');
+    }, 10);
+  };
+
+  // Mostrar solo los últimos 6 registros de draws
   const drawsToShow = Array.isArray(draws) ? draws.slice(-6) : [];
-  // const closeBet = drawsToShow.some((draw) => draw.active === 0);
 
   // Obtener el total de registros por lotto_id para cada lotería
   let countsByLottery = {};
@@ -38,15 +56,12 @@ export default function BetsCombination({ onReloadCallBet, bets, draws, accountP
     });
   }
 
-
   const totalPlays = Object.keys(countsByLottery).length * drawsToShow.length;
   const sumCurrentPlays = Object.keys(accountPlays).length;
-  // const sumCurrentPlays = Object.values(countsByLottery).reduce((acc, obj) => acc + (obj.count || 0), 0);
 
   useEffect(() => {
     setBetActiveBtnAll(sumCurrentPlays === totalPlays);
   }, [sumCurrentPlays, totalPlays]);
-
 
   const checkBetActive = (bets) => {
     if (Array.isArray(bets) && bets.length > 0) {
@@ -55,10 +70,11 @@ export default function BetsCombination({ onReloadCallBet, bets, draws, accountP
       setBetActive(false);
     }
   };
+
   useEffect(() => {
     checkBetActive(bets);
   }, [bets]);
-  // Utility for badge color
+
   const badgeColor = (color) => {
     const colors = {
       'green': 'bg-green-50 border-green-600 border-[2px]',
@@ -68,7 +84,6 @@ export default function BetsCombination({ onReloadCallBet, bets, draws, accountP
     return colors[color];
   };
 
-  // Utility for border color
   const getBorderColor = (animalColor) => {
     const color = animalColor ? animalColor.trim().toLowerCase() : 'default';
     switch (color) {
@@ -86,12 +101,13 @@ export default function BetsCombination({ onReloadCallBet, bets, draws, accountP
     baseUrl = '/img/lottoactivo';
   }
 
-  // Save bets (send bet to API)
-  const saveBets = async (lottoId = '') => {
+  // Cambiar saveBets a useCallback para estabilidad si se pasa como prop
+  // Recibe opcionalmente un lottoId (por si quieres soportar apostar por lotería desde el modal)
+  const saveBets = useCallback(async (lottoId = '') => {
     const apiUrl = `/roullete/save-bet-combination`;
     try {
       setProcessing(true);
-      const response = await axios.post(apiUrl, {lottoId});
+      const response = await axios.post(apiUrl, { lottoId });
 
       if (response.data.success) {
         setNotify({
@@ -123,7 +139,7 @@ export default function BetsCombination({ onReloadCallBet, bets, draws, accountP
         setError(null);
       }, 8000);
     }
-  };
+  }, [onReloadCallBet]);
 
   // Remove one or all bets
   const removeNumber = async (bet, typeRemove = 0) => {
@@ -161,6 +177,7 @@ export default function BetsCombination({ onReloadCallBet, bets, draws, accountP
       }, 8000);
     }
   };
+
   // remove all lottery selected
   const removeNumberLottery = async (id) => {
     const apiUrl = `/roullete/remove-lottery-all-combination/${id}`;
@@ -210,8 +227,6 @@ export default function BetsCombination({ onReloadCallBet, bets, draws, accountP
     );
   }
 
-  // Compute totals using reduce
-  // bets: Array<[lotteryName, betItems]>
   let total = 0;
   const betsContent = bets && bets.length > 0
     ? bets.map(([lotteryName, betItems]) => {
@@ -273,7 +288,6 @@ export default function BetsCombination({ onReloadCallBet, bets, draws, accountP
                 </div>
               ))}
             </div>
-            {/* Optionally show subtotal here (uncomment if needed) */}
             <div className='flex justify-between text-sm mt-2'>
               <div className='bg-gray-100 border-[1px] border-gray-300 rounded-md py-1 px-2 w-[96px] flex justify-between items-center'>
                 <Tooltip content={t(`Remove lottery`)} className="place-right">
@@ -283,17 +297,14 @@ export default function BetsCombination({ onReloadCallBet, bets, draws, accountP
                 <span className='ps-2 font-bold '>Nº</span>
                 <span className='font-bold text-blue-600'>{ betItems.length }</span>
               </div>
-              {/* {sumCurrentPlays}-
-              {drawsToShow.length} */}
               <button
                 disabled={(sumCurrentPlays < drawsToShow.length) || (totalAmount < betsAmountMin)}
-                onClick={() => saveBets(betItems[0].lotto_id)}
+                onClick={() => showTicketTemp(betItems[0].lotto_id)}
                 accessKey='+'
                 className={`float-end ${(sumCurrentPlays < drawsToShow.length) || (totalAmount < betsAmountMin) ? 'bg-gray-400' : 'bg-green-800'} rounded-lg px-2 text-green-100`}>
                 <FontAwesomeIcon icon="plus-circle" /> {t('Bet')}
               </button>
             </div>
-
           </div>
         ) : (
             <div key={lotteryName} className="justify-items-center text-center text-gray-500 mt-[10vh]">
@@ -305,6 +316,23 @@ export default function BetsCombination({ onReloadCallBet, bets, draws, accountP
         ))
       })
     : null;
+
+  // Handler para el hijo, que permite que ViewTicket ejecute saveBets y además (opcionalmente) cierre el ticket
+  // OnChildSaveBets previously did not expose props or context error,
+  // the stacktrace suggests that props is referenced in ViewTicket onClick handler, maybe by mistake.
+  // To ensure correct context here, do NOT reference 'props', only the expected lottoId arg or fallbacks.
+
+  const onChildSaveBets = useCallback(
+    (lottoId = '') => {
+      // Only reference component state, not any 'props' that don't exist
+      // Just call saveBets with the correct id (from param or fallback to pendingLottoId)
+      saveBets(lottoId || pendingLottoId);
+      // If modal needs to close on save, it could clear myTicket/typeTicket here.
+      // setMyTicket(null);
+      // setTypeTicket(null);
+    },
+    [saveBets, pendingLottoId]
+  );
 
   return (
     <div className="p-4">
@@ -319,6 +347,15 @@ export default function BetsCombination({ onReloadCallBet, bets, draws, accountP
           {t(error)}
         </Alert>
       )}
+
+      {/* Ahora ViewTicket recibe la función para que el hijo la dispare */}
+      <ViewTicket
+        ticket={myTicket}
+        typePlay={typeTicket}
+        saveBets={onChildSaveBets}
+        pendingLottoId={pendingLottoId}
+      />
+
       <div className="mx-auto max-w-full">
         <div className="overflow-hidden bg-white shadow-sm sm:rounded-lg">
           <div className="text-gray-900">
@@ -336,7 +373,7 @@ export default function BetsCombination({ onReloadCallBet, bets, draws, accountP
                     </button>
                     <button
                       disabled={!betActiveBtnAll || !betActive || (totalAmount < betsAmountMin)}
-                      onClick={() => saveBets()}
+                      onClick={() => showTicketTemp()}
                       className={`flex items-center justify-between ${!betActiveBtnAll || !betActive || (totalAmount < betsAmountMin) ? 'bg-gray-400' : 'bg-green-800'}  text-green-100 rounded-md px-2 py-0.5 w-[auto] hover:opacity-80`}>
                       <FontAwesomeIcon icon="plus-circle" className='text-[16px]' />
                       <span className='ms-1 text-[12px]'>{t("Bet it all")}</span>

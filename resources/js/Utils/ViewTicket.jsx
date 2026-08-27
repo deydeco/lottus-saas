@@ -6,8 +6,7 @@ import { useTranslation } from '@/TranslationContext';
 import ModalCustom from '@/Components/ModalCustom';
 import html2canvas from 'html2canvas';
 
-
-export default function ViewTicket({ ticket, typePlay = 'simple'}) {
+export default function ViewTicket({ ticket, typePlay = 'simple', saveBets }) {
   const [modalTicketData, setModalTicketData] = useState(null);
   const [ticketCurrent, setTicketCurrent] = useState(null);
   const [isModalTicketOpen, setIsModalTicketOpen] = useState(false);
@@ -43,11 +42,17 @@ export default function ViewTicket({ ticket, typePlay = 'simple'}) {
   const { t, language } = useTranslation();
 
   const viewTicketPrinter = async (serial) => {
+    if (serial === null) return;
 
-    const apiUrl = typePlay === 'triple' ? '/triple-lotteries/preview-ticket' : '/roullete/view-ticket';
+    let apiUrl = '';
+    if (typePlay === 'bets' || typePlay === 'betsCombination') {
+      apiUrl = '/roullete/view-ticket-temp';
+    } else {
+      apiUrl = typePlay === 'triple' ? '/triple-lotteries/preview-ticket' : '/roullete/view-ticket';
+    }
 
     try {
-      const response = await axios.get(apiUrl, { params: { serial } });
+      const response = await axios.get(apiUrl, { params: { serial, typePlay } });
       const responseData = response?.data;
       if (responseData?.success === true) {
         setModalTicketData(responseData?.ticket);
@@ -96,12 +101,12 @@ export default function ViewTicket({ ticket, typePlay = 'simple'}) {
     setTicketCurrent('');
     setIsModalTicketOpen(false);
   };
+
   return (
     <div>
-
       <ModalCustom
         open={isModalTicketOpen}
-        titleModal={t('Ticket')}
+        titleModal={(typePlay === 'bets' || typePlay === 'betsCombination') ? t('Ticket preview') : t('Ticket')}
         iconTitle="ticket"
         onClose={() => closeModalViewTicket()}
         maxWidth="md"
@@ -110,11 +115,29 @@ export default function ViewTicket({ ticket, typePlay = 'simple'}) {
         titleClassName="!px-4"
         className="!p-2 !m-0"
       >
-        <button className='float-end w-auto h-[20px] text-green-700' onClick={() => capture()}><FontAwesomeIcon icon="download" className='me-2' />{t('Download')}</button>
+
+        {(typePlay === 'bets' || typePlay === 'betsCombination') ? (
+          <button
+            className={`right flex items-center justify-between bg-green-800  text-green-100 rounded-md px-2 py-0.5 w-[auto] hover:opacity-80`}
+            onClick={() => {
+              if (typeof saveBets === 'function') {
+                saveBets();
+                closeModalViewTicket();
+              }
+            }}>
+            <FontAwesomeIcon icon="plus-circle" className='me-2' />
+            {t('Bet')}
+          </button>
+        ) : (
+          <button className='float-end w-auto h-[20px] text-green-700' onClick={() => capture()}>
+            <FontAwesomeIcon icon="download" className='me-2' />
+            {t('Download')}
+          </button>
+        )}
+
         <br />
         <div className="modal-overlay">
           <div className="modal-content" style={{ overflowY: 'auto', maxHeight: '500px' }}>
-
             <div ref={captureRef} className="clase-de-tu-ticket" style={{ background: 'white' }}>
               <pre
                 className="text-black whitespace-pre p-2"
@@ -131,10 +154,8 @@ export default function ViewTicket({ ticket, typePlay = 'simple'}) {
                 {selectWinner(modalTicketData)}
               </pre>
             </div>
-
           </div>
         </div>
-
       </ModalCustom>
     </div>
   );
@@ -143,4 +164,5 @@ export default function ViewTicket({ ticket, typePlay = 'simple'}) {
 ViewTicket.propTypes = {
   type: PropTypes.string,
   ticket: PropTypes.string,
+  saveBets: PropTypes.func,
 };

@@ -125,8 +125,8 @@ trait UtilsTrait {
         if ($num === null) return $amount;
 
         $opts = [
-            'minimum_fraction_digits' => 2,
-            'maximum_fraction_digits' => 2,
+            'minimum_fraction_digits' => $currency == 2 ? 0 : 2,
+            'maximum_fraction_digits' => $currency == 2 ? 0 : 2,
         ];
 
         // Set locale strictly according to language and currency for correct separators
@@ -136,15 +136,15 @@ trait UtilsTrait {
 
         // Format number using NumberFormatter for locale
         $formatted = $num;
+        $dec_point = ($locale === 'es_VE') ? ',' : '.';
+        $thousands_sep = ($locale === 'es_VE') ? '.' : ',';
         if (class_exists(\NumberFormatter::class)) {
             $formatter = new \NumberFormatter($locale, \NumberFormatter::DECIMAL);
             $formatter->setAttribute(\NumberFormatter::MIN_FRACTION_DIGITS, 2);
             $formatter->setAttribute(\NumberFormatter::MAX_FRACTION_DIGITS, 2);
-            $formatted = $formatter->format($num);
+            $formatted = $currency == 2 ? number_format($num, 0, $dec_point, $thousands_sep) : $formatter->format($num);
         } else {
             // Fallback if intl is not installed: basic number_format
-            $dec_point = ($locale === 'es_VE') ? ',' : '.';
-            $thousands_sep = ($locale === 'es_VE') ? '.' : ',';
             $formatted = number_format($num, 2, $dec_point, $thousands_sep);
         }
 

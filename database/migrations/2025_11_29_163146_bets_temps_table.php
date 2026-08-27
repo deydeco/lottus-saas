@@ -13,8 +13,8 @@ return new class extends Migration
     {
         Schema::create('bets_temps', function (Blueprint $table) {
             $table->id();
-            $table->integer('lotto_id')->unsigned(); // Clave Foránea a la tabla de Loterías
-            $table->integer('draw_id')->unsigned(); // Clave Foránea a la tabla de Sorteos
+            $table->unsignedInteger('lotto_id'); // Clave Foránea a la tabla de Loterías
+            $table->unsignedInteger('draw_id'); // Clave Foránea a la tabla de Sorteos
             $table->string('draw', 10);
             $table->time('hour_draw');
             $table->string('number', 3)->index(); // Índice simple en 'numero'
@@ -23,9 +23,12 @@ return new class extends Migration
             $table->date('date_bet')->index(); // Índice simple en 'fecha'
             $table->time('hour_bet');
             $table->foreignId('user_id')
-                    ->constrained('users') // Se conecta a la tabla 'users'
-                    ->onDelete('cascade');
-            $table->index(['lotto_id', 'draw_id', 'user_id']);
+                  ->constrained('users')
+                  ->onDelete('cascade');
+            $table->foreignId('operator_id')
+                  ->constrained('operators')
+                  ->onDelete('cascade');
+            $table->index(['lotto_id', 'draw_id', 'user_id', 'operator_id']);
             $table->timestamps();
             $table->engine = 'InnoDB';
         });

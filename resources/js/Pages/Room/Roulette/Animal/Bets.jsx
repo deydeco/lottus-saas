@@ -1,16 +1,25 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import PropTypes from 'prop-types';
 import Tooltip from '@/Components/Tooltip/Tooltip';
 import Alert from '@/Components/Alert';
 import ModalCustom from '@/Components/ModalCustom';
 import Processing from '@/Components/Processing';
 import ChangeDrawTime from './Utils/ChangeDrawTime';
+import ViewTicket from "@/Utils/ViewTicket";
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useTranslation } from '../../../../TranslationContext';
 import { formatAmount } from "@/Utils/Formats";
 import axios from 'axios';
 
 export default function Bets({ onReloadCallBet, bets }) {
+  // Optimized: Safely log operator_id of the first bet, with additional null checks and more informative output
+  let operator = null;
+  let firstLottoId = null;
+  if (Array.isArray(bets) && bets.length > 0 && Array.isArray(bets[0][1]) && bets[0][1].length > 0) {
+    operator = bets[0][1][0]?.operator_id;
+    firstLottoId = bets[0][1][0]?.lotto_id || null;
+  }
+
   const { t, language } = useTranslation();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [numberToChange, setNumberToChange] = useState([]);
@@ -19,6 +28,34 @@ export default function Bets({ onReloadCallBet, bets }) {
   const [processing, setProcessing] = useState(false);
   const [accodion, setAccodion] = useState([]);
   const [betActive, setBetActive] = useState(false);
+
+  const [myTicket, setMyTicket] = useState('');
+  const [typeTicket, setTypeTicket] = useState('');
+  const [pendingLottoId, setPendingLottoId] = useState(''); // Nuevo state opcional para pasar lottoId entre padres/hijo
+
+  // Corrige el error "lottoId is not defined", similar a BetsCombination:
+  const showTicketTemp = () => {
+    // Encuentra el primer lottoId válido de los bets (si existe)
+    let resolvedLottoId = null;
+    if (Array.isArray(bets) && bets.length > 0) {
+      // Busca el primer betItems válido con un lotto_id
+      for (let i = 0; i < bets.length; i++) {
+        const betItems = bets[i][1];
+        if (Array.isArray(betItems) && betItems.length > 0 && betItems[0].lotto_id) {
+          resolvedLottoId = betItems[0].lotto_id;
+          break;
+        }
+      }
+    }
+    setMyTicket(null);
+    setTypeTicket(null);
+    setPendingLottoId(resolvedLottoId || ''); // Si no hay, ''
+    setTimeout(() => {
+      setMyTicket(operator);
+      setTypeTicket('bets');
+      setPendingLottoId(resolvedLottoId || '');
+    }, 10);
+  };
 
   // Helper function to open/close modal and set number to change
   const openModalChangeHourDraw = (obj) => {
@@ -66,7 +103,7 @@ export default function Bets({ onReloadCallBet, bets }) {
   }
 
   // Save bets (send bet to API)
-  const saveBets = async () => {
+  const saveBets = useCallback(async (lottoId = '') => {
     const apiUrl = `/roullete/save-bet`;
     try {
       setProcessing(true);
@@ -101,7 +138,7 @@ export default function Bets({ onReloadCallBet, bets }) {
         setError(null);
       }, 8000);
     }
-  };
+  }, [onReloadCallBet]);
 
   // Remove one or all bets
   const removeNumber = async (bet, typeRemove = 0) => {
@@ -289,6 +326,12 @@ export default function Bets({ onReloadCallBet, bets }) {
       })
     : null;
 
+  const onChildSaveBets = useCallback(
+    (lottoId = '') => {
+      saveBets(lottoId || pendingLottoId);
+    },
+    [saveBets, pendingLottoId]
+  );
   return (
     <div className="p-4">
       <ModalCustom
@@ -308,6 +351,14 @@ export default function Bets({ onReloadCallBet, bets }) {
           onSuccess={onReloadCallBet}
         />
       </ModalCustom>
+
+      <ViewTicket
+        ticket={myTicket}
+        typePlay={typeTicket}
+        saveBets={onChildSaveBets}
+        pendingLottoId={pendingLottoId}
+      />
+
       {notify.status && (
         <Alert className="mb-4 fixed z-50 top-[5%] right-[5%] shadow-lg shadow-gray-400" typeTitle={notify.type} title={t(notify.title)}>
           {
@@ -352,7 +403,7 @@ export default function Bets({ onReloadCallBet, bets }) {
                     </button>
                     <button
                       disabled={!betActive}
-                      onClick={saveBets}
+                      onClick={showTicketTemp}
                       accessKey='+'
                       className={`flex items-center justify-between ${!betActive ? 'bg-gray-400' : 'bg-green-800'}  text-green-100 rounded-md px-2 py-0.5 w-[auto] hover:opacity-80`}>
                       <FontAwesomeIcon icon="plus-circle" className='text-[16px]' />

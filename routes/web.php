@@ -175,6 +175,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/roullete/animals/results', [ResultsController::class, 'resultAnimals']);
     Route::get('/roullete/my-bets', [MybetsController::class, 'getMyBets']);
     Route::get('/roullete/view-ticket', [MybetsController::class, 'viewTicket']);
+    Route::get('/roullete/view-ticket-temp', [MybetsController::class, 'viewTicketTemp']);
+    Route::get('/roullete/view-ticket-combination-temp', [MybetsController::class, 'viewTicketCombinationTemp']);
     Route::post('/roullete/pay-ticket', [BetsController::class, 'payTicket']);
     Route::post('/roullete/cancel-bet', [BetsController::class, 'cancelBet']);
     /* End game-end*/
@@ -223,6 +225,7 @@ Route::middleware('auth')->group(function () {
         Route::patch('/tickets/{id}/cancel', [TripleLotteryController::class, 'cancelTicket']);
         Route::patch('/tickets/{id}/pay', [TripleLotteryController::class, 'markAsPaid']);
         Route::get('/preview-ticket', [TripleLotteryController::class, 'viewTicket']);
+        Route::get('/preview-ticket-temp', [TripleLotteryController::class, 'viewTicketTemp']);
 
         // Ruta de resultados
         // Obtener resultados agrupados por lotería (soporta filtro por fecha ?date=YYYY-MM-DD)
