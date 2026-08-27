@@ -246,6 +246,7 @@ export default function AnimalCombination({ lottery, folder, finalSelectionCombi
                     name="btn_add_bet"
                     disabled={btnAddBet}
                     accessKey='a'
+                    title={t('Press Alt and the (a) key to activate (Alt + a)')}
                     className="flex justify-center xl:w-auto w-[100%]"
                     onClick={fetchAddBet}
                   >

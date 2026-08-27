@@ -300,7 +300,8 @@ export default function BetsCombination({ onReloadCallBet, bets, draws, accountP
               <button
                 disabled={(sumCurrentPlays < drawsToShow.length) || (totalAmount < betsAmountMin)}
                 onClick={() => showTicketTemp(betItems[0].lotto_id)}
-                accessKey='+'
+                accessKey='*'
+                title={t("Press Alt and the asterisk (*) key to activate (Alt + *)")}
                 className={`float-end ${(sumCurrentPlays < drawsToShow.length) || (totalAmount < betsAmountMin) ? 'bg-gray-400' : 'bg-green-800'} rounded-lg px-2 text-green-100`}>
                 <FontAwesomeIcon icon="plus-circle" /> {t('Bet')}
               </button>

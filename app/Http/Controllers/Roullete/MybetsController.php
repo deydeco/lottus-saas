@@ -622,11 +622,12 @@ class MybetsController extends Controller
                 $lines[] = "COPIA";
                 $lines[] = "AGENCIA: {$empresa}";
                 $lines[] = "Fecha: {$fecha} Hora: {$hora}";
-                $lines[] = "SNº: " . ($first->serial ?? $first->operator_id);
+                $lines[] = "SNº: Sin procesar ";
+                // $lines[] = "SNº: " . ($first->serial ?? $first->operator_id);
                 $lines[] = "--------------------------------";
                 $lines[] = "***" . ($lottery ? $lottery->name : '') . "***";
-                $lines[] = "" . ($first->lottery ?? '') . "";
-                $lines[] = "MONTO: " . $this->formatAmount((float)$first->amount, $user['language']);
+                // $lines[] = "" . ($first->lottery ?? '') . "";
+                // $lines[] = "MONTO: " . $this->formatAmount((float)$first->amount, $user['language']);
                 $lines[] = "--------------------------------";
 
                 // Listado de combinaciones agrupadas por draw
@@ -953,7 +954,7 @@ class MybetsController extends Controller
             $lines[] = "COPIA";
             $lines[] = "AGENCIA: {$empresa}";
             $lines[] = "Fecha: {$fecha} Hora: {$hora}";
-            $lines[] = "SNº: {$sn} TNº: {$tn} NJº: {$nj}";
+            $lines[] = "SNº: Sin procesar  NJº: {$nj}";
             $lines[] = "------------------------";
             $awards = 0;
 

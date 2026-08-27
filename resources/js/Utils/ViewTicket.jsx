@@ -119,6 +119,8 @@ export default function ViewTicket({ ticket, typePlay = 'simple', saveBets }) {
         {(typePlay === 'bets' || typePlay === 'betsCombination') ? (
           <button
             className={`right flex items-center justify-between bg-green-800  text-green-100 rounded-md px-2 py-0.5 w-[auto] hover:opacity-80`}
+            accessKey='+'
+            title={t('Press Alt and the plus (+) key to activate (Alt + +)')}
             onClick={() => {
               if (typeof saveBets === 'function') {
                 saveBets();

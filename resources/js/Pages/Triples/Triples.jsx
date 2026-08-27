@@ -1450,6 +1450,7 @@ export default function TripleLotteriesApp() {
                     handleProcessTicket();
                   }}
                   accessKey='+'
+                  title={t('Press Alt and the plus (+) key to activate (Alt + +)')}
                   tabIndex={0}
                   disabled={ticket.length === 0 || saving}
                   className={`w-full py-3 rounded-lg font-bold text-white shadow transition-all text-sm flex items-center justify-center gap-2 ${
