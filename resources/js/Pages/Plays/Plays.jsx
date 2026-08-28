@@ -61,7 +61,7 @@ export default function Plays() {
       cell: row => {
         // Si hay mas de una loteria asociada mostrar "Multiples jugadas", sino mostrar la loteria real
         const hasMultiple = Array.isArray(row.lottery) && row.lottery.length > 1;
-        const label = hasMultiple ? t(row.lottery_name) : t(Array.isArray(row.lottery) && row.lottery.length ? `${ row.lottery_name } | ${row.lottery[0] }` : row.lottery_name);
+        const label = hasMultiple ? t(row.lottery_name) : t(Array.isArray(row.lottery) && row.lottery.length ? `${ row.lottery_name }` : row.lottery_name);
         return (
           <span
             style={{
@@ -73,9 +73,10 @@ export default function Plays() {
             }}
           >
             <span
-              className="inline-block bg-green-50 text-green-800 rounded-lg text-xs font-semibold px-2 py-2 mr-1 mb-1"
+              className="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200/80 rounded-md text-xs font-semibold px-2.5 py-1 mr-1 mb-1 shadow-sm hover:bg-emerald-100/70 transition-all cursor-pointer"
               onClick={() => showTicket(row.serial)}
             >
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
               {label}
             </span>
           </span>
@@ -92,7 +93,7 @@ export default function Plays() {
           {row.draw.map((draw, idx) => (
             <span
               key={draw + idx}
-              className="inline-block bg-blue-100 text-blue-800 text-xs font-semibold rounded-full px-2 mr-1 mb-1"
+              className="inline-flex items-center bg-sky-50 text-sky-700 border border-sky-200/80 text-xs font-semibold rounded-full px-2.5 py-0.5 mr-1 mb-1 shadow-sm"
             >
               {draw}
             </span>
@@ -145,14 +146,20 @@ export default function Plays() {
   ];
   const statusTicket = (prize) => {
     return (
-      <span className={prize === 1 ? "text-green-700 font-semibold" : "text-red-600 font-semibold"}>
+      <span className={prize === 1
+        ? "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/80 shadow-sm"
+        : "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200/80 shadow-sm"}>
+        <span className={`w-1.5 h-1.5 rounded-full ${prize === 1 ? 'bg-emerald-500' : 'bg-rose-500'}`}></span>
         {prize === 1 ? t('Winning Ticket') : t('Not a winner')}
       </span>
     );
   };
   const ticketPaid = (paid) => {
     return (
-      <span className={paid === 1 ? "text-green-700 font-semibold" : "text-red-600 font-semibold"}>
+      <span className={paid === 1
+        ? "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-cyan-50 text-cyan-700 border border-cyan-200/80 shadow-sm"
+        : "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200/80 shadow-sm"}>
+        <span className={`w-1.5 h-1.5 rounded-full ${paid === 1 ? 'bg-cyan-500' : 'bg-amber-500'}`}></span>
         {paid === 1 ? t('Paid') : t('Unpaid')}
       </span>
     );
@@ -189,6 +196,7 @@ export default function Plays() {
           <FontAwesomeIcon icon="clock-rotate-left" /> {t("Plays")}
         </h2>
       }
+      bgImage='banner_selva_right_animals'
     >
       <Head title={t("My plays")} />
 

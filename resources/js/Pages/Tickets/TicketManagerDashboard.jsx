@@ -451,8 +451,11 @@ export default function TicketManagerDashboard({ tickets: initialTickets = [], d
   return (
     <AuthenticatedLayout
       header={
-        <h2 className="text-xl font-semibold leading-tight text-gray-800"></h2>
+        <h2 className="text-xl font-semibold flex">
+          <BarChart3 className="w-6 h-6 text-[#0f2447] me-2" /> <span className="text-xl font-semibold flex text-white sm:text-gray-800" style={{textShadow: '-1px -1px 2px #aaa'}}>{t("Ticket Management and Report")}</span>
+        </h2>
       }
+      bgImage='banner_selva_right_animals'
     >
       <Head title={t("Tickets")} />
 
@@ -461,14 +464,6 @@ export default function TicketManagerDashboard({ tickets: initialTickets = [], d
       <div className="p-6 bg-gray-50 h-[100%] text-slate-800">
         {/* Module Header */}
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 pb-4 border-b border-gray-200">
-          <div>
-            <h2 className="text-2xl font-bold text-[#0f2447] flex items-center gap-2">
-              <BarChart3 className="w-6 h-6 text-[#0f2447]" /> {t("Ticket Management and Report")}
-            </h2>
-            <p className="text-sm text-gray-500">
-              {t("Monitoring of revenue, distributed prizes, and performance by lottery.")}
-            </p>
-          </div>
           {/* Time Filters */}
           <div className="flex bg-white p-1 rounded-lg shadow-sm border border-gray-200 mt-4 md:mt-0 max-w-full">
             {['dia', 'semana', 'mes', 'personalizado'].map((periodo) => (
