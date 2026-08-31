@@ -595,5 +595,7 @@
   "Press Alt and the (a) key to activate (Alt + a)":"Pulsa Alt y la tecla (a) para activar (Alt + a)",
   "Press Alt and the asterisk (*) key to activate (Alt + *)":"Pulsa Alt y la tecla del asterisco (*) para activar (Alt + *)",
   "Press Alt and the plus (+) key to activate (Alt + +)":"Pulsa Alt y la tecla del más (+) para activar (Alt + +)",
-  "Copy play":"Copiar jugada"
+  "Copy play":"Copiar jugada",
+  "Cancel due to inactive draw":"Cancelar por sorteo inactivo",
+  "Your bets have been successfully generated, grouped by lottery/ticket.":"Sus apuestas se han generado correctamente, agrupadas por lotería/boleto."
 }

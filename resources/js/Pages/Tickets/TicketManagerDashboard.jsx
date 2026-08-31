@@ -206,7 +206,7 @@ export default function TicketManagerDashboard({ tickets: initialTickets = [], d
 
   // -- API to cancel ticket --
   const handleCancelarTicket = async (ticket) => {
-    if (!window.confirm(t("Are you sure you want to cancel ticket {id}?", {id: ticket.id}))) return;
+    if (!window.confirm(t(`Are you sure you want to cancel ticket ${ticket.id}?`, {id: ticket.id}))) return;
     try {
       const resp = await axios.post('/roullete/cancel-bet', { serial: ticket.id });
       if (resp.data && resp.data.success) {
@@ -290,6 +290,9 @@ export default function TicketManagerDashboard({ tickets: initialTickets = [], d
 
   // Ahora puedeMostrarCancelar considera si ya pasó la hora o no.
   const puedeMostrarCancelar = (ticket) => {
+    if (ticket?.raw?.active === 0) {
+      return true;
+    }
     // Solo cancelar si es NO premiado, sorteo no cerrado, no cancelado, y aún NO ha pasado la fecha/hora de sorteo
     return (
       ticket.premiado === false &&
@@ -408,7 +411,7 @@ export default function TicketManagerDashboard({ tickets: initialTickets = [], d
               onClick={() => handleCancelarTicket(row)}
               title={t("Cancel Ticket")}
             >
-              {t("Cancel")}
+              {row.raw.active === 1 ? t("Cancel") : t("Cancel due to inactive draw")}
             </button>
           )}
         </div>

@@ -9,11 +9,31 @@ use Illuminate\Support\Facades\Auth;
 use App\Models\Lottery;
 use App\Models\Bets;
 use App\Models\BetsCombination;
+use App\Models\WinningNumber;
 use App\Traits\UtilsTrait;
 
 class MybetsController extends Controller
 {
     use UtilsTrait;
+
+    public function verifyCancelDraws($lottoId) {
+        // Obtener la fecha actual en America/Caracas
+        $dateCaracas = (new \DateTime('now', new \DateTimeZone('America/Caracas')))->format('Y-m-d');
+
+        // Buscar el PRIMER sorteo del día para esa lotería
+        $firstDraw = WinningNumber::where('lotto_id', $lottoId)
+            ->where('date_draw', $dateCaracas)
+            ->orderBy('hour_draw', 'asc')
+            ->first();
+
+        if ($firstDraw) {
+            // Hubo al menos un sorteo hoy
+            return 1;
+        } else {
+            // No hubo ningún sorteo hoy
+            return 0;
+        }
+    }
 
     public function getMyBets(Request $request): JsonResponse
     {
@@ -49,6 +69,7 @@ class MybetsController extends Controller
             foreach ($bets as $bet) {
                 $serial = $bet->serial;
                 if (!isset($betsGrouped[$serial])) {
+                    $active = $this->verifyCancelDraws($bet->lotto_id);
                     $betsGrouped[$serial] = [
                         'type'        => 'Bet',
                         'serial'      => $bet->serial,
@@ -57,6 +78,7 @@ class MybetsController extends Controller
                         'lottery_name'=> $bet->lottery_name,
                         'combination' => null,
                         'amount'      => 0,
+                        'active'      => $active,
                         'date_bet'    => $bet->date_bet,
                         'created_at'  => $bet->created_at,
                         'hour_bet'    => $bet->hour_bet,
@@ -120,6 +142,7 @@ class MybetsController extends Controller
             ->get()
             ->map(function ($comb) {
                 $betsComb = Lottery::where('id', $comb->lotto_id)->first();
+                $active = $this->verifyCancelDraws($comb->lotto_id);
                 return [
                     'type'         => 'Combination',
                     'serial'       => $comb->serial,
@@ -129,6 +152,7 @@ class MybetsController extends Controller
                     'combination'  => $comb->combination,
                     'amount'       => number_format($comb->amount, 2, '.', ''),
                     'date_bet'     => $comb->date_bet,
+                    'active'       => $active,
                     'created_at'   => $comb->created_at,
                     'hour_bet'     => $comb->hour_bet,
                     'user_id'      => $comb->user_id,

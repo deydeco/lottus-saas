@@ -279,16 +279,43 @@ class BetsController extends Controller
             $table = 'Bets';
             $validated = $request->validated();
             $userId = Auth::user()->id;
-            $betsAmount = BetsTemp::where('user_id', $userId)->selectRaw('SUM(amount) as amountTotal')->first();
+            $betsTemp = BetsTemp::where('user_id', $userId)->get();
+
+            // Calcular el monto total de todas las apuestas
+            $betsAmount = $betsTemp->sum('amount');
             $wallet = new WalletController;
-            $verifyBalance = $wallet->verifyBalance(['amount' => $betsAmount->amountTotal]);
+            $verifyBalance = $wallet->verifyBalance(['amount' => $betsAmount]);
             $data = $verifyBalance->getData();
-            $bets = BetsTemp::where('user_id', $userId)->get();
-            $ticket = $this->ticket($table);
-            $serial = $this->serial($table);
-            // if($data->success) {
-                return DB::transaction(function () use ($bets, $ticket, $serial, $userId, $wallet, $betsAmount) {
-                    foreach ($bets as $bet) {
+
+            if (!$data->success) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'The balance is not sufficient to place the bet.',
+                    'bet' => $betsTemp,
+                    'amountBet' => $data->discount ?? 0,
+                ]);
+            }
+
+            // Agrupar apuestas por lotería (lotto_id)
+            $betsByLottery = $betsTemp->groupBy('lotto_id');
+
+            return DB::transaction(function () use ($betsByLottery, $userId, $wallet, $betsTemp, $betsAmount) {
+
+                $allLastBets = [];
+                $allTicketsData = [];
+                $totalAmount = 0;
+
+                foreach ($betsByLottery as $lottoId => $betsGroup) {
+                    // Generar ticket y serial por cada lotería
+                    $ticket = $this->ticket('Bets');
+                    $serial = $this->serial('Bets');
+
+                    // Calcular el monto para este ticket/lotería
+                    $lottoAmount = $betsGroup->sum('amount');
+                    $totalAmount += $lottoAmount;
+
+                    // Registrar todas las apuestas de esta lotería
+                    foreach ($betsGroup as $bet) {
                         $register = [
                             'lotto_id' => $bet->lotto_id,
                             'draw_id' => $bet->draw_id,
@@ -306,57 +333,82 @@ class BetsController extends Controller
                         ];
                         Bets::create($register);
                     }
+
                     $lastBet = Bets::where('serial', $serial)->get();
-                    $discount = $wallet->discount([
-                        'amount' => $betsAmount->amountTotal,
-                        'coin' => 'USD',
-                        'concept' => 'Debit for bet',
-                        'reference' => 'bet-' . $serial,
-                        'status' => 2,
-                        'module' => 'Bet',
-                        'date_deposit' => NOW(),
-                        'entity_sender' => 'Lottus-client',
-                        'entity_receiver' => 'Lottus',
-                        'type_operation' => 'Debit',
-                        'note' => 'Bet',
-                        'description' => 'Balance deduction for bet payment',
+                    $allLastBets[] = $lastBet;
+
+                    // Guardar información del ticket y serial generado
+                    $allTicketsData[] = [
                         'serial' => $serial,
-                        'ticket' => $ticket]);
-                    if($discount) {
-                        BetsTemp::where('user_id', $userId)->delete();
+                        'ticket' => $ticket,
+                        'amount' => $lottoAmount,
+                        'lotto_id' => $lottoId,
+                    ];
+                }
+
+                // Realizar un solo descuento por el monto total apostado
+                $serialMain = $allTicketsData[0]['serial'] ?? null;
+                $ticketMain = $allTicketsData[0]['ticket'] ?? null;
+
+                $discount = $wallet->discount([
+                    'amount' => $betsAmount,
+                    'coin' => $this->formatAmount('', Auth::user()->language),
+                    'concept' => 'Debit for bet',
+                    'reference' => 'bet-' . ($serialMain ?? ''),
+                    'status' => 2,
+                    'module' => 'Bet',
+                    'date_deposit' => NOW(),
+                    'entity_sender' => 'Lottus-client',
+                    'entity_receiver' => 'Lottus',
+                    'type_operation' => 'Debit',
+                    'note' => 'Bet',
+                    'description' => 'Balance deduction for bet payment',
+                    'serial' => $serialMain,
+                    'ticket' => $ticketMain
+                ]);
+
+                if($discount) {
+                    BetsTemp::where('user_id', $userId)->delete();
+
+                    // Notifica por separado cada ticket/lotería
+                    $notification = new NotificationsController;
+                    foreach ($allTicketsData as $ticketData) {
                         $notify = [
                             'user_id' => $userId,
                             'type' => 'success',
                             'title' => 'Bet generated',
-                            'description' => 'Your bet has been successfully generated, under ticket number #' . $serial,
+                            'description' => 'Your bet has been successfully generated, under ticket number #' . $ticketData['serial'],
                             'image_url' => '',
                             'action_url' => '',
                         ];
-                        $notification = new NotificationsController;
                         $notification->createNotification($notify);
+
+                        // Registrar transacción de operador individual por cada ticket
                         $registerTransaction = new OperatorTransactionController;
                         $transactionData = [
                             'type'             => 'sale',
                             'payment_method'   => 'cash',
-                            'ticket_code'      => (string) $serial,
-                            'amount'           => (float) $betsAmount->amountTotal,
+                            'ticket_code'      => (string) $ticketData['serial'],
+                            'amount'           => (float) $ticketData['amount'],
                             'description'      => 'Littler animals (Simple Bets)',
                         ];
-                        $saveSale = $registerTransaction->addSaleOperator($transactionData, Auth::user());
-
-
-
-                        return response()->json(['success' => true, 'bet' => $lastBet, 'save_sale' => $saveSale ? 'Registered Sale' : 'Unregistered Sale', 'message' => 'Your bet has been successfully generated, under ticket number #' . $serial]);
+                        $registerTransaction->addSaleOperator($transactionData, Auth::user());
                     }
-                    return response()->json(['success' => false, 'bet' => $lastBet, 'message' =>'Error trying to place the bet, you may not have enough funds.']);
-                });
-            // }
-            return response()->json([
-                'success' => false,
-                'message' =>  'The balance is not sufficient to place the bet.',
-                'bet' => $bets,
-                'amountBet' => $data->discount,
-            ]);
+
+                    return response()->json([
+                        'success' => true,
+                        'bets' => $allLastBets,
+                        'tickets' => $allTicketsData,
+                        'message' => 'Your bets have been successfully generated, grouped by lottery/ticket.',
+                        'save_sale' => 'Registered Sale'
+                    ]);
+                }
+                return response()->json([
+                    'success' => false,
+                    'bets' => $allLastBets,
+                    'message' =>'Error trying to place the bet, you may not have enough funds.'
+                ]);
+            });
 
         } catch (\Exception $error) {
             return response()->json(['success' => false, 'error' => $error->getMessage()]);
