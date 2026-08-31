@@ -399,7 +399,7 @@ class BetsController extends Controller
                         'success' => true,
                         'bets' => $allLastBets,
                         'tickets' => $allTicketsData,
-                        'message' => 'Your bets have been successfully generated, grouped by lottery/ticket.',
+                        'message' => 'Your bets have been successfully generated.',
                         'save_sale' => 'Registered Sale'
                     ]);
                 }

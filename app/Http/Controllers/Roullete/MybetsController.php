@@ -1052,4 +1052,86 @@ class MybetsController extends Controller
         ]);
     }
 
+    public function copyTicket(Request $request): JsonResponse
+    {
+        $serial = $request->input('serial');
+
+        // Buscar primero en Bets (apuestas simples)
+        $bets = \App\Models\Bets::where('serial', $serial)->get();
+
+        if ($bets && $bets->count() > 0) {
+            // Tenemos un ticket de Bets
+            $lotteryIds = $bets->pluck('lotto_id')->unique()->toArray();
+            $lotteries = \App\Models\Lottery::whereIn('id', $lotteryIds)->pluck('name', 'id')->toArray();
+
+            $data = $bets->map(function ($bet) use ($lotteries) {
+                return [
+                    'serial'       => $bet->serial,
+                    'lotto_id'     => $bet->lotto_id,
+                    'lottery_name' => $lotteries[$bet->lotto_id] ?? 'Little animals',
+                    'number'       => $bet->number,
+                    'name'         => $bet->name,
+                    'amount'       => $bet->amount,
+                    'date_bet'     => $bet->date_bet,
+                    'created_at'   => $bet->created_at,
+                    'hour_bet'     => $bet->hour_bet,
+                    'user_id'      => $bet->user_id,
+                    'draw'         => $bet->draw,
+                    'draw_id'      => $bet->draw_id,
+                    'paid'         => $bet->paid,
+                    'award'        => $bet->award,
+                    'prize'        => $bet->prize,
+                ];
+            })->toArray();
+
+            return response()->json([
+                'success' => true,
+                'type' => 'Bet',
+                'serial' => $serial,
+                'data'   => $data,
+            ]);
+        }
+
+        // Si no se encuentra en Bets, buscar en BetsCombination
+        $ticketComb = \App\Models\BetsCombination::where('serial', $serial)->first();
+
+        if ($ticketComb) {
+            $lottery = \App\Models\Lottery::find($ticketComb->lotto_id);
+            $combinations = $ticketComb->combination;
+            if (is_string($combinations)) {
+                $combinations = json_decode($combinations, true);
+            }
+            $combinations = is_array($combinations) ? $combinations : [];
+
+            $data = [
+                'serial'       => $ticketComb->serial,
+                'lotto_id'     => $ticketComb->lotto_id,
+                'lottery_name' => $lottery ? $lottery->name : null,
+                'combination'  => $combinations,
+                'amount'       => $ticketComb->amount,
+                'date_bet'     => $ticketComb->date_bet,
+                'created_at'   => $ticketComb->created_at,
+                'hour_bet'     => $ticketComb->hour_bet,
+                'user_id'      => $ticketComb->user_id,
+                'position'     => $ticketComb->position,
+                'paid'         => $ticketComb->paid,
+                'award'        => $ticketComb->award,
+                'prize'        => $ticketComb->prize,
+                'draw'         => $ticketComb->draw,
+            ];
+
+            return response()->json([
+                'success' => true,
+                'type' => 'Combination',
+                'serial' => $serial,
+                'data'   => $data,
+            ]);
+        }
+
+        // Si no se encuentra el ticket
+        return response()->json([
+            'success' => false,
+            'message' => 'Ticket not found'
+        ]);
+    }
 }

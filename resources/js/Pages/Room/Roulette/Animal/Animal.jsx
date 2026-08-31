@@ -6,9 +6,11 @@ import TextInput from '@/Components/TextInput';
 import PrimaryButton from '@/Components/PrimaryButton';
 import Alert from '@/Components/Alert';
 import SecondaryButton from '@/Components/SecondaryButton';
+import ModalCustom from '@/Components/ModalCustom';
 import Processing from '@/Components/Processing';
 import { useTranslation } from '../../../../TranslationContext';
 import { formatAmount } from "@/Utils/Formats";
+import CopyTicket from "./Utils/CopyTicket";
 import { Button } from '@headlessui/react';
 
 export default function Animal({ lottery, folder, finalSelection, idLotto, onReloadCallBet, minMaxAmount /*, setCheckedDraws*/ }) {
@@ -24,6 +26,8 @@ export default function Animal({ lottery, folder, finalSelection, idLotto, onRel
   const [processing, setProcessing] = useState(false);
   const [isAdd, setIsAdd] = useState(false);
   const [error, setError] = useState(null);
+  const [copyTicket, setCopyTicket] = useState({});
+  const [isModalOpen, setIsModalOpen] = useState(false);
   const [alert, setAlert] = useState({
     show: false,
     title: '',
@@ -92,6 +96,60 @@ export default function Animal({ lottery, folder, finalSelection, idLotto, onRel
   }, [finalSelection]);
 
   let alertTimeout;
+
+  function groupCopyTicketByLottoAndDraw(bets) {
+    return bets.reduce((grouped, bet) => {
+      const key = `${bet.lotto_id}-${bet.draw_id}`;
+      if (!grouped[key]) {
+        grouped[key] = {
+          lotto_id: bet.lotto_id,
+          draw_id: bet.draw_id,
+          lottery_name: bet.lottery_name,
+          draw: bet.draw,
+          serial: bet.serial,
+          bets: [],
+        };
+      }
+      grouped[key].bets.push(bet);
+      return grouped;
+    }, {});
+  }
+
+  async function copyPlay() {
+    const serial = document.querySelector('#copy_play');
+    if (!serial?.value) {
+      return;
+    }
+    setProcessing(true);
+    try {
+      const response = await axios.get(`/roullete/copy-ticket?serial=${serial.value}`);
+      if (response.data?.success && Array.isArray(response.data.data)) {
+        setCopyTicket(groupCopyTicketByLottoAndDraw(response.data.data));
+        setIsModalOpen(copyTicket && Object.keys(copyTicket).length > 0);
+
+      } else {
+        setAlert({
+          show: true,
+          title: t('The action could not be completed'),
+          message: response.data?.message || t('Ticket not found'),
+          type: 'error',
+        });
+      }
+    } catch (e) {
+      console.error("Fallo al copiar el ticket:", e);
+      const errorMessage = e.response && e.response.data
+        ? `Error del servidor: ${e.response.status}`
+        : `Error de red/petición: ${e.message}`;
+      setAlert({
+        show: true,
+        title: t('The action could not be completed'),
+        message: errorMessage,
+        type: 'error',
+      });
+    } finally {
+      setProcessing(false);
+    }
+  }
 
   async function fetchAnimals() {
     setLoading(true);
@@ -355,6 +413,8 @@ export default function Animal({ lottery, folder, finalSelection, idLotto, onRel
     }
   }
 
+  const closeModal = () => setIsModalOpen(false);
+
   if (loading) {
     return (
       <div className="flex justify-center items-center h-screen bg-gray-100">
@@ -386,6 +446,22 @@ export default function Animal({ lottery, folder, finalSelection, idLotto, onRel
           {t(alert.message)}
         </Alert>
       )}
+
+
+      <ModalCustom
+        className="!p-2 !m-0"
+        dialogClassName="sm:!px-4 !px-0"
+        titleClassName="!px-4"
+        open={isModalOpen}
+        onClose={closeModal}
+        maxWidth='2xl'
+        id="modalCopyticket"
+        iconTitle="refresh"
+        titleModal={t(`Change the draw time`)}
+        showBtnClose="true">
+          <CopyTicket data={copyTicket} />
+      </ModalCustom>
+
       <div className="mx-auto max-w-full">
         <div className="overflow-hidden bg-white shadow-sm sm:rounded-lg">
           <div className="text-gray-900">
@@ -400,12 +476,9 @@ export default function Animal({ lottery, folder, finalSelection, idLotto, onRel
                     placeholder={t("Add serial")}
                     type="number"
                     step="1"
-                    onKeyUp={changeToNumberField}
-                    min={minAmount}
-                    max={maxAmount}
                     className="h-8 w-[80%] text-center xl:placeholder:text-[12px] placeholder:text-gray-300 mr-2"
                   />
-                  <Button className='min-w-[120px] bg-orange-400 text-white rounded-md py-auto px-2 flex items-center justify-center'>
+                  <Button onClick={() => copyPlay() } className='min-w-[120px] bg-orange-400 text-white rounded-md py-auto px-2 flex items-center justify-center'>
                     <span className='text-xs'>{t('Copy play')}</span><FontAwesomeIcon icon="retweet" className="text-sm" />
                   </Button>
                 </div>
