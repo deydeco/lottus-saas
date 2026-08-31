@@ -9,6 +9,7 @@ import SecondaryButton from '@/Components/SecondaryButton';
 import Processing from '@/Components/Processing';
 import { useTranslation } from '../../../../TranslationContext';
 import { formatAmount } from "@/Utils/Formats";
+import { Button } from '@headlessui/react';
 
 export default function Animal({ lottery, folder, finalSelection, idLotto, onReloadCallBet, minMaxAmount /*, setCheckedDraws*/ }) {
   const { t, language } = useTranslation();
@@ -392,6 +393,22 @@ export default function Animal({ lottery, folder, finalSelection, idLotto, onRel
               <Processing show={processing} className="" context={`${t('Processing')}...`} classContext='font-bold' />
               <div className="xl:text-xl text-md font-bold mb-1 border-b text-indigo-600">
                 <div className="hidden">{t("Numbers")} ({animals.length})</div>
+                <div className="bg-white mb-4 px-1 rounded-md flex justify-between">
+                  <TextInput
+                    id="copy_play"
+                    name="copy_play"
+                    placeholder={t("Add serial")}
+                    type="number"
+                    step="1"
+                    onKeyUp={changeToNumberField}
+                    min={minAmount}
+                    max={maxAmount}
+                    className="h-8 w-[80%] text-center xl:placeholder:text-[12px] placeholder:text-gray-300 mr-2"
+                  />
+                  <Button className='min-w-[120px] bg-orange-400 text-white rounded-md py-auto px-2 flex items-center justify-center'>
+                    <span className='text-xs'>{t('Copy play')}</span><FontAwesomeIcon icon="retweet" className="text-sm" />
+                  </Button>
+                </div>
                 <div className="bg-gray-50 p-2 rounded-md">
                   <div className="grid xl:grid-cols-4 gap-y-1 gap-x-1.5 bg-gray-100 rounded-md">
                     <TextInput
