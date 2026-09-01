@@ -434,6 +434,23 @@ export default function Animal({ lottery, folder, finalSelection, idLotto, onRel
     );
   }
 
+  const addPlaySelected = (ticketGroup) => {
+    if (Array.isArray(ticketGroup.bets)) {
+      ticketGroup.bets.forEach(ticket => {
+        selectAnimal(ticket.number);
+      });
+      setIsModalOpen(false);
+      setTimeout(() => {
+        document.querySelector('#number_bet').value = '';
+        document.querySelector('#amount_bet').value = '';
+        document.querySelector('#amount_bet').focus();
+      }, 200);
+    } else {
+      selectAnimal(ticketGroup.number);
+      setIsModalOpen(false);
+    }
+  };
+
   return (
     <div className="p-4">
       {alert.show && (
@@ -459,7 +476,7 @@ export default function Animal({ lottery, folder, finalSelection, idLotto, onRel
         iconTitle="refresh"
         titleModal={t(`Change the draw time`)}
         showBtnClose="true">
-          <CopyTicket data={copyTicket} />
+          <CopyTicket data={copyTicket} addPlaySelected={addPlaySelected} />
       </ModalCustom>
 
       <div className="mx-auto max-w-full">
