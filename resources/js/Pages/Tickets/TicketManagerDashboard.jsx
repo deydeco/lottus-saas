@@ -190,7 +190,7 @@ export default function TicketManagerDashboard({ tickets: initialTickets = [], d
 
   // -- API to pay ticket --
   const handlePagarTicket = async (ticket) => {
-    if (!window.confirm(t("Are you sure you want to pay ticket {id}?", {id: ticket.id}))) return;
+    if (!window.confirm(t(`Are you sure you want to pay ticket ${ticket.id}?`, {id: ticket.id}))) return;
     try {
       const resp = await axios.post('/roullete/pay-ticket', { serial: ticket.id });
       if (resp.data && resp.data.success) {
@@ -210,7 +210,7 @@ export default function TicketManagerDashboard({ tickets: initialTickets = [], d
     try {
       const resp = await axios.post('/roullete/cancel-bet', { serial: ticket.id });
       if (resp.data && resp.data.success) {
-        alert(t("Ticket {id} cancelled successfully.", {id: ticket.id}));
+        alert(t(`Ticket ${ticket.id} cancelled successfully.`, {id: ticket.id}));
         await fetchTickets();
       } else {
         alert(resp.data?.message ? t(resp.data.message) : t("Failed to cancel the ticket."));
@@ -384,7 +384,7 @@ export default function TicketManagerDashboard({ tickets: initialTickets = [], d
           {row.prize === 2 ? t('Canceled')
             : row.estado === 'Accredited' ? t('Accredited')
             : row.estado === 'Pending Payment' ? t('Pending Payment')
-            : row.estado === 'Pending' ? t('Pending')
+            : row.estado === 'Pending' ? t('Pendings')
             : t(row.estado)}
         </span>
       ),
@@ -405,7 +405,7 @@ export default function TicketManagerDashboard({ tickets: initialTickets = [], d
               {t("Pay")}
             </button>
           )}
-          {puedeMostrarCancelar(row) && (
+          {puedeMostrarCancelar(row) && row.raw.prize === 0 && (
             <button
               className="px-3 py-1 bg-red-500 hover:bg-red-700 rounded text-white text-xs font-semibold shadow transition"
               onClick={() => handleCancelarTicket(row)}

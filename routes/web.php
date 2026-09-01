@@ -84,6 +84,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
         return Inertia::render('Triples/Triples');
     })->name('triples');
 
+    Route::get('/triples-dashboard', function () {
+        return Inertia::render('Triples/TicketManagerDashboardTriples');
+    })->name('triples-dashboard');
+
+    Route::get('/triples-results', function () {
+        return Inertia::render('Triples/TripleResultsDashboard');
+    })->name('triples-results');
+
     Route::get('/thegoldcombination', function () {
         return Inertia::render('Room/TheGoldCombination/TheGoldCombination');
     })->name('thegoldcombination');
@@ -234,7 +242,9 @@ Route::middleware('auth')->group(function () {
         // Obtener resultados de una lotería específica
         Route::get('/results/{lotteryName}', [TripleResultController::class, 'getByLottery']);
 
+        Route::get('/my-bets', [TripleLotteryController::class, 'myBetsGet']);
     });
+
 });
 
 

@@ -765,7 +765,7 @@ class BetsController extends Controller
                     $groupedByLotto[$lottoKey] = [
                         'draws' => [],
                         'lotto_id' => $bet->lotto_id,
-                        'lottery' => $bet->lottery ?? 'Quiniela-animalitos',
+                        'lottery' => $bet->lottery ?? 'La combinación de oro',
                         'date_bet' => $bet->date_bet,
                         'hour_bet' => $bet->hour_bet,
                         'user_id' => $userId,

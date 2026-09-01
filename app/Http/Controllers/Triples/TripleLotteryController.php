@@ -8,10 +8,13 @@ use App\Models\TripleLottery;
 use App\Models\TripleLotteryUser;
 use App\Models\TripleTicket;
 use App\Models\TripleBet;
+use App\Models\TripleResult;
 use Illuminate\Http\Request;
+use Illuminate\Http\JsonResponse;
 use App\Traits\UtilsTrait;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
+use Carbon\Carbon;
 
 class TripleLotteryController extends Controller
 {
@@ -639,6 +642,169 @@ class TripleLotteryController extends Controller
             'ticket' => $ticketTxt,
             'data'   => $ticket->toArray(),
             'user'   => $request->user()
+        ]);
+    }
+
+    /**
+     * Verifica si ya hubo al menos un sorteo hoy para la lotería (usa triple_results).
+     */
+    protected function verifyCancelTripleDraws(int $lotteryId): int
+    {
+        $dateCaracas = (new \DateTime('now', new \DateTimeZone('America/Caracas')))->format('Y-m-d');
+
+        $firstDraw = TripleResult::where('lottery_id', $lotteryId)
+            ->where('result_date', $dateCaracas)
+            ->orderBy('draw_time', 'asc')
+            ->first();
+
+        return $firstDraw ? 1 : 0;
+    }
+
+    /**
+     * Listado de tickets generados por el usuario autenticado.
+     * Formato compatible con MybetsController::getMyBets.
+     */
+    public function myBetsGet(Request $request): JsonResponse
+    {
+        $userId = Auth::id();
+
+        $rows = TripleBet::query()
+            ->join('triple_tickets', 'triple_bets.triple_ticket_id', '=', 'triple_tickets.id')
+            ->join('triple_raffles', 'triple_bets.triple_raffle_id', '=', 'triple_raffles.id')
+            ->leftJoin('triple_lotteries', 'triple_raffles.triple_lottery_id', '=', 'triple_lotteries.id')
+            ->leftJoin('triple_lotteries_user as tlu', function ($join) use ($userId) {
+                $join->on('tlu.triple_lottery_id', '=', 'triple_lotteries.id')
+                    ->where('tlu.user_id', '=', $userId);
+            })
+            ->where('triple_tickets.user_id', $userId)
+            ->orderBy('triple_tickets.created_at', 'desc')
+            ->orderBy('triple_bets.id', 'asc')
+            ->select([
+                'triple_tickets.id as ticket_id',
+                'triple_tickets.ticket_code',
+                'triple_tickets.total_amount',
+                'triple_tickets.status as ticket_status',
+                'triple_tickets.paid_at',
+                'triple_tickets.created_at',
+                'triple_tickets.user_id',
+                'triple_bets.number',
+                'triple_bets.amount as bet_amount',
+                'triple_bets.bet_type',
+                'triple_bets.award as bet_award',
+                'triple_bets.status as bet_status',
+                'triple_raffles.draw',
+                'triple_raffles.triple_lottery_id',
+                'tlu.name as lottery_name_user',
+                'triple_lotteries.name as lottery_name',
+                'triple_lotteries.id as lotto_id',
+            ])
+            ->limit(10000)
+            ->get();
+
+        $ticketsGrouped = [];
+
+        foreach ($rows as $row) {
+            $serial = $row->ticket_code;
+            $lotteryName = $row->lottery_name_user ?? $row->lottery_name ?? 'Triples';
+
+            if (!isset($ticketsGrouped[$serial])) {
+                $createdAt = Carbon::parse($row->created_at)->timezone('America/Caracas');
+                $active = $row->lotto_id ? $this->verifyCancelTripleDraws((int) $row->lotto_id) : 0;
+
+                $ticketsGrouped[$serial] = [
+                    'type'         => 'Triple',
+                    'serial'       => $serial,
+                    'lotto_id'     => $row->lotto_id,
+                    'ticket_id'     => $row->ticket_id,
+                    'lottery'      => [$lotteryName],
+                    'lottery_name' => $lotteryName,
+                    'combination'  => null,
+                    'amount'       => (float) $row->total_amount,
+                    'active'       => $active,
+                    'date_bet'     => $createdAt->format('Y-m-d'),
+                    'created_at'   => $row->created_at,
+                    'hour_bet'     => $createdAt->format('H:i:s'),
+                    'user_id'      => $row->user_id,
+                    'position'     => null,
+                    'paid'         => $row->paid_at ? 1 : 0,
+                    'award'        => 0.0,
+                    'prize'        => 0,
+                    'draw'         => [],
+                    'triple'       => [],
+                    'plays'        => [],
+                    'status'       => $row->ticket_status,
+                    '_lotto_ids'   => [],
+                    '_has_won'     => false,
+                ];
+            }
+
+            if ($row->lotto_id && !in_array($row->lotto_id, $ticketsGrouped[$serial]['_lotto_ids'])) {
+                $ticketsGrouped[$serial]['_lotto_ids'][] = $row->lotto_id;
+                if ($ticketsGrouped[$serial]['active'] === 0) {
+                    $ticketsGrouped[$serial]['active'] = $this->verifyCancelTripleDraws((int) $row->lotto_id);
+                }
+            }
+
+            if ($lotteryName && !in_array($lotteryName, $ticketsGrouped[$serial]['lottery'])) {
+                $ticketsGrouped[$serial]['lottery'][] = $lotteryName;
+            }
+
+            if ($row->draw !== null && $row->draw !== '' && !in_array($row->draw, $ticketsGrouped[$serial]['draw'])) {
+                $ticketsGrouped[$serial]['draw'][] = $row->draw;
+            }
+
+            $ticketsGrouped[$serial]['award'] += floatval($row->bet_award ?? 0);
+
+            if ($row->bet_status === 'won') {
+                $ticketsGrouped[$serial]['_has_won'] = true;
+            }
+
+            if (!in_array($row->number, $ticketsGrouped[$serial]['triple'])) {
+                $ticketsGrouped[$serial]['triple'][] = $row->number;
+            }
+
+            $ticketsGrouped[$serial]['plays'][] = [
+                'number'       => $row->number,
+                'amount'       => number_format((float) $row->bet_amount, 2, '.', ''),
+                'bet_type'     => $row->bet_type,
+                'draw'         => $row->draw,
+                'lottery_name' => $lotteryName,
+                'award'        => floatval($row->bet_award ?? 0),
+                'status'       => $row->bet_status,
+            ];
+        }
+
+        $allBets = array_map(function ($ticket) {
+            if ($ticket['status'] === 'cancelled') {
+                $ticket['prize'] = 2;
+            } elseif ($ticket['status'] === 'won' || $ticket['_has_won'] || $ticket['award'] > 0) {
+                $ticket['prize'] = 1;
+            }
+
+            if (count(array_unique($ticket['lottery'])) > 1) {
+                $ticket['lottery_name'] = 'Multiple plays | Triples';
+            } else {
+                $ticket['lottery_name'] = $ticket['lottery'][0] ?? 'Triples';
+            }
+
+            $ticket['triple'] = implode(', ', $ticket['triple']);
+            $ticket['amount'] = number_format($ticket['amount'], 2, '.', '');
+            unset($ticket['_lotto_ids'], $ticket['_has_won'], $ticket['status']);
+
+            return $ticket;
+        }, array_values($ticketsGrouped));
+
+        usort($allBets, function ($a, $b) {
+            $dateTimeA = $a['date_bet'] . ' ' . $a['hour_bet'];
+            $dateTimeB = $b['date_bet'] . ' ' . $b['hour_bet'];
+            return strcmp($dateTimeB, $dateTimeA);
+        });
+
+        $allBets = array_slice($allBets, 0, 1000);
+
+        return response()->json([
+            'success' => !empty($allBets),
+            'data'    => $allBets,
         ]);
     }
 

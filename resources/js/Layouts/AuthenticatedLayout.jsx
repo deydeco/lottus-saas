@@ -17,7 +17,7 @@ import ModalCustom from "@/Components/ModalCustom";
 import BoxManager from "@/Pages/Box/BoxManager";
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { getImage } from "@/Utils/GetImages";
-export default function AuthenticatedLayout({ header, children, className = '', bgImage = '' }) {
+export default function AuthenticatedLayout({ header, children, className = '', bgImage = '', sizeBgImage = 'auto 120px' }) {
   const { t, changeLanguage, language } = useTranslation();
   const [balance, setBalance] = useState([]);
   const [boxStatus, setBoxStatus] = useState('closed');
@@ -282,7 +282,7 @@ export default function AuthenticatedLayout({ header, children, className = '', 
                             }`}
                           >
                             <FontAwesomeIcon icon='ticket' className='me-2 text-2xl' />
-                            {t("Tickets")}
+                            {t("Tickets management")}
                           </NavLink>
                         </li>
                         <li>
@@ -305,56 +305,51 @@ export default function AuthenticatedLayout({ header, children, className = '', 
                 )}
 
                 {boxStatusMenu && (
-                  <NavLink
-                    href={route('triples')}
-                    active={route().current('triples')}
-                  >
-                    {t("Triples")}
-                  </NavLink>
+                  <div className="relative group flex">
+                    <NavLink
+                      href={route('triples')}
+                      active={route().current('triples')}
+                      className="flex items-center gap-1"
+                    >
+                      {t("Triples")}
+                      <svg className="w-3 h-3 ml-1 opacity-80 group-hover:opacity-100" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                        <path d="M19 9l-7 7-7-7" />
+                      </svg>
+                    </NavLink>
+                    <div className="absolute top-[60px] left-0 z-20 mt-1 min-w-[240px] bg-white border border-gray-200 rounded shadow-xl opacity-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto transition-all duration-150">
+                      <ul className="py-1">
+                        <li>
+                          <NavLink
+                              href={route('triples-dashboard')}
+                            active={route().current('triples-dashboard')}
+                            className={`block px-4 !py-3 w-full hover:bg-slate-50 hover:!text-gray-600 !border-b-0 !border-l-4 hover:border-gray-400 ${
+                              route().current('triples-dashboard')
+                                && 'bg-blue-50 !text-indigo-600 font-semibold border-l-4 !border-b-0 !border-indigo-600'
+                            }`}
+                          >
+                            <FontAwesomeIcon icon='ticket' className='me-2 text-2xl' />
+                            {t("Triple management")}
+                          </NavLink>
+                        </li>
+                        <li>
+                          <NavLink
+                              href={route('triples-results')}
+                            active={route().current('triples-results')}
+                            className={`block px-4 !py-3 w-full hover:bg-slate-50 hover:!text-gray-600 !border-b-0 !border-l-4 hover:border-gray-400 ${
+                              route().current('triples-results')
+                                && 'bg-blue-50 !text-indigo-600 font-semibold border-l-4 !border-b-0 !border-indigo-600'
+                            }`}
+                          >
+                            <FontAwesomeIcon icon='bar-chart' className='me-2 text-2xl' />
+                            {t("Triples results")}
+                          </NavLink>
+                        </li>
+                      </ul>
+                    </div>
+                  </div>
+
                 )}
 
-                {/*<NavLink
-                  href={route('parlay')}
-                  active={route().current('parlay')}
-                >
-                  {t("Parlay")}
-                </NavLink> */}
-
-                {/* {boxStatusMenu && (
-                  <NavLink
-                    href={route('results')}
-                    active={route().current('results')}
-                  >
-                    {t("Game results")}
-                  </NavLink>
-                )} */}
-
-                {/*
-                  {boxStatusMenu && (
-                  <NavLink
-                      href={route('plays')}
-                      active={route().current('plays')}
-                    >
-                      {t("Plays")}
-                    </NavLink>
-
-                  )}
-                */}
-
-
-                {/* <NavLink
-                  href={route('notebook')}
-                  active={route().current('notebook')}
-                >
-                  {t("Notebook")}
-                </NavLink> */}
-
-                {/* <NavLink
-                  href={route('alarms')}
-                  active={route().current('alarms')}
-                >
-                  {t("My alarms")}
-                </NavLink> */}
                 <div className='flex !justify-center !items-center'>
                   <LanguageDropdown
                     className="pe-4"
@@ -634,13 +629,14 @@ export default function AuthenticatedLayout({ header, children, className = '', 
 
         <header
           className={`bg-white shadow ${className}`}
+          bgImage='banner_selva_right_numbers'
           style={
             bgImage !== ''
               ? {
                   backgroundImage: `url(${getImage(bgImage)})`,
                   backgroundRepeat: 'no-repeat',
                   backgroundPosition: 'right center',
-                  backgroundSize: 'auto 120px',
+                  backgroundSize: sizeBgImage,
                   backgroundPositionY: '6px',
                   // Para aplicar opacidad solo a la imagen de fondo, se usa background-blend-mode con un color semitransparente superpuesto:
                   backgroundColor: 'rgba(255,255,255,0.6)'

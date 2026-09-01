@@ -196,7 +196,7 @@ class MybetsController extends Controller
             // Buscar el ticket en BetsCombination
             $ticketComb = \App\Models\BetsCombination::where('serial', $serial)->first();
             if ($ticketComb) {
-                $empresa = "LOTTUS-BETS";
+                $empresa = $this->infoUser()->company ?? 'LOTTUS BETS';
                 $fecha = \Carbon\Carbon::parse($ticketComb->date_bet)->format('d/m/Y');
                 $hora = \Carbon\Carbon::parse($ticketComb->hour_bet)->format('H:i:s');
 
@@ -321,7 +321,7 @@ class MybetsController extends Controller
         }
 
         // Lógica estándar para los demás casos
-        $empresa = "LOTTUS-BETS";
+        $empresa = $this->infoUser()->company ?? 'LOTTUS BETS';
         $ticketTxt = '';
         $datos = [];
         $ticketSource = null; // 'Bets' o 'BetsCombination'
@@ -638,7 +638,7 @@ class MybetsController extends Controller
 
             if ($betsComb && $betsComb->count() > 0) {
                 $first = $betsComb->first();
-                $empresa = "LOTTUS-BETS";
+                $empresa = $this->infoUser()->company ?? 'LOTTUS BETS';
                 $fecha = \Carbon\Carbon::parse($first->date_bet)->format('d/m/Y');
                 $hora = \Carbon\Carbon::parse($first->hour_bet)->format('H:i:s');
                 $lottery = \App\Models\Lottery::find($first->lotto_id);
@@ -748,7 +748,7 @@ class MybetsController extends Controller
         }
 
         // Lógica estándar para los demás casos
-        $empresa = "LOTTUS-BETS";
+        $empresa = $this->infoUser()->company ?? 'LOTTUS BETS';
         $ticketTxt = '';
         $datos = [];
         $ticketSource = null; // 'Bets' o 'BetsCombination'

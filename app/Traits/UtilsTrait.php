@@ -101,6 +101,11 @@ trait UtilsTrait {
         return $infoLotteries ? $infoLotteries : [];
     }
 
+    public function infoUser() {
+        $info = User::where('id', Auth::user()->id)->first();
+        return $info;
+    }
+
     public function languageUserSesion() {
         $info = User::where('id', Auth::user()->id)->first();
         return $info ? $info : [];
