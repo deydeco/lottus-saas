@@ -455,7 +455,7 @@ export default function TicketManagerDashboard({ tickets: initialTickets = [], d
     <AuthenticatedLayout
       header={
         <h2 className="text-xl font-semibold flex">
-          <BarChart3 className="w-6 h-6 text-[#0f2447] me-2" /> <span className="text-xl font-semibold flex text-white sm:text-gray-800" style={{textShadow: '-1px -1px 2px #aaa'}}>{t("Ticket Management and Report")}</span>
+          <BarChart3 className="w-6 h-6 text-[#0f2447] me-2" /> <span className="text-xl font-semibold flex text-white sm:text-gray-800" style={{textShadow: '-1px -1px 2px #aaa'}}>{t("Ticket management and animal reporting")}</span>
         </h2>
       }
       bgImage='banner_selva_right_animals'
@@ -588,6 +588,17 @@ export default function TicketManagerDashboard({ tickets: initialTickets = [], d
           <DataTable
             columns={columns}
             data={displayedTickets}
+            progressComponent={
+              <div className="p-8 text-center text-gray-500 text-2xl font-semibold">
+                {t("Loading")}...
+              </div>
+            }
+            paginationRowsPerPageOptions={pageSizeOptions}
+            paginationComponentOptions={{
+              rowsPerPageText: t("Rows per page") || "Rows per page",
+              rangeSeparatorText: 'de',
+              selectAllRowsItem: false,
+            }}
             pagination
             paginationServer
             paginationTotalRows={totalRows}

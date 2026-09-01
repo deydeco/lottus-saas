@@ -629,7 +629,7 @@ export default function AuthenticatedLayout({ header, children, className = '', 
 
         <header
           className={`bg-white shadow ${className}`}
-          bgImage='banner_selva_right_numbers'
+          // bgImage prop removed per warning, DO NOT pass this prop to DOM element
           style={
             bgImage !== ''
               ? {

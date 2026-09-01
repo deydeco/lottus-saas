@@ -67,7 +67,8 @@ export default function TripleResults() {
           <BarChart3 className="w-6 h-6 text-[#0f2447] me-2" /> <span className="text-xl font-semibold flex text-white sm:text-gray-800" style={{textShadow: '-1px -1px 2px #aaa'}}>{t("Triples results")}</span>
         </h2>
       }
-      // Removed bgImage and sizeBgImage props as they are not valid DOM attributes.
+      bgImage='banner_right_triple'
+      sizeBgImage='auto 220px'
     >
     <Head title={t("Triples results")} />
       <div className="min-h-screen p-0 md:p-2 font-sans text-slate-700">

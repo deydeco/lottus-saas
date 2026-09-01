@@ -463,6 +463,20 @@ class TripleLotteryController extends Controller
             });
         }
 
+        $totalAward = \App\Models\TripleBet::where('triple_ticket_id', $ticket->id)
+            ->where('status', 'won')
+            ->sum('award');
+
+        $registerTransaction = new OperatorTransactionController;
+        $transactionData = [
+            'type'             => 'payout',
+            'payment_method'   => 'cash',
+            'ticket_code'      => (string) $ticket->ticket_code,
+            'amount'           => $totalAward,
+            'description'      => 'Lottery sales (Triples/Terminals)',
+        ];
+        $registerTransaction->addSaleOperator($transactionData, Auth::user());
+
         return response()->json([
             'message' => 'Ticket marcado como pagado exitosamente.',
             'ticket' => $ticket

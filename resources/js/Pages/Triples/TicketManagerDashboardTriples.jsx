@@ -459,6 +459,8 @@ export default function TicketManagerDashboardTriples({ tickets: initialTickets 
           <BarChart3 className="w-6 h-6 text-[#0f2447] me-2" /> <span className="text-xl font-semibold flex text-white sm:text-gray-800" style={{textShadow: '-1px -1px 2px #aaa'}}>{t("Management and triples report")}</span>
         </h2>
       }
+      bgImage='banner_right_triple'
+      sizeBgImage='auto 220px'
     >
       <Head title={t("Triples")} />
 
@@ -588,6 +590,17 @@ export default function TicketManagerDashboardTriples({ tickets: initialTickets 
             columns={columns}
             data={displayedTickets}
             pagination
+            progressComponent={
+              <div className="p-8 text-center text-gray-500 text-2xl font-semibold">
+                {t("Loading")}...
+              </div>
+            }
+            paginationRowsPerPageOptions={pageSizeOptions}
+            paginationComponentOptions={{
+              rowsPerPageText: t("Rows per page") || "Rows per page",
+              rangeSeparatorText: 'de',
+              selectAllRowsItem: false,
+            }}
             paginationServer
             paginationTotalRows={totalRows}
             paginationPerPage={pageSize}

@@ -14,6 +14,7 @@ export default function Results() {
           <FontAwesomeIcon icon="list-ol" /> {t("Game results")}
         </h2>
       }
+      bgImage='banner_selva_right_animals'
     >
       <Head title={t("Game results")} />
 

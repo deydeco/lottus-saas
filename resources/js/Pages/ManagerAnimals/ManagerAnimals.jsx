@@ -391,6 +391,7 @@ export default function ManagerAnimals() {
         <h2 className="text-xl font-semibold leading-tight text-gray-800">
         </h2>
       }
+      bgImage='banner_selva_right_animals'
     >
       <Head title={t("Manager Animals")} />
       <div>
