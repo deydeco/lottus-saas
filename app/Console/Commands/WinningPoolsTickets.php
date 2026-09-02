@@ -36,6 +36,7 @@ class WinningPoolsTickets extends Command
         $dateGet = Carbon::now('America/Caracas');
         $dateNow = $dateGet->format('Y-m-d');
         $dateCurrent = $date != null ? $date : $dateNow;
+        $awardByLottery = [];
 
         // Obtener las combinaciones de tickets del día
         $bets = BetsCombination::where('date_bet', $dateCurrent)
@@ -191,15 +192,31 @@ class WinningPoolsTickets extends Command
                 }
             }
         }
-        // $this->info('Ticket Ganadores por loteria: ' . dd($ticketsByLottery));
-        $infoLottery = BetsCombination::select('lotto_id')->distinct()->whereIn('serial', $ticketsByLottery)->get();
 
+
+
+        $infoLottery = BetsCombination::select('lotto_id')->distinct()->whereIn('serial', $ticketsByLottery)->get();
         foreach ($infoLottery as $key => $value) {
             $this->info('|----------------'.$value->lotto_id.'---------------|');
-            $awardByLottery[$value->lotto_id] =  (float)$this->reportAward($dateCurrent, $value->lotto_id);
+            $awardByLottery[$value->lotto_id] =  $this->reportAward($dateCurrent, $value->lotto_id);
         }
 
+        foreach ($myTicket as $serial => $value) { // $serial equivale a $key antes
 
+            foreach ($value as $k => $val) {
+                $lotto = BetsCombination::select('lotto_id')->where('serial', $k)->first();
+                if ($val >= 5) {
+                    $awards = $val == 5 ? $awardByLottery[$lotto->lotto_id]['awardPerWin5'] : $awardByLottery[$lotto->lotto_id]['awardPerWin6'];
+                    $ticketsByLottery[] = $k;
+                    BetsCombination::where('serial', $k)
+                        ->update([
+                            'award' => $awards,
+                            'prize' => 1,
+                        ]);
+
+                }
+            }
+        }
     }
 
     function reportAward($dateCurrent, $lottoId) {

@@ -946,15 +946,21 @@ class BetsController extends Controller
             ]);
         }
 
+        // Determinar si el serial corresponde a combinación (prefijo CB-)
+        $isCombination = (stripos($serial, 'CB-') === 0);
+
+        // Seleccionar el modelo adecuado
+        $model = $isCombination ? \App\Models\BetsCombination::class : \App\Models\Bets::class;
+
         // Obtener todas las jugadas ganadoras y no pagadas de este ticket
-        $winningBets = Bets::where('serial', $serial)
+        $winningBets = $model::where('serial', $serial)
             ->where('prize', 1)
             ->where('paid', 0)
             ->get();
 
         if ($winningBets->isEmpty()) {
             // Revisar si existen ganadoras pero ya pagadas
-            $alreadyPaid = Bets::where('serial', $serial)->where('prize', 1)->where('paid', 1)->exists();
+            $alreadyPaid = $model::where('serial', $serial)->where('prize', 1)->where('paid', 1)->exists();
             if ($alreadyPaid) {
                 return response()->json([
                     'success' => false,
@@ -963,7 +969,7 @@ class BetsController extends Controller
             }
 
             // Revisar si existen jugadas del ticket pero ninguna es ganadora
-            $existsTicket = Bets::where('serial', $serial)->exists();
+            $existsTicket = $model::where('serial', $serial)->exists();
             if ($existsTicket) {
                 return response()->json([
                     'success' => false,
@@ -989,12 +995,13 @@ class BetsController extends Controller
         }
 
         $registerTransaction = new OperatorTransactionController;
+        $description = $isCombination ? 'Littler animals (Combined Bets)' : 'Littler animals (Simple Bets)';
         $transactionData = [
             'type'             => 'payout',
             'payment_method'   => 'cash',
             'ticket_code'      => (string) $serial,
             'amount'           => $totalAward,
-            'description'      => 'Littler animals (Simple Bets)',
+            'description'      => $description,
         ];
         $registerTransaction->addSaleOperator($transactionData, Auth::user());
 
