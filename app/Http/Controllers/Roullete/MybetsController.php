@@ -187,9 +187,9 @@ class MybetsController extends Controller
         ]);
     }
 
-    public function verifyWinnerCombination($num, $draw, $lotto_id) {
+    public function verifyWinnerCombination($num, $draw, $lotto_id, $date_draw) {
         $draws = Draw::where('lotto_id', $lotto_id)->where('description', $draw)->first();
-        $winner = WinningNumber::where('lotto_id', $lotto_id)->where('draw_id', $draws->number_draws)->where('number', $num)->first();
+        $winner = WinningNumber::where('lotto_id', $lotto_id)->where('draw_id', $draws->number_draws)->where('number', $this->fixOnlyNumber($num))->where('date_draw', $date_draw)->first();
         return $winner ? true : false;
     }
 
@@ -203,7 +203,9 @@ class MybetsController extends Controller
             // Buscar el ticket en BetsCombination
             $ticketComb = \App\Models\BetsCombination::where('serial', $serial)->first();
             if ($ticketComb) {
+
                 $empresa = $this->infoUser()->company ?? 'LOTTUS BETS';
+                $date_draw = $ticketComb->date_bet;
                 $fecha = \Carbon\Carbon::parse($ticketComb->date_bet)->format('d/m/Y');
                 $hora = \Carbon\Carbon::parse($ticketComb->hour_bet)->format('H:i:s');
 
@@ -238,6 +240,7 @@ class MybetsController extends Controller
 
                 // Listado de combinaciones
                 $lines[] = "COMBINACIONES:";
+                $numeroAciertos = 0;
                 if (count($result) > 0) {
                     // Agrupar jugadas por sorteo ("draw")
                     $jugadasPorSorteo = [];
@@ -272,16 +275,19 @@ class MybetsController extends Controller
                         foreach ($jugadas as $item) {
 
                             $num = $this->fixNumber((string)$item['number']);
-                            $winner = $this->verifyWinnerCombination($num, $drawKey, $ticketComb->lotto_id);
-                            if ($winner) {
-                                $num = "[*{$num}*]";
-                            }
+                            $winner = $this->verifyWinnerCombination($item['number'], $drawKey, $ticketComb->lotto_id, $date_draw);
                             // Formato alineado: número correlativo (2 dígitos), nombre (alineado a la izquierda, 16 caracteres), número (alineado a la derecha, 4 caracteres)
-                            $lines[] = sprintf("%2d. %-16s %4s", $contGeneral, $item['name'], $num);
+                            $line = sprintf("%2d. %-16s %4s", $contGeneral, $item['name'], $num);
+                            if ($winner) {
+                                $line = "[*{$line}*]";
+                                $numeroAciertos++;
+                            }
+                            $lines[] = $line;
 
                             $contGeneral++;
                         }
                         $lines[] = str_repeat('-', 30); // línea separadora entre sorteos
+
                     }
 
                     // Mostrar el número de combinaciones después del detalle por sorteo
@@ -295,6 +301,10 @@ class MybetsController extends Controller
 
                 $lines[] = "--------------------------------";
                 $lines[] = "Total Venta : " . $this->formatAmount((float)$ticketComb->amount, $user['language']);
+                $lines[] = "NÚMERO DE ACIERTOS: " . $numeroAciertos;
+                if ((int)$ticketComb->prize === 1) {
+                    $lines[] = "MONTO PREMIADO: " . $this->formatAmount((float)$ticketComb->award, $user['language']);
+                }
                 $lines[] = "________________________________";
                 $lines[] = "VERIFIQUE SU TICKET";
                 $lines[] = "Caduca a los 3 días";
@@ -313,6 +323,7 @@ class MybetsController extends Controller
                     'paid' => $ticketComb->paid,
                     'award' => $ticketComb->award,
                     'prize' => $ticketComb->prize,
+                    'hits' => $numeroAciertos,
                 ];
 
                 return response()->json([

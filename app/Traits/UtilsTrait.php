@@ -17,6 +17,15 @@ trait UtilsTrait {
             : (string)$value;
     }
 
+    public function fixOnlyNumber($number)
+    {
+        $number = (string) $number;
+        if (preg_match('/^0([1-9])$/', $number, $matches)) {
+            return $matches[1];
+        }
+        return $number;
+    }
+
     public function config($values = [], $single = false)
     {
         $result = [];
