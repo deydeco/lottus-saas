@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
 use App\Models\Lottery;
+use App\Models\Draw;
 use App\Models\Bets;
 use App\Models\BetsCombination;
 use App\Models\WinningNumber;
@@ -186,6 +187,12 @@ class MybetsController extends Controller
         ]);
     }
 
+    public function verifyWinnerCombination($num, $draw, $lotto_id) {
+        $draws = Draw::where('lotto_id', $lotto_id)->where('description', $draw)->first();
+        $winner = WinningNumber::where('lotto_id', $lotto_id)->where('draw_id', $draws->number_draws)->where('number', $num)->first();
+        return $winner ? true : false;
+    }
+
     public function viewTicket(Request $request): JsonResponse
     {
         $serial = $request->input('serial');
@@ -264,8 +271,13 @@ class MybetsController extends Controller
 
                         foreach ($jugadas as $item) {
 
+                            $num = $this->fixNumber((string)$item['number']);
+                            $winner = $this->verifyWinnerCombination($num, $drawKey, $ticketComb->lotto_id);
+                            if ($winner) {
+                                $num = "[*{$num}*]";
+                            }
                             // Formato alineado: número correlativo (2 dígitos), nombre (alineado a la izquierda, 16 caracteres), número (alineado a la derecha, 4 caracteres)
-                            $lines[] = sprintf("%2d. %-16s %4s", $contGeneral, $item['name'], $this->fixNumber((string)$item['number']));
+                            $lines[] = sprintf("%2d. %-16s %4s", $contGeneral, $item['name'], $num);
 
                             $contGeneral++;
                         }

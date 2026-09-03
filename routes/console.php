@@ -32,16 +32,22 @@ Schedule::command('app:triples-result', ['ayer'])
 //     ->between('07:00', '21:00'); // Limita el rango de 7am a 9pm
 
 Schedule::command('app:ticket-winner')
-    ->cron('10,15,20,25,40,45,50,55 * * * *') // Se ejecuta en el minuto 15, 20, 40, y en el 45
+    ->cron('10,13,20,22,40,43,50,55 * * * *') // Se ejecuta en el minuto 15, 20, 40, y en el 45
     ->between('07:00', '21:00')
     ->timezone('America/Caracas');
 
 Schedule::command('app:triples-result')
-    ->cron('5,10,15,20,35,40,45 * * * *')
+    ->cron('5,10,18,20,35,40,48 * * * *')
     ->between('07:00', '23:30')
     ->timezone('America/Caracas');
 
 Schedule::command('app:check-winners')
-    ->cron('0,15,30,45 * * * *')
+    ->cron('0,16,30,46 * * * *')
     ->between('07:00', '23:30')
+    ->timezone('America/Caracas');
+
+
+Schedule::command('app:winning-pools-tickets')
+    ->cron('15 18-22 * * *') // Cada 30 minutos, comenzando a las xx:15 y xx:45
+    ->between('18:00', '23:00') // Limita el rango de 6:15pm a 10:15pm
     ->timezone('America/Caracas');

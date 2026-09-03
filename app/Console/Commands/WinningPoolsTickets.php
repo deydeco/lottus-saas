@@ -87,7 +87,7 @@ class WinningPoolsTickets extends Command
             $userId = $value2->user_id;
 
             $winCount = 0;
-            $combWin = [];
+            $winComb = [];
             if (!is_array($combination)) {
                 continue;
             }
@@ -108,11 +108,11 @@ class WinningPoolsTickets extends Command
                 $contGlobal++;
             }
 
-            if ($winCount > 0) {
+            // if ($winCount > 0) {
                 $myTicket[$userId][$serial] = $winCount;
                 $myTicketLotto[$userId][$serial] = $lottoId;
                 $myTicketComb[$userId][$serial] = $winComb;
-            }
+            // }
         }
 
         $dataToProcess = [];
@@ -214,6 +214,11 @@ class WinningPoolsTickets extends Command
                             'prize' => 1,
                         ]);
 
+                } else {
+                    BetsCombination::where('serial', $k)
+                        ->update([
+                            'prize' => 3,
+                        ]);
                 }
             }
         }
