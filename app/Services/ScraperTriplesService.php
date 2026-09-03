@@ -233,7 +233,7 @@ class ScraperTriplesService
                                 ]
                             );
                             $savedCount++;
-                            Log::info("[ScraperOk] {$dbLotteryName} | Hora: {$draw_time} (draw: {$draw}) | Num: {$winningNumber} | Signo: " . ($zodiacSign ?? 'N/A'));
+                            // Log::info("[ScraperOk] {$dbLotteryName} | Hora: {$draw_time} (draw: {$draw}) | Num: {$winningNumber} | Signo: " . ($zodiacSign ?? 'N/A'));
                         } catch (\Throwable $e) {
                             Log::error("[ScraperError] " . $e->getMessage());
                         }
