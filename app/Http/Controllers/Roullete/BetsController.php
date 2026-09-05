@@ -4,6 +4,7 @@ use Illuminate\Http\JsonResponse;
 use App\Http\Requests\StoreUpdateBetsRequest;
 use App\Services\BetBalancerService;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\NotificationsExternalController;
 use App\Http\Controllers\Wallet\WalletController;
 use App\Http\Controllers\Notification\NotificationsController;
 use App\Http\Controllers\Operators\OperatorTransactionController;
@@ -394,6 +395,18 @@ class BetsController extends Controller
                         ];
                         $registerTransaction->addSaleOperator($transactionData, Auth::user());
                     }
+
+                    $operator = \App\Http\Controllers\Box\CashRegisterController::getActiveOperator(Auth::user());
+                    $language = Auth::user()->language;
+                    $message = [
+                        'type' => 'bets',
+                        'user' => Auth::user()->name . " (".Auth::user()->id.")",
+                        'operator' => $operator['name'] . " (".$operator['id'].")",
+                        'type_bets' => 'Animalitos (Apuestas simples)',
+                        'amount' => $this->formatAmount($ticketData['amount'], $language),
+                        'serial' => $ticketData['serial']];
+                        $notifyTelegram = new NotificationsExternalController;
+                        $notifyTelegram->sendAlertTelegram($message);
 
                     return response()->json([
                         'success' => true,

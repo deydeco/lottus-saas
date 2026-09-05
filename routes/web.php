@@ -21,6 +21,7 @@ use App\Http\Controllers\PrinterController;
 use App\Http\Controllers\BetMonitoringController;
 use App\Http\Controllers\AnimalAdmissionController;
 use App\Http\Controllers\DownloadImagesController;
+use App\Http\Controllers\NotificationsExternalController;
 use App\Http\Controllers\Triples\TripleLotteryController;
 use App\Http\Controllers\Triples\TripleResultController;
 use Illuminate\Foundation\Application;
@@ -222,6 +223,8 @@ Route::middleware('auth')->group(function () {
 
     /*Descargar magenes de loterias*/
     Route::get('/images/download', [DownloadImagesController::class, 'downloadAnimalImages']);
+    /*Notificaciones a telegram*/
+    Route::get('/notification/telegram-send', [NotificationsExternalController::class, 'sendAlertTelegram']);
 
     /*Triples*/
     Route::middleware('auth:sanctum')->prefix('triple-lotteries')->group(function () {
