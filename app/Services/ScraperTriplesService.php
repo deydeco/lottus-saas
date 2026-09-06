@@ -7,10 +7,13 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Symfony\Component\DomCrawler\Crawler;
 use Illuminate\Support\Facades\Log;
+use App\Http\Controllers\NotificationsExternalController;
+use App\Traits\UtilsTrait;
 use Carbon\Carbon;
 
 class ScraperTriplesService
 {
+    use UtilsTrait;
     /**
      * Mapeo de abreviaturas de TuAzar a Nombres Completos de Signos
      */
@@ -217,11 +220,19 @@ class ScraperTriplesService
                             continue;
                         }
 
+                        $lottery_id = DB::table('triple_lotteries')->where('name', $dbLotteryName)->value('id');
+                        $numberExits = \App\Models\TripleResult::where('lottery_id',  $lottery_id)
+                            ->where('result_date', $today)
+                            ->where('draw_time', $draw_time)
+                            ->where('draw', $draw)
+                            ->where('winning_number', $winningNumber)
+                            ->first();
+
                         try {
                             TripleResult::updateOrCreate(
                                 [
                                     'lottery_name' => $dbLotteryName,
-                                    'lottery_id' => DB::table('triple_lotteries')->where('name', $dbLotteryName)->value('id'),
+                                    'lottery_id' => $lottery_id,
                                     'draw_time'    => $draw_time,
                                     'draw'    => $draw,
                                     'result_date'  => $today,
@@ -233,6 +244,21 @@ class ScraperTriplesService
                                 ]
                             );
                             $savedCount++;
+
+                        if (!$numberExits) {
+                            $lottery = $dbLotteryName ?? '';
+                            $draw = $this->formatDate($today, 'es') ." / ".  $draw;
+                            $message = [
+                                'type' => 'result-triple',
+                                'type_bets' => 'Loteria (Triples/terminales)',
+                                'lottery' => $lottery,
+                                'draw' => $draw,
+                                'number' => $winningNumber,
+                            ];
+                            $notifyTelegram = new NotificationsExternalController;
+                            $notifyTelegram->sendAlertTelegram($message);
+                        }
+
                             // Log::info("[ScraperOk] {$dbLotteryName} | Hora: {$draw_time} (draw: {$draw}) | Num: {$winningNumber} | Signo: " . ($zodiacSign ?? 'N/A'));
                         } catch (\Throwable $e) {
                             Log::error("[ScraperError] " . $e->getMessage());

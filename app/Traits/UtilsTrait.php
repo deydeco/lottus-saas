@@ -169,5 +169,32 @@ trait UtilsTrait {
         }
     }
 
+    function formatDate($date, string $language = 'es', bool $includeTime = false, ?string $customFormat = null): string
+    {
+        if (empty($date)) {
+            return '';
+        }
+
+        // Create a Carbon object and set the output locale
+        $carbonDate = Carbon::parse($date)->locale($language);
+
+        // Use custom format if provided
+        if ($customFormat) {
+            return $carbonDate->translatedFormat($customFormat);
+        }
+
+        // Default formats based on target language and time flag
+        if ($language === 'es') {
+            $format = $includeTime
+                ? 'd \d\e F \d\e Y, g:i A'  // e.g., 05 de septiembre de 2026, 8:00 PM
+                : 'd \d\e F \d\e Y';        // e.g., 05 de septiembre de 2026
+        } else {
+            $format = $includeTime
+                ? 'F j, Y, g:i A'           // e.g., September 5, 2026, 8:00 PM
+                : 'F j, Y';                 // e.g., September 5, 2026
+        }
+
+        return $carbonDate->translatedFormat($format);
+    }
 
 }

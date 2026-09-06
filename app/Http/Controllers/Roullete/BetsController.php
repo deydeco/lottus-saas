@@ -396,12 +396,9 @@ class BetsController extends Controller
                         $registerTransaction->addSaleOperator($transactionData, Auth::user());
                     }
 
-                    $operator = \App\Http\Controllers\Box\CashRegisterController::getActiveOperator(Auth::user());
                     $language = Auth::user()->language;
                     $message = [
                         'type' => 'bets',
-                        'user' => Auth::user()->name . " (".Auth::user()->id.")",
-                        'operator' => $operator['name'] . " (".$operator['id'].")",
                         'type_bets' => 'Animalitos (Apuestas simples)',
                         'amount' => $this->formatAmount($ticketData['amount'], $language),
                         'serial' => $ticketData['serial']];
@@ -917,6 +914,17 @@ class BetsController extends Controller
                     ];
                     $saveSale = $registerTransaction->addSaleOperator($transactionData, Auth::user());
 
+
+                    $language = Auth::user()->language;
+                    $message = [
+                        'type' => 'bets',
+                        'type_bets' => 'Animalitos (Apuesta combinada)',
+                        'amount' => $this->formatAmount($totalRequiredAmount, $language),
+                        'serial' => $serials[0]];
+                        $notifyTelegram = new NotificationsExternalController;
+                        $notifyTelegram->sendAlertTelegram($message);
+
+
                     return response()->json([
                         'success' => true,
                         'bet' => $lastBets,
@@ -971,6 +979,8 @@ class BetsController extends Controller
             ->where('paid', 0)
             ->get();
 
+        $myBets = $model::where('serial', $serial);
+
         if ($winningBets->isEmpty()) {
             // Revisar si existen ganadoras pero ya pagadas
             $alreadyPaid = $model::where('serial', $serial)->where('prize', 1)->where('paid', 1)->exists();
@@ -999,6 +1009,7 @@ class BetsController extends Controller
 
         // Calcular el monto total a pagar por todas las jugadas ganadoras no pagadas
         $totalAward = $winningBets->sum('award');
+        $totalAmount = $myBets->sum('amount');
 
         // Actualizar todos los registros encontrados como pagados
         foreach ($winningBets as $bet) {
@@ -1009,6 +1020,7 @@ class BetsController extends Controller
 
         $registerTransaction = new OperatorTransactionController;
         $description = $isCombination ? 'Littler animals (Combined Bets)' : 'Littler animals (Simple Bets)';
+        $descriptionES = $isCombination ? 'Animalitos (Apuesta combinada)' : 'Animalitos (Apuesta simple)';
         $transactionData = [
             'type'             => 'payout',
             'payment_method'   => 'cash',
@@ -1017,6 +1029,16 @@ class BetsController extends Controller
             'description'      => $description,
         ];
         $registerTransaction->addSaleOperator($transactionData, Auth::user());
+
+        $language = Auth::user()->language;
+        $message = [
+            'type' => 'pay',
+            'type_bets' => $descriptionES,
+            'amount' => $this->formatAmount($totalAmount, $language),
+            'award' => $this->formatAmount($totalAward, $language),
+            'serial' => $serial];
+            $notifyTelegram = new NotificationsExternalController;
+            $notifyTelegram->sendAlertTelegram($message);
 
         return response()->json([
             'success' => true,

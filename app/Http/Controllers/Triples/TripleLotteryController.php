@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Triples;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Operators\OperatorTransactionController;
+use App\Http\Controllers\NotificationsExternalController;
 use App\Models\TripleLottery;
 use App\Models\TripleLotteryUser;
 use App\Models\TripleTicket;
@@ -316,6 +317,14 @@ class TripleLotteryController extends Controller
             ];
             $registerTransaction->addSaleOperator($transactionData, Auth::user());
 
+            $language = Auth::user()->language;
+            $message = [
+                'type' => 'bets',
+                'type_bets' => 'Loteria (Triples/Terminales)',
+                'amount' => $this->formatAmount($totalAmount, $language),
+                'serial' => $nextCode];
+                $notifyTelegram = new NotificationsExternalController;
+                $notifyTelegram->sendAlertTelegram($message);
 
             DB::commit();
 
@@ -476,6 +485,18 @@ class TripleLotteryController extends Controller
             'description'      => 'Lottery sales (Triples/Terminals)',
         ];
         $registerTransaction->addSaleOperator($transactionData, Auth::user());
+
+        $language = Auth::user()->language;
+        $message = [
+            'type' => 'pay',
+            'type_bets' => 'Loteria (Triples/Terminales)',
+            'amount' => $this->formatAmount($ticket->total_amount, $language),
+            'award' => $this->formatAmount($totalAward, $language),
+            'serial' => $ticket->ticket_code];
+            $notifyTelegram = new NotificationsExternalController;
+            $notifyTelegram->sendAlertTelegram($message);
+
+
 
         return response()->json([
             'message' => 'Ticket marcado como pagado exitosamente.',
