@@ -94,6 +94,9 @@ class NotificationsExternalController extends Controller
         if ($lot == 3 && $num === '0') {
             return $animals['56'];
         }
+        if ($lot == 3 && $num === '35') {
+            return $animals['59'];
+        }
 
         // Normalizar el número para asegurar que mantenga 2 dígitos si es entre 1 y 9
         $formattedNum = (is_numeric($num) && $num !== '0' && $num !== '00')

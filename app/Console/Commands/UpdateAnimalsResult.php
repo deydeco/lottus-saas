@@ -1,17 +1,19 @@
 <?php
 
 namespace App\Console\Commands;
+
 use App\Models\Lottery;
 use App\Models\Draw;
 use App\Models\WinningNumber;
 use App\Http\Controllers\NotificationsExternalController;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use App\Traits\UtilsTrait;
 
 class UpdateAnimalsResult extends Command
 {
     use UtilsTrait;
+
     /**
      * The name and signature of the console command.
      *
@@ -24,7 +26,7 @@ class UpdateAnimalsResult extends Command
      *
      * @var string
      */
-    protected $description = 'Command description';
+    protected $description = 'Actualiza los resultados de las loterías de animalitos vía web scraping';
 
     /**
      * Execute the console command.
@@ -35,30 +37,35 @@ class UpdateAnimalsResult extends Command
         $date = $this->argument('date');
 
         $lotteries = [];
-        if (empty($search) || $search == null || $search == '' || ($search && preg_match('/\d{2}\/\d{2}\/\d{4}/', $search)) || ($date && preg_match('/\d{2}\/\d{2}\/\d{4}/', $date))) {
+        $availableLottery = null;
+
+        if (empty($search) || ($search && preg_match('/\d{2}\/\d{2}\/\d{4}/', $search)) || ($date && preg_match('/\d{2}\/\d{2}\/\d{4}/', $date))) {
             $availableLottery = Lottery::where('active', 1)->get();
-            foreach ($availableLottery as $key => $value) {
+            foreach ($availableLottery as $value) {
                 $lotteries[$value->folder] = $value->id;
             }
         } else {
-            $availableLottery = Lottery::where('folder', $search)->first();
-            if($availableLottery) {
-                $lotteries[$availableLottery->folder] = $availableLottery->id;
+            $singleLottery = Lottery::where('folder', $search)->first();
+            if ($singleLottery) {
+                $lotteries[$singleLottery->folder] = $singleLottery->id;
+                $availableLottery = collect([$singleLottery]);
             } else {
-                $this->info('Loteria no disponible');
+                $this->info('Lotería no disponible');
+                return;
             }
         }
 
         $scraper = new \App\Services\ScraperAnimalService;
+
         foreach ($lotteries as $key => $lot) {
 
             $resultados = $scraper->scrapeAnimals($key, $search, $date);
 
             foreach ($resultados as $res) {
-                // Guardamos o actualizamos en la base de datos
                 $lotto_id = $lot;
                 $hourOriginal = $res['hora'];
                 $hourFormatted = null;
+
                 if (!empty($hourOriginal)) {
                     try {
                         $dt = \DateTime::createFromFormat('g:i A', $hourOriginal);
@@ -70,69 +77,77 @@ class UpdateAnimalsResult extends Command
                     }
                 }
 
-
+                // Buscar el sorteo asociado por lotería y hora
                 $tableDraw = Draw::where('lotto_id', $lotto_id)
-                ->where('hours', $hourFormatted)->first();
+                    ->where('hours', $hourFormatted)
+                    ->first();
 
-                $numberExits = \App\Models\WinningNumber::where('lotto_id', $lotto_id)
-                ->where('draw_id', $tableDraw->number_draws)
-                ->where('date_draw', $res['fecha'])
-                ->where('number', $res['numero'])
-                ->first();
+                // Si no existe la configuración del horario para esa lotería, registramos un log y continuamos
+                if (!$tableDraw) {
+                    Log::warning('No se encontró el sorteo en la DB para la hora especificada', [
+                        'lotto_id' => $lotto_id,
+                        'hour' => $hourFormatted
+                    ]);
+                    continue;
+                }
+
+                // Verificar si ya existe el resultado registrado
+                $numberExits = WinningNumber::where('lotto_id', $lotto_id)
+                    ->where('draw_id', $tableDraw->number_draws)
+                    ->where('date_draw', $res['fecha'])
+                    ->where('number', $res['numero'])
+                    ->first();
 
                 // Validar que $hourFormatted tiene un valor válido antes de guardar
                 if ($hourFormatted && $hourFormatted !== '00:00:00') {
-                    \App\Models\WinningNumber::updateOrCreate(
+                    WinningNumber::updateOrCreate(
                         [
-                            'lotto_id'    => $lotto_id,
-                            'draw_id'     => $tableDraw ? $tableDraw->number_draws : null,
-                            'number'      => $res['numero'],
-                            'hour_draw'   => $hourFormatted,
-                            'name'        => $res['animal'],
-                            'date_draw'   => $res['fecha'],
-                            'hour'        => $hourFormatted,
+                            'lotto_id'  => $lotto_id,
+                            'draw_id'   => $tableDraw->number_draws,
+                            'date_draw' => $res['fecha'],
+                            'hour_draw' => $hourFormatted,
                         ],
                         [
-                            'number'      => $res['numero'],
-                            'hour_draw'   => $hourFormatted,
+                            'number' => $res['numero'],
+                            'name'   => $res['animal'],
+                            'hour'   => $hourFormatted,
                         ]
                     );
 
                     if (!$numberExits) {
-                        $lottery = '';
-                        foreach ($availableLottery as $key => $value) {
-                            if($value['id'] === $lotto_id) {
-                                $lottery = $value['name'] ?? '';
-                                break;
-                            }
+                        $lotteryName = '';
+                        if ($availableLottery) {
+                            $lotteryModel = $availableLottery->firstWhere('id', $lotto_id);
+                            $lotteryName = $lotteryModel ? $lotteryModel->name : '';
                         }
 
-                        $number = $res['animal'] ." (".$res['numero'].")";
-                        $draw = $this->formatDate($res['fecha'], 'es') ." / ". $hourFormatted;
+                        $number = $res['animal'] . " (" . $res['numero'] . ")";
+                        $draw = $this->formatDate($res['fecha'], 'es') . " / " . $hourFormatted;
+
                         $message = [
-                            'type' => 'result-animal',
-                            'type_bets' => 'Animalitos',
-                            'lottery' => $lottery,
-                            'draw' => $draw,
-                            'lotto_id' => $lotto_id,
-                            'number' => $number,
+                            'type'        => 'result-animal',
+                            'type_bets'   => 'Animalitos',
+                            'lottery'     => $lotteryName,
+                            'draw'        => $draw,
+                            'lotto_id'    => $lotto_id,
+                            'number'      => $number,
                             'only_number' => $res['numero'],
                         ];
+
                         $notifyTelegram = new NotificationsExternalController;
                         $notifyTelegram->sendAlertTelegram($message);
-                        // exit();
                     }
                 } else {
-                    // Opcional: puedes registrar en un log los casos en los que la hora no es válida
-                    \Log::warning('No se pudo guardar el resultado por hora inválida', [
-                        'lottery' => $lot,
-                        'res'     => $res,
-                        'hour_original' => $hourOriginal,
+                    Log::warning('No se pudo guardar el resultado por hora inválida', [
+                        'lottery'        => $key,
+                        'res'            => $res,
+                        'hour_original'  => $hourOriginal,
                         'hour_formatted' => $hourFormatted,
                     ]);
                 }
             }
         }
+
         $this->info('Resultados actualizados correctamente.');
     }
 }
