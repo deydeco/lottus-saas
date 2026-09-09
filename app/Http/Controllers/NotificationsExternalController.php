@@ -147,7 +147,7 @@ class NotificationsExternalController extends Controller
                 // . "<b>ID:</b> ".($info['lotto_id'] ?? "Sin número")."\n"
                 . "<b>🏛 Loteria:</b> ".($info['lottery'] ?? "Desconocida")."\n"
                 . "<b>📅 Sorteo:</b> ".($info['draw'] ?? "Sin sorteo")."\n"
-                . "<b>🦏 Número:</b> ".($info['number'] ?? "Sin número")."\n"
+                . "<b>".$this->animals($info['only_number'], $info['lotto_id'])." Número:</b> ".($info['number'] ?? "Sin número")."\n"
                 . "<b>🎲 Tipo de apuesta:</b> ".($info['type_bets'] ?? "Desconocida")."\n";
                 break;
             case 'result-triple':

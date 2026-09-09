@@ -368,6 +368,7 @@ class BetsController extends Controller
                     'ticket' => $ticketMain
                 ]);
 
+                $language = Auth::user()->language;
                 if($discount) {
                     BetsTemp::where('user_id', $userId)->delete();
 
@@ -394,16 +395,18 @@ class BetsController extends Controller
                             'description'      => 'Littler animals (Simple Bets)',
                         ];
                         $registerTransaction->addSaleOperator($transactionData, Auth::user());
+
+
+                        $message = [
+                            'type' => 'bets',
+                            'type_bets' => 'Animalitos (Apuestas simples)',
+                            'amount' => $this->formatAmount($ticketData['amount'], $language),
+                            'serial' => $ticketData['serial']];
+                            $notifyTelegram = new NotificationsExternalController;
+                            $notifyTelegram->sendAlertTelegram($message);
                     }
 
-                    $language = Auth::user()->language;
-                    $message = [
-                        'type' => 'bets',
-                        'type_bets' => 'Animalitos (Apuestas simples)',
-                        'amount' => $this->formatAmount($ticketData['amount'], $language),
-                        'serial' => $ticketData['serial']];
-                        $notifyTelegram = new NotificationsExternalController;
-                        $notifyTelegram->sendAlertTelegram($message);
+
 
                     return response()->json([
                         'success' => true,
