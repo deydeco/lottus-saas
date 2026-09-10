@@ -16,10 +16,10 @@ return new class extends Migration
             // 2. Definición de las demás columnas
             $table->unsignedBigInteger('lotto_id');
             $table->string('number', 3);
-            $table->string('name', 20);
+            $table->string('name', 50);
             $table->string('color', 10);
             $table->integer('parity');
-            $table->string('image', 30);
+            $table->string('image', 100);
             $table->boolean('active')->default(true);
             $table->timestamps();
             $table->primary(['id', 'lotto_id', 'number', 'name']);

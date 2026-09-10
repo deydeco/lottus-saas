@@ -8,103 +8,237 @@ use Carbon\Carbon;
 class NotificationsExternalController extends Controller
 {
 
-    public function animals($num, $lot) {
-
+    public function animalsSelvaPlus($num) {
         $animals = [
-            '0'   => '🐬', // Delfín
-            '00'  => '🐳', // Ballena
-            '01'  => '🐏', // Carnero
-            '02'  => '🐂', // Toro
-            '03'  => '🐛', // Ciempiés
-            '04'  => '🦂', // Alacrán
-            '05'  => '🦁', // León
-            '06'  => '🐸', // Rana
-            '07'  => '🦜', // Perico
-            '08'  => '🐭', // Ratón
-            '09'  => '🦅', // Águila
-            '10'  => '🐅', // Tigre
-            '11'  => '🐱', // Gato
-            '12'  => '🐎', // Caballo
-            '13'  => '🐒', // Mono
-            '14'  => '🕊️', // Paloma
-            '15'  => '🦊', // Zorro
-            '16'  => '🐻', // Oso
-            '17'  => '🦃', // Pavo
-            '18'  => '🫏', // Burro
-            '19'  => '🐐', // Chivo
-            '20'  => '🐖', // Cochino
-            '21'  => '🐓', // Gallo
-            '22'  => '🐪', // Camello
-            '23'  => '🦓', // Cebra
-            '24'  => '🦎', // Iguana
-            '25'  => '🐔', // Gallina
-            '26'  => '🐄', // Vaca
-            '27'  => '🐕', // Perro
-            '28'  => '🦅', // Zamuro
-            '29'  => '🐘', // Elefante
-            '30'  => '🐊', // Caimán
-            '31'  => '🐹', // Lapa
-            '32'  => '🐿️', // Ardilla
-            '33'  => '🐟', // Pescado
-            '34'  => '🦌', // Venado
-            '35'  => '🦒', // Jirafa
-            '36'  => '🐍', // Culebra
-            '37'  => '🐢', // Tortuga
-            '38'  => '🦬', // Búfalo
-            '39'  => '🦉', // Lechuza
-            '40'  => '🐝', // Avispa
-            '41'  => '🦘', // Canguro
-            '42'  => '🦜', // Tucán
-            '43'  => '🦋', // Mariposa
-            '44'  => '🦫', // Chigüire
-            '45'  => '🦩', // Garza
-            '46'  => '🐆', // Puma
-            '47'  => '🦚', // Pavo Real
-            '48'  => '🦔', // Puercoespín
-            '49'  => '🦥', // Pereza
-            '50'  => '🐤', // Canario
-            '51'  => '🪶', // Pelícano
-            '52'  => '🐙', // Pulpo
-            '53'  => '🐌', // Caracol
-            '54'  => '🦗', // Grillo
-            '55'  => '🦡', // Oso Hormiguero
-            '56'  => '🦈', // Tiburón
-            '57'  => '🦆', // Pato
-            '58'  => '🐜', // Hormiga
-            '59'  => '🐆', // Pantera
-            '60'  => '🦎', // Camaleón
-            '61'  => '🐼', // Panda
-            '62'  => '🦔', // Cachicamo
-            '63'  => '🦀', // Cangrejo
-            '64'  => '🦅', // Gavilán
-            '65'  => '🕷️', // Araña
-            '66'  => '🐺', // Lobo
-            '67'  => '🦩', // Avestruz
-            '68'  => '🐆', // Jaguar
-            '69'  => '🐇', // Conejo
-            '70'  => '🦬', // Bisonte
-            '71'  => '🦜', // Guacamaya
-            '72'  => '🦍', // Gorila
-            '73'  => '🦛', // Hipopótamo
-            '74'  => '🐦', // Turpial
-            '75'  => '🐦‍', // Guácharo
+            '00' => '🐳', // Ballena
+            '0'  => '🐬', // Delfín
+            '01' => '🐏', // Carnero
+            '02' => '🐂', // Toro
+            '03' => '🐛', // Ciempiés
+            '04' => '🦂', // Alacrán
+            '05' => '🦁', // León
+            '06' => '🐸', // Rana
+            '07' => '🦜', // Perico
+            '08' => '🐭', // Ratón
+            '09' => '🦅', // Águila
+            '10' => '🐅', // Tigre
+            '11' => '🐱', // Gato
+            '12' => '🐎', // Caballo
+            '13' => '🐒', // Mono
+            '14' => '🕊️', // Paloma
+            '15' => '🦊', // Zorro
+            '16' => '🐻', // Oso
+            '17' => '🦃', // Pavo
+            '18' => '🐴', // Burro
+            '19' => '🐐', // Chivo
+            '20' => '🐖', // Cochino
+            '21' => '🐓', // Gallo
+            '22' => '🐪', // Camello
+            '23' => '🦓', // Cebra
+            '24' => '🦎', // Iguana
+            '25' => '🐔', // Gallina
+            '26' => '🐄', // Vaca
+            '27' => '🐕', // Perro
+            '28' => '🦅', // Zamuro
+            '29' => '🐘', // Elefante
+            '30' => '🐊', // Caimán
+            '31' => '🐹', // Lapa
+            '32' => '🐿️', // Ardilla
+            '33' => '🐟', // Pescado
+            '34' => '🦌', // Venado
+            '35' => '🦒', // Jirafa
+            '36' => '🐍', // Culebra
+            '37' => '🐢', // Tortuga
+            '38' => '🐂', // Búfalo
+            '39' => '🦉', // Lechuza
+            '40' => '🐝', // Avispa
+            '41' => '🦘', // Canguro
+            '42' => '🦜', // Tucán
+            '43' => '🦋', // Mariposa
+            '44' => '🦡', // Chiquire
+            '45' => '🦩', // Garza
+            '46' => '🐆', // Puma
+            '47' => '🦚', // Pavo Real
+            '48' => '🦔', // Puercoespín
+            '49' => '🦥', // Pereza
+            '50' => '🐤', // Canario
+            '51' => '🦩', // Pelícano
+            '52' => '🐙', // Pulpo
+            '53' => '🐌', // Caracol
+            '54' => '🦗', // Grillo
+            '55' => '🦡', // Oso Hormiguero
+            '56' => '🦈', // Tiburón
+            '57' => '🦆', // Pato
+            '58' => '🐜', // Hormiga
+            '59' => '🐆', // Pantera
+            '60' => '🦎', // Camaleón
+            '61' => '🐼', // Panda
+            '62' => '🦔', // Cachicamo
+            '63' => '🦀', // Cangrejo
+            '64' => '🦅', // Gavilán
+            '65' => '🕷️', // Araña
+            '66' => '🐺', // Lobo
+            '67' => '🦩', // Avestruz
+            '68' => '🐆', // Jaguar
+            '69' => '🐇', // Conejo
+            '70' => '🐂', // Bisonte
+            '71' => '🦜', // Guacamaya
+            '72' => '🦍', // Gorila
+            '73' => '🦛', // Hipopótamo
+            '74' => '🐦', // Turpial
+            '75' => '🦇', // Guácharo
+            '76' => '🦏', // Rinoceronte
+            '77' => '🐧', // Pingüino
+            '78' => '🦌', // Antílope
+            '79' => '🦑', // Calamar
+            '80' => '🦇', // Murciélago
+            '81' => '🦅', // Cuervo
+            '82' => '🦟', // Cucaracha
+            '83' => '🦉', // Búho
+            '84' => '🦐', // Camarón
+            '85' => '🐹', // Hámster
+            '86' => '🐂', // Buey
+            '87' => '🐐', // Cabra
+            '88' => '🐡', // Erizo de Mar
+            '89' => '🐍', // Anguila
+            '90' => '🦦', // Hurón
+            '91' => '🐢', // Morrocoy
+            '92' => '🦢', // Cisne
+            '93' => '🕊️', // Gaviota
+            '94' => '🦚', // Paujil
+            '95' => '🐞', // Escarabajo
+            '96' => '🥇', // Caballito de Mar
+            '97' => '🦜', // Loro
+            '98' => '🐊', // Cocodrilo
+            '99' => '🦅', // Halcón
         ];
+        return $animals[$num];
+    }
 
-        // Condición especial para lotería 3 y número '0'
-        if ($lot == 3 && $num === '0') {
-            return $animals['56'];
-        }
-        if ($lot == 3 && $num === '35') {
-            return $animals['59'];
-        }
-
+    public function animals($num, $lot) {
         // Normalizar el número para asegurar que mantenga 2 dígitos si es entre 1 y 9
         $formattedNum = (is_numeric($num) && $num !== '0' && $num !== '00')
             ? str_pad((string)$num, 2, '0', STR_PAD_LEFT)
             : (string)$num;
 
-        // Retorna el emoji o un valor por defecto ('❓') si la clave no existe
-        return $animals[$formattedNum] ?? $animals[$num] ?? '❓';
+        if ($lot == 4) {
+           return  $this->animalsSelvaPlus($formattedNum);
+        } else {
+            $animals = [
+                '0'   => '🐬', // Delfín
+                '00'  => '🐳', // Ballena
+                '01'  => '🐏', // Carnero
+                '02'  => '🐂', // Toro
+                '03'  => '🐛', // Ciempiés
+                '04'  => '🦂', // Alacrán
+                '05'  => '🦁', // León
+                '06'  => '🐸', // Rana
+                '07'  => '🦜', // Perico
+                '08'  => '🐭', // Ratón
+                '09'  => '🦅', // Águila
+                '10'  => '🐅', // Tigre
+                '11'  => '🐱', // Gato
+                '12'  => '🐎', // Caballo
+                '13'  => '🐒', // Mono
+                '14'  => '🕊️', // Paloma
+                '15'  => '🦊', // Zorro
+                '16'  => '🐻', // Oso
+                '17'  => '🦃', // Pavo
+                '18'  => '🐴', // Burro
+                '19'  => '🐐', // Chivo
+                '20'  => '🐖', // Cochino
+                '21'  => '🐓', // Gallo
+                '22'  => '🐪', // Camello
+                '23'  => '🦓', // Cebra
+                '24'  => '🦎', // Iguana
+                '25'  => '🐔', // Gallina
+                '26'  => '🐄', // Vaca
+                '27'  => '🐕', // Perro
+                '28'  => '🦅', // Zamuro
+                '29'  => '🐘', // Elefante
+                '30'  => '🐊', // Caimán
+                '31'  => '🐹', // Lapa
+                '32'  => '🐿️', // Ardilla
+                '33'  => '🐟', // Pescado
+                '34'  => '🦌', // Venado
+                '35'  => '🦒', // Jirafa
+                '36'  => '🐍', // Culebra
+                '37'  => '🐢', // Tortuga
+                '38'  => '🐂', // Búfalo
+                '39'  => '🦉', // Lechuza
+                '40'  => '🐝', // Avispa
+                '41'  => '🦘', // Canguro
+                '42'  => '🦜', // Tucán
+                '43'  => '🦋', // Mariposa
+                '44'  => '🦡', // Chigüire
+                '45'  => '🦩', // Garza
+                '46'  => '🐆', // Puma
+                '47'  => '🦚', // Pavo Real
+                '48'  => '🦔', // Puercoespín
+                '49'  => '🦥', // Pereza
+                '50'  => '🐤', // Canario
+                '51'  => '🦆', // Pelícano
+                '52'  => '🐙', // Pulpo
+                '53'  => '🐌', // Caracol
+                '54'  => '🦗', // Grillo
+                '55'  => '🦡', // Oso Hormiguero
+                '56'  => '🦈', // Tiburón
+                '57'  => '🦆', // Pato
+                '58'  => '🐜', // Hormiga
+                '59'  => '🐆', // Pantera
+                '60'  => '🦎', // Camaleón
+                '61'  => '🐼', // Panda
+                '62'  => '🦔', // Cachicamo
+                '63'  => '🦀', // Cangrejo
+                '64'  => '🦅', // Gavilán
+                '65'  => '🕷️', // Araña
+                '66'  => '🐺', // Lobo
+                '67'  => '🦩', // Avestruz
+                '68'  => '🐆', // Jaguar
+                '69'  => '🐇', // Conejo
+                '70'  => '🐂', // Bisonte
+                '71'  => '🦜', // Guacamaya
+                '72'  => '🦍', // Gorila
+                '73'  => '🦛', // Hipopótamo
+                '74'  => '🐦', // Turpial
+                '75'  => '🐦‍', // Guácharo
+                '76'   => '🦏', // Rinoceronte
+                '77'   => '🐧', // Pingüino
+                '78'   => '🦘', // Antílope
+                '79'   => '🦑', // Calamar
+                '80'   => '🦇', // Murciélago
+                '81'   => '🦟', // Cucaracha
+                '82'   => '🦉', // Búho
+                '83'   => '🦐', // Camarón
+                '84'   => '🐹', // Hámster
+                '85'   => '🐂', // Güey
+                '86'   => '🐐', // Cabra
+                '87'   => '🦔', // Erizo de Mar
+                '88'   => '🦡', // Oso de Agua
+                '89'   => '🐍', // Anguila
+                '90'   => '🦦', // Hurón
+                '91'   => '🐢', // Morrocoy
+                '92'   => '🦢', // Cisne
+                '93'   => '🕊️', // Gaviota
+                '94'   => '🦚', // Paujil
+                '95'   => '🐞', // Escarabajo
+                '96'   => '🦄', // Caballito de Mar
+                '97'   => '🦜', // Loro
+                '98'   => '🐊', // Cocodrilo
+                '99'   => '🦅', // Halcón
+            ];
+
+            // Condición especial para lotería 3 y número '0'
+            if ($lot == 3 && $num === '0') {
+                return $animals['56'];
+            }
+            if ($lot == 3 && $num === '35') {
+                return $animals['59'];
+            }
+
+            // Retorna el emoji o un valor por defecto ('❓') si la clave no existe
+            return $animals[$formattedNum] ?? $animals[$num] ?? '❓';
+        }
     }
 
     public function typeMessage($info) {

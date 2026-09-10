@@ -75,11 +75,12 @@ class ScraperTriplesService
             $today = $date
                 ? Carbon::parse($date, 'America/Caracas')->format('Y-m-d')
                 : Carbon::today('America/Caracas')->format('Y-m-d');
+                Log::info('Date-if: ' . $today);
         } else {
             $today = Carbon::yesterday('America/Caracas')->format('Y-m-d');
             $ayer = $date;
+            Log::info('Date-else: ' . $today);
         }
-
         $url = "https://www.tuazar.com/loteria/resultados/" . $ayer;
 
         try {
@@ -247,12 +248,12 @@ class ScraperTriplesService
 
                         if (!$numberExits) {
                             $lottery = $dbLotteryName ?? '';
-                            $draw = $this->formatDate($today, 'es') ." / ".  $draw;
+                            $draw_new_format = $this->formatDate($today, 'es') ." / ".  $draw;
                             $message = [
                                 'type' => 'result-triple',
                                 'type_bets' => 'Loteria (Triples/terminales)',
                                 'lottery' => $lottery,
-                                'draw' => $draw,
+                                'draw' => $draw_new_format,
                                 'number' => $winningNumber,
                             ];
                             $notifyTelegram = new NotificationsExternalController;
@@ -261,7 +262,7 @@ class ScraperTriplesService
 
                             // Log::info("[ScraperOk] {$dbLotteryName} | Hora: {$draw_time} (draw: {$draw}) | Num: {$winningNumber} | Signo: " . ($zodiacSign ?? 'N/A'));
                         } catch (\Throwable $e) {
-                            Log::error("[ScraperError] " . $e->getMessage());
+                            // Log::error("[ScraperError] " . $e->getMessage());
                         }
                     }
                 });
