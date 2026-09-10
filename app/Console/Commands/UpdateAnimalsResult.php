@@ -84,10 +84,10 @@ class UpdateAnimalsResult extends Command
 
                 // Si no existe la configuración del horario para esa lotería, registramos un log y continuamos
                 if (!$tableDraw) {
-                    Log::warning('No se encontró el sorteo en la DB para la hora especificada', [
-                        'lotto_id' => $lotto_id,
-                        'hour' => $hourFormatted
-                    ]);
+                    // Log::warning('No se encontró el sorteo en la DB para la hora especificada', [
+                    //     'lotto_id' => $lotto_id,
+                    //     'hour' => $hourFormatted
+                    // ]);
                     continue;
                 }
 
@@ -138,12 +138,12 @@ class UpdateAnimalsResult extends Command
                         $notifyTelegram->sendAlertTelegram($message);
                     }
                 } else {
-                    Log::warning('No se pudo guardar el resultado por hora inválida', [
-                        'lottery'        => $key,
-                        'res'            => $res,
-                        'hour_original'  => $hourOriginal,
-                        'hour_formatted' => $hourFormatted,
-                    ]);
+                    // Log::warning('No se pudo guardar el resultado por hora inválida', [
+                    //     'lottery'        => $key,
+                    //     'res'            => $res,
+                    //     'hour_original'  => $hourOriginal,
+                    //     'hour_formatted' => $hourFormatted,
+                    // ]);
                 }
             }
         }

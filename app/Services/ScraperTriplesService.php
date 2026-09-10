@@ -75,11 +75,9 @@ class ScraperTriplesService
             $today = $date
                 ? Carbon::parse($date, 'America/Caracas')->format('Y-m-d')
                 : Carbon::today('America/Caracas')->format('Y-m-d');
-                Log::info('Date-if: ' . $today);
         } else {
             $today = Carbon::yesterday('America/Caracas')->format('Y-m-d');
             $ayer = $date;
-            Log::info('Date-else: ' . $today);
         }
         $url = "https://www.tuazar.com/loteria/resultados/" . $ayer;
 
