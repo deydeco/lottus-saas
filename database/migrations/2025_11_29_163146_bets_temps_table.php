@@ -18,7 +18,7 @@ return new class extends Migration
             $table->string('draw', 10);
             $table->time('hour_draw');
             $table->string('number', 3)->index(); // Índice simple en 'numero'
-            $table->string('name', 20)->index(); // Índice simple en 'nombre'
+            $table->string('name', 50)->index(); // Índice simple en 'nombre'
             $table->decimal('amount', 12, 2);
             $table->date('date_bet')->index(); // Índice simple en 'fecha'
             $table->time('hour_bet');
