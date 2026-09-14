@@ -5,7 +5,7 @@ namespace App\Console\Commands;
 use App\Models\Lottery;
 use App\Models\Draw;
 use App\Models\WinningNumber;
-use App\Http\Controllers\NotificationsExternalController;
+use App\Http\Controllers\NotificationsResultController;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 use App\Traits\UtilsTrait;
@@ -134,7 +134,7 @@ class UpdateAnimalsResult extends Command
                             'only_number' => $res['numero'],
                         ];
 
-                        $notifyTelegram = new NotificationsExternalController;
+                        $notifyTelegram = new NotificationsResultController;
                         $notifyTelegram->sendAlertTelegram($message);
                     }
                 } else {

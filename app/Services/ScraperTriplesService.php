@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Symfony\Component\DomCrawler\Crawler;
 use Illuminate\Support\Facades\Log;
-use App\Http\Controllers\NotificationsExternalController;
+use App\Http\Controllers\NotificationsResultController;
 use App\Traits\UtilsTrait;
 use Carbon\Carbon;
 
@@ -254,7 +254,7 @@ class ScraperTriplesService
                                 'draw' => $draw_new_format,
                                 'number' => $winningNumber,
                             ];
-                            $notifyTelegram = new NotificationsExternalController;
+                            $notifyTelegram = new NotificationsResultController;
                             $notifyTelegram->sendAlertTelegram($message);
                         }
 
