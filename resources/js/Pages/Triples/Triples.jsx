@@ -748,6 +748,7 @@ export default function TripleLotteriesApp() {
   // Form States
   const [number, setNumber] = useState('');
   const [amount, setAmount] = useState('');
+  const [includeTerminal, setIncludeTerminal] = useState(0);
   const [betType, setBetType] = useState('triple');
   const [combinationMode, setCombinationMode] = useState('direct');
   const [runQuantity, setRunQuantity] = useState(5);
@@ -924,6 +925,7 @@ export default function TripleLotteriesApp() {
 
     selectedRaffles.forEach((raffle) => {
       generatedNumbers.forEach((num) => {
+        // Always add the original number
         newBets.push({
           id: Math.random().toString(36).substring(2, 9),
           triple_raffle_id: raffle.triple_raffle_id,
@@ -935,6 +937,28 @@ export default function TripleLotteriesApp() {
           number: num,
           amount: parsedAmount,
         });
+
+        // Additionally, if includeTerminal is 1 and
+        // the betType is "triple" and the number length is at least 3,
+        // add the last two digits as a terminal bet.
+        if (
+          includeTerminal === 1 &&
+          betType === 'triple' &&
+          typeof num === 'string' &&
+          num.length === 3
+        ) {
+          newBets.push({
+            id: Math.random().toString(36).substring(2, 9),
+            triple_raffle_id: raffle.triple_raffle_id,
+            lotteryName: raffle.lotteryName,
+            lotteryId: raffle.lotteryId,
+            drawTime: raffle.drawTime,
+            draw: raffle.draw,
+            betType: 'terminal', // set betType to 'terminal' for terminal bets
+            number: num.slice(-2),
+            amount: parsedAmount,
+          });
+        }
       });
     });
 
@@ -1302,6 +1326,7 @@ export default function TripleLotteriesApp() {
                 <div>
                   <label className="block text-xs font-bold text-slate-600 mb-1">{t('BET TYPE')}</label>
                   <div className="grid grid-cols-2 gap-2">
+
                     <button
                       type="button"
                       onClick={() => { setBetType('triple'); setNumber(''); }}
@@ -1313,6 +1338,7 @@ export default function TripleLotteriesApp() {
                     >
                       {t('TRIPLE (3 Digits)')}
                     </button>
+
                     <button
                       type="button"
                       onClick={() => { setBetType('terminal'); setNumber(''); }}
@@ -1324,6 +1350,21 @@ export default function TripleLotteriesApp() {
                     >
                       {t('TERMINAL (2 Digits)')}
                     </button>
+                  </div>
+                  <div className='flex'>
+                    {
+                      betType === 'triple' && (
+                        <div className='flex gap-4 pt-3'>
+                          <label className="block text-xs font-bold text-blue-600 mb-1">{t('Include terminal')}</label>
+                          <input
+                            type="checkbox"
+                            checked={!!includeTerminal}
+                            onChange={(e) => setIncludeTerminal(e.target.checked ? 1 : 0)}
+                          />
+
+                        </div>
+                      )
+                    }
                   </div>
                 </div>
 

@@ -620,5 +620,6 @@
   "Search by serial or triple...": "Buscar por serial o triple...",
   "Filter lottery:": "Filtrar lotería:",
   "All lotteries": "Todas las loterías",
+  "Include terminal": "Incluir terminal",
   "No triples found with the selected filters.": "No se encontraron triples con los filtros seleccionados."
 }
