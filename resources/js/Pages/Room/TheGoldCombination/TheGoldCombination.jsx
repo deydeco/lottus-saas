@@ -106,14 +106,19 @@ export default function TheGoldCombination() {
     const apiUrl = `/roullete/listlottery`;
     try {
       const response = await axios.get(apiUrl);
-      const lottoId = response.data[0]?.id;
-      const folderImg = response.data[0]?.folder;
-      const lottoName = response.data[0]?.name;
+      const mydata = response.data.filter((loto) => {
+          if (loto.is_blocked === 0)
+            return loto.id;
+        })[0]
+      const lottoId = mydata?.id;
+      const folderImg = mydata?.folder;
+      const lottoName = mydata?.name;
+
       dispatch({ type: 'SET_FOLDER', payload: folderImg });
       dispatch({ type: 'SET_LOTTERIES', payload: response.data });
       if (lottoId && lottoName) {
-        fetchDraws(lottoId, lottoName);
-        fetchBets();
+          fetchDraws(lottoId, lottoName);
+          await fetchBets(lottoId);
       } else {
         dispatch({ type: 'SET_ERROR', payload: `No se encontraron loterías.` });
       }
@@ -147,7 +152,7 @@ export default function TheGoldCombination() {
       const total = response?.data[0]?.length;
       timeDrawsRef.current = setTimeout(() => {
         fetchDraws(nLoto, nameLotto, total);
-        fetchBets();
+        fetchBets(nLoto);
       }, 30000);
     } catch (e) {
       console.error("Fallo al cargar los datos:", e);
@@ -169,9 +174,9 @@ export default function TheGoldCombination() {
     }
   };
 
-  const fetchBets = useCallback(async () => {
+  const fetchBets = useCallback(async (idLotto = null) => {
     // 1. No limpies el array al inicio para evitar parpadeos innecesarios
-    const apiUrl = '/roullete/list-bets-combination-temp?type=1';
+    const apiUrl = `/roullete/list-bets-combination-temp?type=${idLotto}`;
 
     try {
       const response = await axios.get(apiUrl);
@@ -374,7 +379,7 @@ export default function TheGoldCombination() {
                     idLotto={idLotto}
                     handleCheckAllCombination={handleCheckAllCombination}
                     finalSelectionCombination={finalSelectionCombination}
-                    onReloadCallBet={fetchBets}
+                    onReloadCallBet={() => fetchBets(activeLotteryTab)}
                     betsTemp={listBets}
                   />
                 </div>
@@ -406,7 +411,7 @@ export default function TheGoldCombination() {
                   <div className="">
                     {tabActive === 'plays' && (
                       <BetsCombination
-                        onReloadCallBet={fetchBets}
+                        onReloadCallBet={() => fetchBets(activeLotteryTab)}
                         bets={bets}
                         draws={drawsForBets}
                         accountPlays={accountPlay}

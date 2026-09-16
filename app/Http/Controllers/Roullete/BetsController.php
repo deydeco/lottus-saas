@@ -685,15 +685,27 @@ class BetsController extends Controller
             })
             ->toArray();
 
-        $baseAmount = $betsAmount = $this->configuration['AMOUNT_BETS_COMBINATION'];
         $factorTotal = array_reduce($counts, function ($carry, $item) {
             return $carry * $item;
         }, 1);
 
         $listLottery = BetsCombination::select('lotto_id')->distinct()->get();
+
+        $totalAnimals = Animal::where('lotto_id', $type_lotto)->get()->count();
+\Log::info($totalAnimals.' - '. $type_lotto);
+        $baseAmountDefault = $betsAmount = $this->configuration['AMOUNT_BETS_COMBINATION'];
+        $baseAmount = match ($totalAnimals) {
+            57      => 0.15,
+            77      => 0.1,
+            101     => 0.05,
+            default => $baseAmountDefault,
+        };
+
         foreach ($listLottery as $key => $value) {
             $listsByLotteryResponse['accumulated_prize'][$value->lotto_id] = (float)$this->accumulatedPrize($value->lotto_id);
         }
+
+
         $rateBCV = $this->rateBcv();
         $listsByLotteryResponse['list_lottery'] = $listLottery;
         $listsByLotteryResponse['accumulated_counts'] = $counts;
