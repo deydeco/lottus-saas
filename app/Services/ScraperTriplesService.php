@@ -77,7 +77,7 @@ class ScraperTriplesService
                 : Carbon::today('America/Caracas')->format('Y-m-d');
         } else {
             $today = Carbon::yesterday('America/Caracas')->format('Y-m-d');
-            $ayer = $date;
+            $ayer = 'ayer';
         }
         $url = "https://www.tuazar.com/loteria/resultados/" . $ayer;
 
