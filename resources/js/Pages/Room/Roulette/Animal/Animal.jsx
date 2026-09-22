@@ -74,6 +74,7 @@ export default function Animal({ lottery, folder, finalSelection, idLotto, onRel
     const focusInputsWhenReady = (retries = 10) => {
       const numberBetInput = document.querySelector('#number_bet');
       const amountBetInput = document.querySelector('#amount_bet');
+      numberBetInput.disabled = true;
       if (!numberBetInput || !amountBetInput) {
         if (retries > 0) {
           setTimeout(() => focusInputsWhenReady(retries - 1), 100);
@@ -85,11 +86,19 @@ export default function Animal({ lottery, folder, finalSelection, idLotto, onRel
         const amountVal = parseFloat(amountBetInput.value);
         if (!isNaN(amountVal) && amountVal >= minAmount) {
           // amount_bet es válido, hacer focus a number_bet
-          setTimeout(() => { numberBetInput.focus(); }, 100);
+          setTimeout(() => {
+            numberBetInput.focus();
+          }, 100);
+          numberBetInput.disabled = false;
+
         } else {
           // amount_bet no cumple, hacer focus allí
-          setTimeout(() => { amountBetInput.focus(); }, 100);
+          setTimeout(() => {
+            amountBetInput.focus();
+          }, 100);
+          numberBetInput.disabled = false;
         }
+
       }
     };
     setTimeout(() => focusInputsWhenReady(), 10);
@@ -294,6 +303,10 @@ export default function Animal({ lottery, folder, finalSelection, idLotto, onRel
         }
         setIsAdd(false);
       } else {
+        numberBetEl.value = '';
+        setTimeout(() => {
+          numberBetEl.focus();
+        }, 100);
         setAlert({
           show: true,
           title: t('Error processing request'),

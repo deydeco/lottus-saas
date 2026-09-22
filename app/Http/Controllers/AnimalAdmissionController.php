@@ -217,6 +217,7 @@ class AnimalAdmissionController extends Controller
             }
 
             $activation = $query->first();
+
             $stored = false;
             // Si se está bloqueando (is_blocked = true), DEBE crear o actualizar el registro
             if (!$isBlocked) {
@@ -246,7 +247,7 @@ class AnimalAdmissionController extends Controller
                 } else if($element == 'draw') {
                     DB::table('lotteries_activations')->where('user_id', $userId)->where('lotto_id', $lottoId)->where('draw_id', $drawId)->whereNull('animal_id')->delete();
                 } else if($element == 'number') {
-                    DB::table('lotteries_activations')->where('user_id', $userId)->where('lotto_id', $lottoId)->where('animal_id', $animalId)->delete();
+                    DB::table('lotteries_activations')->where('user_id', $userId)->where('lotto_id', $lottoId)->where('draw_id', $drawId)->where('animal_id', $animalId)->delete();
                 }
                 $stored = false;
             }
@@ -290,6 +291,7 @@ class AnimalAdmissionController extends Controller
             ]);
 
             $lottoId = $request->input('lotto_id');
+            $drawId = $request->input('draw_id');
 
             // Obtener todos los animales para la lotería indicada
             $animals = DB::table('animals')
@@ -300,6 +302,7 @@ class AnimalAdmissionController extends Controller
             // Consultar activaciones específicas por animal_id (para bloqueos de número)
             $animalActivations = DB::table('lotteries_activations')
                 ->where('lotto_id', $lottoId)
+                ->where('draw_id', $drawId)
                 ->whereNotNull('animal_id')
                 ->where('deactivated_number', true)
                 ->get()

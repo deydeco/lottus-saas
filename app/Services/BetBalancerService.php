@@ -4,8 +4,11 @@ namespace App\Services;
 
 use App\Models\Bets;
 use App\Models\BetsTemp;
+use App\Models\Animal;
 use App\Models\Lottery;
+use App\Models\LotteryActivation;
 use App\Models\Configuration;
+use Illuminate\Support\Facades\Auth;
 
 class BetBalancerService
 {
@@ -44,6 +47,20 @@ class BetBalancerService
             ->where('date_bet', $dateBet)
             ->where('number', $animalNumber)
             ->sum('amount');
+
+        $numberAnimal = Animal::where('number', $animalNumber)->where('lotto_id', $lottoId)->first();
+        $numberActivate = LotteryActivation::where('lotto_id', $lottoId)
+            ->where('draw_id', $drawId)
+            ->where('user_id', Auth::user()->id)
+            ->where('animal_id', $numberAnimal->id)->first();
+
+        if ($numberActivate) {
+            return [
+                'allowed' => false,
+                'message' => "No hay disponibilidad para el número {$animalNumber} en este sorteo, es posible que este bloqueado.",
+                'max_available' => 0
+            ];
+        }
 
         $currentAnimalTotal = $currentAnimalTotalBets + $currentAnimalTotalTemp;
 

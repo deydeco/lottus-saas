@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Support\Facades\Http;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -14,6 +15,15 @@ Artisan::command('inspire', function () {
 //     ->hourlyAt(10) // Ejecuta exactamente en el minuto 10 de cada hora
 //     // ->everyMinute() // cada minuto, solo para pruebas
 //     ->between('07:00', '21:00'); // Limita el rango de 7am a 9pm
+
+
+Artisan::command('telegram:send-once', function () {
+    // Si la ruta utiliza GET:
+    $response = Http::get(url('notification/telegram-send'));
+
+    $this->info('Notificación enviada. Respuesta status: ' . $response->status());
+})->purpose('Ejecuta la ruta notification/telegram-send una sola vez');
+
 
 Schedule::command('app:update-animals-result')
     ->cron('8,17,22,27,38,47,52,57 * * * *') // Se ejecuta en el minuto 10, 15, 35 y en el 40

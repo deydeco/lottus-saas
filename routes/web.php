@@ -133,6 +133,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         return Inertia::render('Profile/Partials/UploadImgUser');
     })->name('image-user');
 });
+/*Notificaciones a telegram*/
+Route::get('/notification/telegram-send', [NotificationsExternalController::class, 'sendAlertTelegram']);
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
@@ -223,8 +225,6 @@ Route::middleware('auth')->group(function () {
 
     /*Descargar magenes de loterias*/
     Route::get('/images/download', [DownloadImagesController::class, 'downloadAnimalImages']);
-    /*Notificaciones a telegram*/
-    Route::get('/notification/telegram-send', [NotificationsExternalController::class, 'sendAlertTelegram']);
 
     /*Triples*/
     Route::middleware('auth:sanctum')->prefix('triple-lotteries')->group(function () {
