@@ -94,10 +94,16 @@ class ScraperTriplesService
             $crawler = new Crawler($response->body());
             $savedCount = 0;
             $dbLotteries = $this->getTargetLotteries();
+            $datePage = $crawler->filter('.maintitle small b')->text();
+            if (preg_match('/(\d{2}\/\d{2}\/\d{4})/', $datePage, $matches)) {
+                $dateOnly = $matches[1]; // Resulta en: "22/09/2026"
+            }
+            $parts = explode(',', $datePage);
+            $dateOnly = isset($parts[1]) ? trim($parts[1]) : trim($datePage);
+            $dateOnly = Carbon::createFromFormat('d/m/Y', trim($dateOnly), 'America/Caracas')->format('Y-m-d');
 
             // Iterar por cada sección individual (.lc-section)
-            $crawler->filter('.lc-section')->each(function (Crawler $sectionNode) use ($today, $dbLotteries, &$savedCount) {
-
+            $crawler->filter('.lc-section')->each(function (Crawler $sectionNode) use ($today, $dbLotteries, $dateOnly, &$savedCount) {
                 $titleNode = $sectionNode->filter('.lc-title');
                 if ($titleNode->count() === 0) {
                     return;
@@ -170,7 +176,7 @@ class ScraperTriplesService
 
                 // 2. Extraer signo zodiacal si la columna existe en la sección
                 $sectionNode->filter('.lc-row:not(.lc-row--head)')->each(function (Crawler $rowNode) use (
-                    $today, $columnsToProcess, $signIndex, &$savedCount
+                    $today, $dateOnly, $columnsToProcess, $signIndex, &$savedCount
                 ) {
                     $timeNode = $rowNode->filter('.lc-cell--time');
                     $cells = $rowNode->filter('.lc-cell');
@@ -221,7 +227,7 @@ class ScraperTriplesService
 
                         $lottery_id = DB::table('triple_lotteries')->where('name', $dbLotteryName)->value('id');
                         $numberExits = \App\Models\TripleResult::where('lottery_id',  $lottery_id)
-                            ->where('result_date', $today)
+                            ->where('result_date', $dateOnly)
                             ->where('draw_time', $draw_time)
                             ->where('draw', $draw)
                             ->where('winning_number', $winningNumber)
@@ -234,7 +240,7 @@ class ScraperTriplesService
                                     'lottery_id' => $lottery_id,
                                     'draw_time'    => $draw_time,
                                     'draw'    => $draw,
-                                    'result_date'  => $today,
+                                    'result_date'  => $dateOnly,
                                 ],
                                 [
                                     'winning_number' => $winningNumber,

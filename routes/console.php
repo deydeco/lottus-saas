@@ -32,9 +32,9 @@ Schedule::command('app:update-animals-result')
 
 // Se ejecuta una sola vez al día a las 7:10 AM
 Schedule::command('app:update-animals-result', ['', 'ayer'])
-    ->dailyAt('07:00');
+    ->dailyAt('08:00');
 Schedule::command('app:triples-result', ['ayer'])
-    ->dailyAt('07:01');
+    ->dailyAt('08:05');
 
 // Comando 2: Se ejecuta a las :15 de cada hora, entre las 7am y las 9pm
 // Schedule::command('app:ticket-winner')
@@ -43,17 +43,17 @@ Schedule::command('app:triples-result', ['ayer'])
 
 Schedule::command('app:ticket-winner')
     ->cron('10,13,20,22,40,43,50,55 * * * *') // Se ejecuta en el minuto 15, 20, 40, y en el 45
-    ->between('07:00', '21:00')
+    ->between('08:00', '21:00')
     ->timezone('America/Caracas');
 
 Schedule::command('app:triples-result')
     ->cron('5,10,18,20,35,40,48 * * * *')
-    ->between('07:00', '23:30')
+    ->between('08:00', '23:30')
     ->timezone('America/Caracas');
 
 Schedule::command('app:check-winners')
     ->cron('0,16,30,46 * * * *')
-    ->between('07:00', '23:30')
+    ->between('08:00', '23:30')
     ->timezone('America/Caracas');
 
 
