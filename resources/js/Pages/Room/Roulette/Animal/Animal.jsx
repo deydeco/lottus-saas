@@ -332,7 +332,15 @@ export default function Animal({ lottery, folder, finalSelection, idLotto, onRel
 
   function selectAnimal(value) {
     const modalityEl = document.querySelector('#modality');
+    // 1. Verificamos si existe el número en el array de animales
+    const allowNumber = animals.some((num) => num.number === value);
 
+    // 2. Si no existe, retornamos false para detener la ejecución
+    if (!allowNumber) {
+      return false;
+    }
+
+    console.log(animals, allowNumber);
     setNumberToSelect((prev) => {
       if (prev.includes(value)) {
         const selected = prev.filter((v) => v !== value);
