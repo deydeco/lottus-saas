@@ -473,7 +473,7 @@ class TripleLotteryController extends Controller
         }
 
         $totalAward = \App\Models\TripleBet::where('triple_ticket_id', $ticket->id)
-            ->where('status', 'won')
+            ->where('award','>', 0)
             ->sum('award');
 
         $registerTransaction = new OperatorTransactionController;
