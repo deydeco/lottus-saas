@@ -340,7 +340,6 @@ export default function Animal({ lottery, folder, finalSelection, idLotto, onRel
       return false;
     }
 
-    console.log(animals, allowNumber);
     setNumberToSelect((prev) => {
       if (prev.includes(value)) {
         const selected = prev.filter((v) => v !== value);
