@@ -191,6 +191,8 @@ export default function AccountSummary({ balance, data }) {
                   content={({ active, payload, label }) => {
                     if (active && payload && payload.length) {
                       // { payload[1].total}
+                      let porcEffective = ((parseInt(payload[0].value) * 100) / parseInt(payload[2].value)).toFixed(2);
+
                       // Assuming t is available via context or props
                       return (
                         <div style={{
@@ -202,9 +204,10 @@ export default function AccountSummary({ balance, data }) {
                           fontFamily: 'sans-serif',
                           padding: '8px 12px'
                         }}>
-                          <div style={{ fontWeight: 'bold', color: '#0f172a', marginBottom: '2px' }}>{label}</div>
+                          <div style={{ fontWeight: 'bold', color: '#0f172a', marginBottom: '2px' }}>{label} <span className='text-blue-700 float-right'>{payload[0].name === 'wins' && !isNaN(porcEffective) ? porcEffective + '%' : '0%' }</span></div>
                           {payload.map((entry, idx) => {
                             let labelKey = '';
+
                             if (entry.dataKey === 'wins') labelKey = 'Wins';
                             else if (entry.dataKey === 'losses') labelKey = 'Losses and/or active';
                             else if (entry.dataKey === 'total') labelKey = 'Total bets for the day';
