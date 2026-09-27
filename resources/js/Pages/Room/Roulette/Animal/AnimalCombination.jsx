@@ -182,6 +182,14 @@ export default function AnimalCombination({ lottery, folder, finalSelectionCombi
   }
 
   function selectAnimal(value) {
+    // 1. Verificamos si existe el número en el array de animales
+    const allowNumber = animals.some((num) => num.number === value);
+
+    // 2. Si no existe, retornamos false para detener la ejecución
+    if (!allowNumber) {
+      return false;
+    }
+
     setNumberToSelect((prev) => {
       let newSelected;
       if (prev.includes(value)) {
