@@ -4,7 +4,10 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head } from '@inertiajs/react';
 import { getImage } from "@/Utils/GetImages";
 import { useTranslation } from '../../TranslationContext';
+import LotteriesManager from './LotteriesManager';
+import ModalCustom from "@/Components/ModalCustom";
 import axios from 'axios';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 
 // Helpers para el estado visual
 function StatusButton({ active, loading, onClick, label }) {
@@ -67,7 +70,7 @@ export default function ManagerAnimals() {
   const [actionLoadingId, setActionLoadingId] = useState(null);
   const [message, setMessage] = useState(null);
   const [loadingLotteries, setLoadingLotteries] = useState(true);
-
+  const [isModalOpen, setIsModalOpen] = useState(false);
   const [lotteryToggleLoading, setLotteryToggleLoading] = useState(null);
   const [drawToggleLoading, setDrawToggleLoading] = useState(null);
 
@@ -394,6 +397,17 @@ export default function ManagerAnimals() {
       bgImage='banner_selva_right_animals'
     >
       <Head title={t("Manager Animals")} />
+      <ModalCustom
+        open={isModalOpen}
+        closeable={true}
+        showBtnClose={true}
+        maxWidth="6xl"
+        dialogClassName='px-0 pt-0'
+        onClose={() => setIsModalOpen(false)}
+      >
+        <LotteriesManager />
+      </ModalCustom>
+
       <div>
         <div className="p-6 !h-[100%] bg-gray-50 font-sans text-slate-800">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 pb-4 border-b border-gray-200 gap-4">
@@ -402,6 +416,13 @@ export default function ManagerAnimals() {
                 <Layers className="w-5 h-5" /> {t('Admission Control Matrix')}
               </h2>
               <p className="text-xs text-gray-500">{t('Block or enable numbers in real time to prevent new bets')}.</p>
+            </div>
+            <div className="flex items-center justify-center gap-3 flex-wrap sm:flex-nowrap w-full sm:w-auto h-[120px]">
+              <img src={getImage('logo_'+(selectedLottery && Array.isArray(selectedLottery) && selectedLottery[1] != null
+                            ? selectedLottery[1]
+                            : ''), (selectedLottery && Array.isArray(selectedLottery) && selectedLottery[1] != null
+                            ? selectedLottery[1]
+                            : ''))} className='w-[120px]' />
             </div>
             <div className="flex items-center gap-3 flex-wrap sm:flex-nowrap w-full sm:w-auto">
               {/* Responsive wrapper for lottery select and button */}
@@ -499,6 +520,17 @@ export default function ManagerAnimals() {
                   <span className="text-xs text-gray-400">{t('No draws')}</span>
                 )}
               </div>
+
+              {/* Responsive wrapper for configuration lotteries select and button */}
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
+                <button className="w-full py-1 px-2 rounded-lg text-[10px] font-bold uppercase transition-all flex items-center justify-center gap-1.5 border select-none bg-white text-gray-600 border-blue-200 hover:bg-blue-50"
+                  onClick={() => setIsModalOpen(true)}
+                >
+                  {t('Configure lotteries')}
+                  <FontAwesomeIcon icon='cogs' className='text-gray-500' />
+                </button>
+              </div>
+
             </div>
           </div>
           <div className='h-[65dvh] overflow-auto'>

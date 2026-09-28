@@ -621,5 +621,17 @@
   "Filter lottery:": "Filtrar lotería:",
   "All lotteries": "Todas las loterías",
   "Include terminal": "Incluir terminal",
-  "No triples found with the selected filters.": "No se encontraron triples con los filtros seleccionados."
+  "No triples found with the selected filters.": "No se encontraron triples con los filtros seleccionados.",
+  "Image": "Imagen",
+  "Awards": "Premios",
+  "Min Bet": "Apuesta Mínima",
+  "Max Bet": "Apuesta Máxima",
+  "Action": "Acción",
+  "Manage Lotteries and Bets": "Gestión de Loterías y Apuestas",
+  "Failed to load lotteries list": "Error al obtener la lista de loterías",
+  "updated successfully!": "¡actualizada correctamente!",
+  "Could not update": "No se pudo actualizar",
+  "Multiplier factor": "Factor multiplicador",
+  "Configure lotteries": "Configurar loterias",
+  "Saving...": "Guardando..."
 }

@@ -20,6 +20,10 @@ class DashboardsController extends Controller
 {
     use UtilsTrait;
 
+    public function __construct() {
+        $this->configureLotteryUser();
+    }
+
     public function getDashboard(Request $request): JsonResponse {
         $userId = Auth::user()->id;
         // Obtener el rango de tiempo permitido para apuestas activas: 7 AM a 9 PM del día actual

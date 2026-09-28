@@ -2,6 +2,7 @@
 namespace App\Traits;
 use App\Models\Configuration;
 use App\Models\Lottery;
+use App\Models\LotteryConfigurationUser;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Carbon\Carbon;
@@ -196,5 +197,48 @@ trait UtilsTrait {
 
         return $carbonDate->translatedFormat($format);
     }
+
+    /*Configuracion de los montos del usuario para cada loteria*/
+    public function configureLotteryUser()
+    {
+        $userId = Auth::user()->id;
+
+        // Verifica si el usuario tiene registros guardados
+        $hasConfiguration = LotteryConfigurationUser::where('user_id', $userId)->exists();
+
+        if (!$hasConfiguration) {
+            // Consultamos únicamente las loterías activas
+            $defaultLotteries = Lottery::where('active', 1)->get();
+
+            if ($defaultLotteries->isNotEmpty()) {
+                $now = now();
+
+                $dataToInsert = $defaultLotteries->map(function ($lottery) use ($userId, $now) {
+                    return [
+                        'lotteries_id' => $lottery->id,
+                        'user_id'      => $userId,
+                        'name'         => $lottery->name,
+                        'awards'       => $lottery->awards,
+                        'draw'         => $lottery->draw,
+                        'minimum_bet'  => $lottery->minimum_bet,
+                        'maximum_bet'  => $lottery->maximum_bet,
+                        'image'        => $lottery->image,
+                        'active'       => $lottery->active,
+                        'folder'       => $lottery->folder,
+                        'created_at'   => $now,
+                        'updated_at'   => $now,
+                    ];
+                })->toArray();
+
+                LotteryConfigurationUser::insert($dataToInsert);
+            }
+        }
+
+        $configurations = LotteryConfigurationUser::where('user_id', $userId)->get();
+
+        return response()->json($configurations);
+    }
+
+
 
 }

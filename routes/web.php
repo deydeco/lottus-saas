@@ -170,6 +170,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/roullete/list', [AnimalsController::class, 'listAnimal']);
     Route::get('/roullete/listdraw', [DrawsController::class, 'listDraw']);
     Route::get('/roullete/listlottery', [LotteriesController::class, 'listLottery']);
+    Route::put('/roullete/update-lottery/{id}', [LotteriesController::class, 'updateLottery']);
 
     Route::get('/roullete/listbetstemp', [BetsController::class, 'listBetsTemp']);
     Route::post('/roullete/change-draw', [BetsController::class, 'changeDraw']);
@@ -210,6 +211,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/manager-animals/list', [AnimalAdmissionController::class, 'getActiveLotteries']);
     Route::get('/manager-animals', [AnimalAdmissionController::class, 'getLotteryAnimals']);
     Route::put('/manager-animals/animal-toggle', [AnimalAdmissionController::class, 'setUserActivation']);
+
 
     /*Printer*/
     Route::post('/printer', [PrinterController::class, 'generateTicket']);

@@ -6,10 +6,17 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use App\Traits\UtilsTrait;
+
 use Exception;
 
 class AnimalAdmissionController extends Controller
 {
+    use UtilsTrait;
+
+    public function __construct() {
+        $this->configureLotteryUser();
+    }
     /**
      * Obtiene la lista de loterías activas para el manager de animalitos,
      * adjuntando los sorteos correspondientes a cada lotería.
@@ -19,12 +26,14 @@ class AnimalAdmissionController extends Controller
     public function getActiveLotteries(Request $request)
     {
         try {
+            $userId = Auth::user()->id;
             // Obtener todas las loterías
-            $lotteries = DB::table('lotteries')
-                ->orderBy('id', 'asc')
+            $lotteries = DB::table('lotteries_configuration_user')
+                ->where('user_id', $userId)
+                ->orderBy('lotteries_id', 'asc')
                 ->get();
 
-            $lotteryIds = $lotteries->pluck('id');
+            $lotteryIds = $lotteries->pluck('lotteries_id');
 
             // Obtener todos los sorteos de todas las loterías de un solo query
             $draws = DB::table('draws')
@@ -34,7 +43,7 @@ class AnimalAdmissionController extends Controller
 
             // Obtener las activaciones/desactivaciones (operan como "bloqueos") desde 'lotteries_activations'
             $activations = DB::table('lotteries_activations')
-                ->where('user_id', Auth::user()->id)
+                ->where('user_id', $userId)
                 ->whereIn('lotto_id', $lotteryIds)
                 ->get();
 
@@ -60,19 +69,19 @@ class AnimalAdmissionController extends Controller
 
             // Construir la respuesta
             $data = $lotteries->map(function ($lottery) use ($drawsByLottery, $lotteryActivationMap, $drawActivationMap) {
-                $draws = isset($drawsByLottery[$lottery->id]) ? $drawsByLottery[$lottery->id] : collect();
+                $draws = isset($drawsByLottery[$lottery->lotteries_id]) ? $drawsByLottery[$lottery->lotteries_id] : collect();
 
                 // Una loteria ESTA ACTIVA si ninguna entrada en loteries_activations indica desactivado, por defecto true
-                $lotteryActive = array_key_exists($lottery->id, $lotteryActivationMap) ? $lotteryActivationMap[$lottery->id] : true;
+                $lotteryActive = array_key_exists($lottery->lotteries_id, $lotteryActivationMap) ? $lotteryActivationMap[$lottery->lotteries_id] : true;
 
                 return [
-                    'id'     => $lottery->id,
+                    'id'     => $lottery->lotteries_id,
                     'name'   => $lottery->name,
                     'folder' => $lottery->folder,
                     'active' => $lotteryActive,
                     'draws'  => $draws->map(function ($draw) use ($drawActivationMap, $lottery) {
                         // Un sorteo ESTA ACTIVO si ninguna entrada en loteries_activations indica desactivado, por defecto true
-                        $key = $lottery->id . '-' . $draw->id;
+                        $key = $lottery->lotteries_id . '-' . $draw->id;
                         $drawActive = array_key_exists($key, $drawActivationMap) ? $drawActivationMap[$key] : true;
                         return [
                             'id'          => $draw->id,
@@ -345,4 +354,5 @@ class AnimalAdmissionController extends Controller
             ], 500);
         }
     }
+
 }

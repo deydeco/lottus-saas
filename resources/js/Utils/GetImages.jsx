@@ -16,7 +16,6 @@ const imagesRoot = import.meta.glob('/resources/img/*.{png,jpg,jpeg,svg,webp}', 
  * @returns {string|null} URL lista para usar en <img src="..." />
  */
 export const getImage = (image, folder = '', extension = 'png') => {
-
   // Construir la ruta relativa de la imagen
   let relativePath = '';
   if (folder !== '') {

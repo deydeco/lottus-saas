@@ -48,6 +48,11 @@ Seccion (Backend - Triples)
 
 
 
+BUGS:
+
+* Corregir el bug en cambiar numero en apuestas simples, es decir si quiero cambiar el monto o cambiar el numero a otra loteria o sorteo no me permite
+
+
 ---------------------------------------------
 
 Seccion Clientes Admin/Operadores
