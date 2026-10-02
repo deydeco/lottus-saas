@@ -81,6 +81,7 @@ import {
   faGears,
   faRetweet,
   faCogs,
+  faSave,
 } from '@fortawesome/free-solid-svg-icons';
 import { faTwitter, faGithub } from '@fortawesome/free-brands-svg-icons';
 
@@ -164,6 +165,7 @@ library.add(
   faShieldDog,
   faRetweet,
   faCogs,
+  faSave,
 );
 
 export default library;

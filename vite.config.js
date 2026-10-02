@@ -6,7 +6,7 @@ export default defineConfig({
     server: {
         host: '0.0.0.0', // Esto permite conexiones desde cualquier IP de la red
         hmr: {
-            host: '192.168.1.103', // La IP de tu PC para que el otro equipo sepa dónde buscar el JS
+            host: '192.168.1.102', // La IP de tu PC para que el otro equipo sepa dónde buscar el JS
         },
     },
     plugins: [

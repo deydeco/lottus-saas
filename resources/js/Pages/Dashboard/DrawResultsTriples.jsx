@@ -7,7 +7,8 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Loading from "@/Components/Loading";
 
 // Se espera prop: lottery (array opcional con info de loterías para logos)
-export default function DrawResultsTriples({ lottery = [], lotteryName = null, lotteryFolder = null }) {
+export default function DrawResultsTriples({ data = [], lottery = [], lotteryName = null, lotteryFolder = null }) {
+
   const { t, language } = useTranslation();
   // Fecha seleccionada (default hoy, formato YYYY-MM-DD)
   const [selectedDate, setSelectedDate] = useState(() => {
@@ -25,8 +26,11 @@ export default function DrawResultsTriples({ lottery = [], lotteryName = null, l
 
   // Fetch API by date
   useEffect(() => {
+    let CLEANTIME;
     const fetchResults = async (date) => {
+      clearTimeout(CLEANTIME);
       setLoading(true);
+
       setError(null);
       try {
         const response = await axios.get(`/triple-lotteries/results?date=${date}`);
@@ -42,11 +46,15 @@ export default function DrawResultsTriples({ lottery = [], lotteryName = null, l
         setError(t('Server connection error.'));
         setLotteries([]);
       } finally {
+        CLEANTIME = setTimeout(() => {
+          fetchResults(date);
+        }, 180000);
         setLoading(false);
       }
     };
 
     fetchResults(selectedDate);
+
   }, [selectedDate, t]);
 
   // Main view (always show calendar!)
@@ -69,7 +77,7 @@ export default function DrawResultsTriples({ lottery = [], lotteryName = null, l
                 className="ml-1 p-1 px-2 border border-gray-300 rounded bg-white text-[13px] font-mono"
                 value={selectedDate}
                 max={new Date().toISOString().split('T')[0]}
-                onChange={e => setSelectedDate(e.target.value)}
+                onChange={e => { setSelectedDate(e.target.value);  } }
                 style={{ minWidth: 120 }}
               />
             </label>

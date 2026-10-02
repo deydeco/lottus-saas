@@ -1,18 +1,22 @@
 import React, { useState, useEffect } from 'react';
 import { getImage } from "@/Utils/GetImages";
 import { formatAmount } from "@/Utils/Formats";
+import Alert from "@/Components/Alert";
 import { useTranslation } from '../../TranslationContext';
 import axios from 'axios';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 
 const LotteriesManager = () => {
   const { t, language } = useTranslation();
   const [lotteries, setLotteries] = useState([]);
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState(null);
+  const [coin, setCoin] = useState('');
   const [message, setMessage] = useState({ type: '', text: '' });
-
+  let CLEANTIME;
   // 1. Cargar las loterías desde la API de Laravel usando Axios
   useEffect(() => {
+    setCoin(formatAmount('',language,0));
     fetchLotteries();
   }, []);
 
@@ -40,6 +44,7 @@ const LotteriesManager = () => {
 
   // 3. Enviar la actualización del registro a Laravel usando Axios
   const handleSave = async (lottery) => {
+    clearTimeout(CLEANTIME);
     setSavingId(lottery.id);
     setMessage({ type: '', text: '' });
 
@@ -65,6 +70,9 @@ const LotteriesManager = () => {
     } finally {
       setSavingId(null);
     }
+    CLEANTIME = setTimeout(() => {
+      setMessage({text: ''});
+    }, 8000);
   };
 
   if (loading) {
@@ -72,19 +80,19 @@ const LotteriesManager = () => {
   }
 
   return (
-    <div className="rounded-xl bg-gray-200 pt-2 max-w-[1000px] mx-auto my-5 font-sans">
+    <div className="rounded-xl bg-gray-200 pt-2 px-0 max-w-[1200px] mx-auto my-5 font-sans">
       <h2 className="text-xl md:text-2xl flex justify-center py-2 font-bold text-center">
         {t('Manage Lotteries and Bets')}
       </h2>
 
       {message.text && (
-        <div className={`p-3 mb-4 rounded border ${
+        <Alert className='absolute right-8 top-1' title={t('Updating')} typeTitle={`${
           message.type === 'success'
-            ? 'bg-green-100 text-green-800 border-green-300'
-            : 'bg-red-100 text-red-800 border-red-300'
+            ? 'success'
+            : 'error'
         }`}>
           {message.text}
-        </div>
+        </Alert>
       )}
 
       {/* --- VISTA PARA PANTALLAS GRANDES (TABLA) --- */}
@@ -93,11 +101,11 @@ const LotteriesManager = () => {
           <thead>
             <tr className="bg-[#2c3e50] text-white text-left">
               <th className="p-3"></th>
-              <th className="p-3">{t('Lottery')}</th>
-              <th className="p-3">{t('Multiplier factor')} - {t('Awards')}</th>
-              <th className="p-3">{t('Min Bet')}</th>
-              <th className="p-3">{t('Max Bet')}</th>
-              <th className="p-3 text-center"></th>
+              <th className="px-2 text-[13px]">{t('Lottery')}</th>
+              <th className="px-2 text-[13px]">{t('Multiplier factor')} - {t('Awards')} ({coin})</th>
+              <th className="px-2 text-[13px]">{t('Min Bet')} ({coin})</th>
+              <th className="px-2 text-[13px]">{t('Max Bet')} ({coin})</th>
+              <th className="px-2 text-[13px] text-center"></th>
             </tr>
           </thead>
           <tbody>
@@ -142,12 +150,13 @@ const LotteriesManager = () => {
                   <button
                     onClick={() => handleSave(lottery)}
                     disabled={savingId === lottery.id}
-                    className={`px-3 py-1.5 rounded font-bold text-white transition-colors ${
+                    className={`px-2 py-1 text-[14px] rounded font-bold text-white transition-colors ${
                       savingId === lottery.id
                         ? 'bg-gray-400 cursor-not-allowed'
-                        : 'bg-emerald-600 hover:bg-emerald-700'
+                        : 'bg-emerald-50 border-[1px] border-emerald-200 !text-emerald-700 hover:bg-emerald-100'
                     }`}
                   >
+                    <FontAwesomeIcon icon="save" />
                     {savingId === lottery.id ? t('Saving...') : t('Save')}
                   </button>
                 </td>

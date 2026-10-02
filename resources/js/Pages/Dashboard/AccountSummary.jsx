@@ -5,7 +5,7 @@ import { useTranslation } from "../../TranslationContext";
 import Loading from "@/Components/Loading";
 import { formatAmount, formatDate } from "@/Utils/Formats";
 
-export default function AccountSummary({ balance, data }) {
+export default function AccountSummary({ balance, data, dateCurrent = '' }) {
   const { t, language } = useTranslation();
 
   const chartData = Array.isArray(data?.weekly_report)
@@ -135,7 +135,7 @@ export default function AccountSummary({ balance, data }) {
               <Percent size={20} />
             </div>
             <div>
-              <p className="text-xs text-gray-500 font-medium">{t('Effectiveness (Number of bets won today)')}: {formatDate(Date(), language)}</p>
+              <p className="text-xs text-gray-500 font-medium">{t('Effectiveness (Number of bets won today)')}: {formatDate(dateCurrent, language)}</p>
               {data['effectivenessToday'] >= 0 ? (
                 <div className="text-base font-bold text-[#166534]">
                   {formatAmount(data['effectivenessToday'], language, 2)}% {t('with')} {formatAmount(data['effectiveness_total_titcketToday'], language, 2)} {data['effectiveness_total_titcketToday'] === 1 ? t('winning play'): t('winning plays')}

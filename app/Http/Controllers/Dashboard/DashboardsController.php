@@ -24,14 +24,281 @@ class DashboardsController extends Controller
         $this->configureLotteryUser();
     }
 
+    // public function getDashboard(Request $request): JsonResponse {
+    //     $userId = Auth::user()->id;
+    //     $dateCurrent = $request->input('date_current');
+
+    //     // Obtener el rango de tiempo permitido para apuestas activas: 7 AM a 9 PM del día actual
+
+    //     $today = (isset($dateCurrent) && !empty($dateCurrent)) ? $dateCurrent : Carbon::today('America/Caracas');
+
+    //     // $startTime = Carbon::now('America/Caracas'); // Tomar la hora actual
+    //     $startTime = $today; // Tomar la hora actual
+
+    //     $endTime = $today->copy()->setTime(21, 0, 0);    // 9:00 PM
+
+    //     $activeDrawIds = Draw::whereTime('hours', '>=', $startTime->format('H:i:s'))->pluck('id');
+
+    //     $activeBets = Bets::where('user_id', $userId)
+    //         ->whereDate('date_bet', $today)
+    //         ->whereIn('draw_id', $activeDrawIds)
+    //         ->select('serial', 'draw')
+    //         ->distinct()
+    //         ->get();
+
+    //     $activeBetsCombination = BetsCombination::where('user_id', $userId)
+    //         ->whereDate('date_bet', $today)
+    //         ->select('serial')
+    //         ->distinct()
+    //         ->get();
+
+    //     // Obtener el total de apuestas y la suma total del campo award
+    //     $bets = Bets::where('user_id', $userId)
+    //         ->select('serial', 'draw')
+    //         ->distinct()
+    //         ->get();
+
+    //     $betsToday = Bets::where('user_id', $userId)
+    //         ->where('date_bet', $today)
+    //         ->select('serial', 'draw')
+    //         ->distinct()
+    //         ->get();
+    //     $totalAwardBets = Bets::where('user_id', $userId)->sum('award');
+
+    //     $betsCombination = BetsCombination::where('user_id', $userId)
+    //     ->select('serial')
+    //     ->distinct()
+    //     ->get();
+
+    //     $betsCombinationToday = BetsCombination::where('user_id', $userId)
+    //     ->where('date_bet', $today)
+    //     ->select('serial')
+    //     ->distinct()
+    //     ->get();
+    //     $totalAwardBetsCombination = BetsCombination::where('user_id', $userId)->sum('award');
+
+    //     $totalBets = $bets->count() + $betsCombination->count();
+    //     $totalActive = $activeBets->count() + $activeBetsCombination->count();
+    //     $totalWins = (float)$totalAwardBets + (float)$totalAwardBetsCombination;
+
+    //     // La efectividad es la proporción de apuestas ganadas respecto al total de tickets, expresada en porcentaje (%).
+
+    //     // Contar cantidad de tickets "ganados" (donde award > 0) sobre Bets
+    //     $winningBets = Bets::where('user_id', $userId)
+    //         ->where('award', '>', 0)
+    //         ->select('serial', 'draw')
+    //         ->distinct()
+    //         ->count();
+
+    //     $winningBetsToday = Bets::where('user_id', $userId)
+    //         ->where('award', '>', 0)
+    //         ->where('date_bet', $today)
+    //         ->select('serial', 'draw')
+    //         ->distinct()
+    //         ->count();
+
+    //     // Contar cantidad de tickets "ganados" (donde award > 0) sobre BetsCombination
+    //     $winningBetsCombination = BetsCombination::where('user_id', $userId)
+    //         ->where('award', '>', 0)
+    //         ->select('serial')
+    //         ->distinct()
+    //         ->count();
+
+    //     $winningBetsCombinationToday = BetsCombination::where('user_id', $userId)
+    //         ->where('award', '>', 0)
+    //         ->where('date_bet', $today)
+    //         ->select('serial')
+    //         ->distinct()
+    //         ->count();
+
+    //     $totalWinningTickets = $winningBets + $winningBetsCombination;
+    //     $totalWinningTicketsToday = $winningBetsToday + $winningBetsCombinationToday;
+    //     $totalTickets = $bets->count() + $betsCombination->count();
+
+    //     /*Efectivida hoy*/
+    //     $totalTicketsToday = $betsToday->count() + $betsCombinationToday->count();
+    //     $effectivenessPercentToday = $totalTicketsToday > 0 ? round(($totalWinningTicketsToday / $totalTicketsToday) * 100, 2) : 0;
+
+    //     // Calcular la efectividad en porcentaje
+
+    //     $effectivenessPercent = $totalTickets > 0 ? round(($totalWinningTickets / $totalTickets) * 100, 2) : 0;
+
+    //     // Genera datos de reporte semanal agrupados por día de la semana (lunes a domingo).
+    //     $weekDays = [
+    //         1 => 'Mon',
+    //         2 => 'Tue',
+    //         3 => 'Wed',
+    //         4 => 'Thu',
+    //         5 => 'Fri',
+    //         6 => 'Sat',
+    //         7 => 'Sun'
+    //     ];
+
+    //     // Inicializa el arreglo de reporte semanal.
+    //     $weeklyReport = [];
+
+    //     // Obtenemos la fecha de cada día de la semana (lunes a domingo).
+    //     // Laravel por defecto startOfWeek() es el lunes.
+    //     // La clave debe ir de 1 a 7 por correspondencia con weekday (1: Monday ... 7: Sunday según Carbon/Laravel)
+    //     $startOfWeek = $startTime->copy()->startOfWeek(); // 'America/Caracas'
+
+    //     $datesByWeekday = [];
+    //     for ($i = 1; $i <= 7; $i++) {
+    //         $datesByWeekday[$i] = $startOfWeek->copy()->addDays($i-1)->toDateString();
+    //     }
+
+    //     foreach ($weekDays as $i => $dayName) {
+    //         $weeklyReport[$i] = [
+    //             'name' => __($dayName),
+    //             'total' => 0,
+    //             'active' => 0,
+    //             'wins' => 0,
+    //             'losses' => 0,
+    //             'date' => $datesByWeekday[$i] ?? ''
+    //         ];
+    //     }
+
+    //     // Obtiene el inicio y fin de la semana actual en la zona horaria correcta
+    //     $endOfWeek = $startOfWeek->copy()->endOfWeek();
+
+    //     // Betsn por día agrupado correctamente
+    //     $betsByDay = DB::table(function ($query) use ($userId, $startOfWeek, $endOfWeek) {
+    //         $query->from('bets') // Asegúrate de que este sea el nombre exacto de tu tabla
+    //             ->where('user_id', $userId)
+    //             ->whereBetween('date_bet', [$startOfWeek->toDateString(), $endOfWeek->toDateString()])
+    //             ->selectRaw("
+    //                 DATE(date_bet) as bet_date,
+    //                 DAYOFWEEK(date_bet) as weekday,
+    //                 serial,
+    //                 draw,
+    //                 MAX(award) as max_award
+    //             ")
+    //             ->groupBy('bet_date', 'weekday', 'serial', 'draw');
+    //     }, 'sub')
+    //     ->selectRaw("
+    //         bet_date,
+    //         weekday,
+    //         COUNT(serial) as total,
+    //         SUM(CASE WHEN max_award > 0 THEN 1 ELSE 0 END) as wins,
+    //         SUM(CASE WHEN max_award = 0 THEN 1 ELSE 0 END) as losses
+    //     ")
+    //     ->groupBy('bet_date', 'weekday')
+    //     ->get();
+
+
+    //     // Bets activas normales por día (tickets activos = participa en algún draw activo en ese día)
+    //     $activeBetsByDay = Bets::where('user_id', $userId)
+    //         ->whereBetween('date_bet', [$startOfWeek->toDateString(), $endOfWeek->toDateString()])
+    //         ->whereIn('draw_id', $activeDrawIds)
+    //         ->selectRaw("DATE(date_bet) as bet_date, DAYOFWEEK(date_bet) as weekday, COUNT(DISTINCT serial) as active")
+    //         ->groupBy('bet_date', 'weekday')
+    //         ->get();
+
+    //     // BetsCombination por día
+    //     // BetsCombination por día agrupado correctamente
+    //     $betsCombinationByDay = DB::table(function ($query) use ($userId, $startOfWeek, $endOfWeek) {
+    //         $query->from('bets_combinations') // Asegúrate de que este sea el nombre exacto de tu tabla
+    //             ->where('user_id', $userId)
+    //             ->whereBetween('date_bet', [$startOfWeek->toDateString(), $endOfWeek->toDateString()])
+    //             ->selectRaw("
+    //                 DATE(date_bet) as bet_date,
+    //                 DAYOFWEEK(date_bet) as weekday,
+    //                 serial,
+    //                 MAX(award) as max_award
+    //             ")
+    //             ->groupBy('bet_date', 'weekday', 'serial');
+    //     }, 'sub')
+    //     ->selectRaw("
+    //         bet_date,
+    //         weekday,
+    //         COUNT(serial) as total,
+    //         SUM(CASE WHEN max_award > 0 THEN 1 ELSE 0 END) as wins,
+    //         SUM(CASE WHEN max_award = 0 THEN 1 ELSE 0 END) as losses
+    //     ")
+    //     ->groupBy('bet_date', 'weekday')
+    //     ->get();
+
+
+    //     // BetsCombination activas por día (NO existe draw_id en bets_combinations, así que calculamos activos como el número de combinaciones en el rango de fechas)
+    //     $activeBetsCombinationByDay = collect();
+    //     foreach ($betsCombinationByDay as $row) {
+    //         $activeBetsCombinationByDay->push((object)[
+    //             'bet_date' => $row->bet_date,
+    //             'weekday' => $row->weekday,
+    //             'active' => $row->total // asumimos todos los tickets de bets_combinations están activos ese día si existen
+    //         ]);
+    //     }
+
+    //     // Consolidar los datos
+
+    //     // Recorremos datos por fecha y asociamos a su día de la semana en weeklyReport
+    //     foreach ($betsByDay as $row) {
+    //         // Buscar el índice cuyo 'date' en $weeklyReport coincide con bet_date del row
+    //         foreach ($weeklyReport as $idx => &$info) {
+    //             if ($info['date'] == $row->bet_date) {
+    //                 $info['total'] += (int)$row->total;
+    //                 $info['wins'] += (int)$row->wins;
+    //                 $info['losses'] += (int)$row->losses;
+    //                 break;
+    //             }
+    //         }
+    //     }
+    //     unset($info);
+
+    //     foreach ($betsCombinationByDay as $row) {
+    //         // Buscar el índice cuyo 'date' en $weeklyReport coincide con bet_date del row
+    //         foreach ($weeklyReport as $idx => &$info) {
+    //             if ($info['date'] == $row->bet_date) {
+    //                 $info['total'] += (int)$row->total;
+    //                 $info['wins'] += (int)$row->wins;
+    //                 $info['losses'] += (int)$row->losses;
+    //                 break;
+    //             }
+    //         }
+    //     }
+    //     unset($info);
+
+    //     // Convierte a un array en el orden habitual (lunes a domingo)
+    //     $weeklyReportOrdered = [];
+    //     foreach ($weekDays as $i => $dayName) {
+    //         $weeklyReportOrdered[] = $weeklyReport[$i];
+    //     }
+
+    //     $data = [
+    //         'summary' => [
+    //             'total_bets' => $totalBets,
+    //             'active_bets' => $totalActive,
+    //             'closed_bets' => $totalBets - $totalActive,
+    //             'total_wins' => $totalWins,
+    //             'effectiveness' => $effectivenessPercent,
+    //             'effectivenessToday' => $effectivenessPercentToday,
+    //             'effectiveness_total_titcket' => $totalWinningTickets,
+    //             'effectiveness_total_titcketToday' => $totalWinningTicketsToday,
+    //             'weekly_report' => $weeklyReportOrdered
+    //         ],
+    //         'results' => $this->resultOfDay()[0],
+    //         'lotteries' => $this->resultOfDay()[1],
+    //         'mostDelayed' => $this->getMostDelayedAnimalitos(),
+    //         'todayBets' => $this->getTodayBets(),
+    //         'todayBetsTriple' => $this->getTodayBetsTriple(),
+    //         'specialStrategies' => $this->getSpecialStrategies()
+    //     ];
+    //     return response()->json(['success' => true, $data]);
+    // }
     public function getDashboard(Request $request): JsonResponse {
         $userId = Auth::user()->id;
-        // Obtener el rango de tiempo permitido para apuestas activas: 7 AM a 9 PM del día actual
-        $today = Carbon::today('America/Caracas');
-        // $startTime = Carbon::now('America/Caracas'); // Tomar la hora actual
-        $startTime = $today; // Tomar la hora actual
+        $dateCurrent = $request->input('date_current');
 
-        $endTime = $today->copy()->setTime(21, 0, 0);    // 9:00 PM
+        // Convertir $today a objeto Carbon
+        if (!empty($dateCurrent)) {
+            $today = Carbon::parse($dateCurrent, 'America/Caracas')->startOfDay();
+        } else {
+            $today = Carbon::today('America/Caracas');
+        }
+
+        // Ahora $today es un objeto Carbon y podrás usar ->copy() sin problemas:
+        $startTime = $today->copy();
+        $endTime = $today->copy()->setTime(21, 0, 0);
 
         $activeDrawIds = Draw::whereTime('hours', '>=', $startTime->format('H:i:s'))->pluck('id');
 
@@ -272,11 +539,11 @@ class DashboardsController extends Controller
                 'effectiveness_total_titcketToday' => $totalWinningTicketsToday,
                 'weekly_report' => $weeklyReportOrdered
             ],
-            'results' => $this->resultOfDay()[0],
-            'lotteries' => $this->resultOfDay()[1],
+            'results' => $this->resultOfDay($dateCurrent)[0],
+            'lotteries' => $this->resultOfDay($dateCurrent)[1],
             'mostDelayed' => $this->getMostDelayedAnimalitos(),
-            'todayBets' => $this->getTodayBets(),
-            'todayBetsTriple' => $this->getTodayBetsTriple(),
+            'todayBets' => $this->getTodayBets($dateCurrent),
+            'todayBetsTriple' => $this->getTodayBetsTriple($dateCurrent),
             'specialStrategies' => $this->getSpecialStrategies()
         ];
         return response()->json(['success' => true, $data]);
@@ -287,9 +554,14 @@ class DashboardsController extends Controller
         return $draw;
     }
 
-    public function resultOfDay()
+    public function resultOfDay($dateCurrent = '')
     {
-        $today = Carbon::today('America/Caracas');
+
+        if (!empty($dateCurrent)) {
+            $today = Carbon::parse($dateCurrent, 'America/Caracas')->startOfDay();
+        } else {
+            $today = Carbon::today('America/Caracas');
+        }
         $winners = WinningNumber::where('date_draw', $today)
             ->orderBy('lotto_id')
             ->orderBy('draw_id')
@@ -308,7 +580,6 @@ class DashboardsController extends Controller
                 ->count();
             $winner->winning_tickets_count = $winningTicketsCount > 0 ? $winningTicketsCount: null;
         }
-
 
         $activeLotteries = Lottery::where('active', 1)
             ->orderBy('id')
@@ -409,10 +680,21 @@ public function getBetsOfDay(): JsonResponse {
 }
 
 
-public function getTodayBets()
+public function getTodayBets($dateCurrent = '')
 {
-    $today = Carbon::now('America/Caracas')->format('Y-m-d');
-    $now = Carbon::now('America/Caracas');
+    if (!empty($dateCurrent)) {
+        // 1. Limpiamos primero la cadena a YYYY-MM-DD
+        $cleanDate = substr($dateCurrent, 0, 10);
+        // 2. Creamos la instancia de Carbon a partir de la fecha limpia
+        $now = Carbon::parse($cleanDate, 'America/Caracas')->startOfDay();
+    } else {
+        $now = Carbon::now('America/Caracas');
+    }
+
+    // 3. Generamos la representación en string a partir del objeto Carbon ya validado
+    $today = $now->format('Y-m-d');
+    // $today = Carbon::now('America/Caracas')->format('Y-m-d');
+    // $now = Carbon::now('America/Caracas');
     $userId = Auth::user()->id;
 
     // Definimos el rango para todo el día
@@ -715,17 +997,27 @@ public function getTodayBets()
     return $tickets;
 }
 
-public function getTodayBetsTriple()
+public function getTodayBetsTriple($dateCurrent = '')
 {
-    $today = Carbon::now('America/Caracas')->format('Y-m-d');
-    $now = Carbon::now('America/Caracas');
+    if (!empty($dateCurrent)) {
+        // 1. Limpiamos primero la cadena a YYYY-MM-DD
+        $cleanDate = substr($dateCurrent, 0, 10);
+        // 2. Creamos la instancia de Carbon a partir de la fecha limpia
+        $now = Carbon::parse($cleanDate, 'America/Caracas')->startOfDay();
+    } else {
+        $now = Carbon::now('America/Caracas');
+    }
+
+    // 3. Generamos la representación en string a partir del objeto Carbon ya validado
+    $today = $now->format('Y-m-d');
+
     $userId = Auth::user()->id;
 
     // Definimos el rango para todo el día
     $startOfDay = $today . ' 00:00:00';
     $endOfDay = $today . ' 23:59:59';
 
-    // Traer todos los tickets del usuario, del día actual, con sus jugadas (bets) y datos de lotería y sorteos
+    // Traer todos los tickets del usuario
     $tickets = \App\Models\TripleTicket::with([
         'bets.raffle.lottery'
     ])
