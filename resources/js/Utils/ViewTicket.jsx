@@ -5,6 +5,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useTranslation } from '@/TranslationContext';
 import ModalCustom from '@/Components/ModalCustom';
 import html2canvas from 'html2canvas';
+import { handlePrintDirectSimple } from '@/Utils/PrintTicket';
 
 export default function ViewTicket({ ticket, typePlay = 'simple', saveBets }) {
   const [modalTicketData, setModalTicketData] = useState(null);
@@ -124,6 +125,7 @@ export default function ViewTicket({ ticket, typePlay = 'simple', saveBets }) {
             onClick={() => {
               if (typeof saveBets === 'function') {
                 saveBets();
+                // handlePrintDirect(modalTicketData);
                 closeModalViewTicket();
               }
             }}>
@@ -131,10 +133,16 @@ export default function ViewTicket({ ticket, typePlay = 'simple', saveBets }) {
             {t('Bet')}
           </button>
         ) : (
-          <button className='float-end w-auto h-[20px] text-green-700' onClick={() => capture()}>
-            <FontAwesomeIcon icon="download" className='me-2' />
-            {t('Download')}
-          </button>
+          <div>
+            <button className='float-end w-auto h-[20px] text-blue-700 ms-4' onClick={() => {handlePrintDirectSimple(modalTicketData)}}>
+              <FontAwesomeIcon icon="print" className='me-2' />
+              {t('Print')}
+            </button>
+            <button className='float-end w-auto h-[20px] text-green-700' onClick={() => capture()}>
+              <FontAwesomeIcon icon="download" className='me-2' />
+              {t('Download')}
+            </button>
+          </div>
         )}
 
         <br />

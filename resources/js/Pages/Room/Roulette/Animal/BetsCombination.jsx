@@ -6,6 +6,7 @@ import Processing from '@/Components/Processing';
 import ViewTicket from "@/Utils/ViewTicket";
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useTranslation } from '../../../../TranslationContext';
+import { handlePrintDirect } from '@/Utils/PrintTicket';
 import axios from 'axios';
 
 export default function BetsCombination({ onReloadCallBet, bets, draws, accountPlays, betsAmountMin, totalAmount }) {
@@ -116,6 +117,7 @@ export default function BetsCombination({ onReloadCallBet, bets, draws, accountP
           title: 'Successful bet',
           message: response.data.message,
         });
+        handlePrintDirect(response.data.ticketsPrint);
         onReloadCallBet();
         window.dispatchEvent(new Event('update-balance'));
       } else {

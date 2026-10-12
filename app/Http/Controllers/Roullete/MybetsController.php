@@ -196,6 +196,10 @@ class MybetsController extends Controller
     public function viewTicket(Request $request): JsonResponse
     {
         $serial = $request->input('serial');
+        return $this->viewTicket2($serial);
+    }
+    public function viewTicket2($serial): JsonResponse
+    {
         $user = $this->languageUserSesion();
 
         // Lógica especial para tickets CB-

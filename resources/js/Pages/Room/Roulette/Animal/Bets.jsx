@@ -10,6 +10,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useTranslation } from '../../../../TranslationContext';
 import { formatAmount } from "@/Utils/Formats";
 import axios from 'axios';
+import { handlePrintDirect } from '@/Utils/PrintTicket';
 
 export default function Bets({ onReloadCallBet, bets }) {
   // Optimized: Safely log operator_id of the first bet, with additional null checks and more informative output
@@ -115,6 +116,7 @@ export default function Bets({ onReloadCallBet, bets }) {
           title: 'Successful bet',
           message: response.data.message,
         });
+        handlePrintDirect(response.data.ticketsPrint);
         onReloadCallBet();
         window.dispatchEvent(new Event('update-balance'));
       } else {

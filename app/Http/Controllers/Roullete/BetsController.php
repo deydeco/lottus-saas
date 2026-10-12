@@ -8,6 +8,7 @@ use App\Http\Controllers\NotificationsExternalController;
 use App\Http\Controllers\Wallet\WalletController;
 use App\Http\Controllers\Notification\NotificationsController;
 use App\Http\Controllers\Operators\OperatorTransactionController;
+use App\Http\Controllers\Roullete\MybetsController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
@@ -288,14 +289,14 @@ class BetsController extends Controller
             $verifyBalance = $wallet->verifyBalance(['amount' => $betsAmount]);
             $data = $verifyBalance->getData();
 
-            if (!$data->success) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'The balance is not sufficient to place the bet.',
-                    'bet' => $betsTemp,
-                    'amountBet' => $data->discount ?? 0,
-                ]);
-            }
+            // if (!$data->success) {
+            //     return response()->json([
+            //         'success' => false,
+            //         'message' => 'The balance is not sufficient to place the bet.',
+            //         'bet' => $betsTemp,
+            //         'amountBet' => $data->discount ?? 0,
+            //     ]);
+            // }
 
             // Agrupar apuestas por lotería (lotto_id)
             $betsByLottery = $betsTemp->groupBy('lotto_id');
@@ -372,9 +373,14 @@ class BetsController extends Controller
                 if($discount) {
                     BetsTemp::where('user_id', $userId)->delete();
 
+                    $ticketPrint = [];
+                    $viewTicket = new MybetsController;
                     // Notifica por separado cada ticket/lotería
                     $notification = new NotificationsController;
                     foreach ($allTicketsData as $ticketData) {
+
+                        $ticketPrint[] = $viewTicket->viewTicket2((string) $ticketData['serial']);
+
                         $notify = [
                             'user_id' => $userId,
                             'type' => 'success',
@@ -404,14 +410,16 @@ class BetsController extends Controller
                             'serial' => $ticketData['serial']];
                             $notifyTelegram = new NotificationsExternalController;
                             $notifyTelegram->sendAlertTelegram($message);
-                    }
 
+
+                    }
 
 
                     return response()->json([
                         'success' => true,
                         'bets' => $allLastBets,
                         'tickets' => $allTicketsData,
+                        'ticketsPrint' => $ticketPrint,
                         'message' => 'Your bets have been successfully generated.',
                         'save_sale' => 'Registered Sale'
                     ]);
@@ -692,7 +700,7 @@ class BetsController extends Controller
         $listLottery = BetsCombination::select('lotto_id')->distinct()->get();
 
         $totalAnimals = Animal::where('lotto_id', $type_lotto)->get()->count();
-\Log::info($totalAnimals.' - '. $type_lotto);
+
         $baseAmountDefault = $betsAmount = $this->configuration['AMOUNT_BETS_COMBINATION'];
         $baseAmount = match ($totalAnimals) {
             57      => 0.15,
@@ -939,12 +947,15 @@ class BetsController extends Controller
                         $notifyTelegram = new NotificationsExternalController;
                         $notifyTelegram->sendAlertTelegram($message);
 
+                    $viewTicket = new MybetsController;
+                    $ticketPrint[] = $viewTicket->viewTicket2((string) $serials[0]);
 
                     return response()->json([
                         'success' => true,
                         'bet' => $lastBets,
                         'serials' => $serials,
                         'tickets' => $tickets,
+                        'ticketsPrint' => $ticketPrint,
                         'save_sale' => $saveSale ? 'Registered Sale' : 'Unregistered Sale',
                         'message' => 'Your combination bets have been successfully generated: ' . (is_array($serials) ? implode(', ', $serials) : $serials),
                     ]);
