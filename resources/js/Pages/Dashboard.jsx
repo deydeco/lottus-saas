@@ -15,7 +15,6 @@ import RecentBetsTriple from "./Dashboard/RecentBetsTriple";
 import SpecialStrategies from "./Dashboard/SpecialStrategies";
 import { getImage } from "@/Utils/GetImages";
 import ModalCustom from "@/Components/ModalCustom";
-import PrintTicket from "@/Utils/PrintTicket";
 
 export default function Dashboard() {
   const user = usePage().props.auth.user;
@@ -123,7 +122,6 @@ export default function Dashboard() {
         <div>
           <h2 className="text-xl font-semibold leading-tight text-gray-800">
             <FontAwesomeIcon icon="couch" /> {t("Lobby")}
-            <PrintTicket />
           </h2>
         </div>
       }

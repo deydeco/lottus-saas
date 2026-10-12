@@ -7,7 +7,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Loading from "@/Components/Loading";
 
 // Se espera prop: lottery (array opcional con info de loterías para logos)
-export default function DrawResultsTriples({ data = [], lottery = [], lotteryName = null, lotteryFolder = null }) {
+export default function DrawResultsTriples({ data = [], lottery = [], lotteryName = null, lotteryFolder = null, dateCurrent = ''}) {
 
   const { t, language } = useTranslation();
   // Fecha seleccionada (default hoy, formato YYYY-MM-DD)
@@ -53,9 +53,9 @@ export default function DrawResultsTriples({ data = [], lottery = [], lotteryNam
       }
     };
 
-    fetchResults(selectedDate);
+    fetchResults(dateCurrent);
 
-  }, [selectedDate, t]);
+  }, [dateCurrent, t]);
 
   // Main view (always show calendar!)
   return (
@@ -65,9 +65,9 @@ export default function DrawResultsTriples({ data = [], lottery = [], lotteryNam
           <span role="img" aria-label="triple">🎰</span> {t("Triple Results")}
         </h2>
         {/* Input para buscar por fecha (siempre mostrar calendario) */}
-        <div className="flex items-center gap-3">
+        {/* <div className="flex items-center gap-3">
           <form
-            onSubmit={e => { e.preventDefault(); /* el input de fecha ya está controlado por setSelectedDate */ }}
+            onSubmit={e => { e.preventDefault(); }}
             className="flex items-center"
           >
             <label className="text-[13px] text-slate-600 font-medium flex items-center">
@@ -82,7 +82,7 @@ export default function DrawResultsTriples({ data = [], lottery = [], lotteryNam
               />
             </label>
           </form>
-        </div>
+        </div> */}
       </div>
 
       {/* UI: loading o error, se muestran debajo del calendario para mantener calendario siempre visible */}

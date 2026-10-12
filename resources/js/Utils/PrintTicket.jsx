@@ -1,4 +1,4 @@
-
+import Alert from "@/Components/Alert";
 export const handleImprimir = async () => {
   try {
     // 1. Solicitar dispositivo USB
@@ -88,7 +88,7 @@ export const handlePrintDirectSimple = async (ticket) => {
     console.log('¡Impresión directa sin ventana emergente exitosa!');
   } catch (error) {
     console.error('Error al imprimir:', error);
-    alert('Error: ' + error.message);
+    alert('Error al imprimir: No existe impresora conectada.');
   }
 };
 
@@ -143,6 +143,6 @@ export const handlePrintDirect = async (tickets) => {
     console.log('¡Todos los tickets se imprimieron con éxito!');
   } catch (error) {
     console.error('Error al imprimir:', error);
-    alert('Error al imprimir: ' + error.message);
+    alert('Error al imprimir: No existe impresora conectada.');
   }
 };

@@ -173,6 +173,9 @@ export default function ViewTicket({ ticket, typePlay = 'simple', saveBets }) {
 
 ViewTicket.propTypes = {
   type: PropTypes.string,
-  ticket: PropTypes.string,
+  ticket: PropTypes.oneOfType([
+    PropTypes.string,
+    PropTypes.number
+  ]),
   saveBets: PropTypes.func,
 };

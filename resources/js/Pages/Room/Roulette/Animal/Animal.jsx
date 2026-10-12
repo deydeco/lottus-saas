@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import PropTypes from 'prop-types';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import axios from 'axios';
@@ -34,6 +34,7 @@ export default function Animal({ lottery, folder, finalSelection, idLotto, onRel
     message: null,
     type: ''
   });
+  const numberBetRef = useRef(null);
 
   // Corrección: calcular correctamente el valor mínimo para la lotería seleccionada
   const minAmount = minMaxAmount.find((lot) => lot.id === parseInt(idLotto))?.minimum_bet || 0;
@@ -74,10 +75,13 @@ export default function Animal({ lottery, folder, finalSelection, idLotto, onRel
     const focusInputsWhenReady = (retries = 10) => {
       const numberBetInput = document.querySelector('#number_bet');
       const amountBetInput = document.querySelector('#amount_bet');
-      numberBetInput.disabled = true;
+      numberBetRef.disabled = true;
       if (!numberBetInput || !amountBetInput) {
         if (retries > 0) {
-          setTimeout(() => focusInputsWhenReady(retries - 1), 100);
+          setTimeout(() => {
+            numberBetRef.disabled = false;
+            focusInputsWhenReady(retries - 1), 100
+          });
         }
         return;
       }
@@ -89,14 +93,14 @@ export default function Animal({ lottery, folder, finalSelection, idLotto, onRel
           setTimeout(() => {
             numberBetInput.focus();
           }, 100);
-          numberBetInput.disabled = false;
+          numberBetRef.disabled = false;
 
         } else {
           // amount_bet no cumple, hacer focus allí
           setTimeout(() => {
             amountBetInput.focus();
           }, 100);
-          numberBetInput.disabled = false;
+          numberBetRef.disabled = false;
         }
 
       }
@@ -534,6 +538,7 @@ export default function Animal({ lottery, folder, finalSelection, idLotto, onRel
                       onInput={() => validateInputBets(document.querySelector('#modality')?.value)}
                     />
                     <TextInput
+                      ref={numberBetRef}
                       id="number_bet"
                       name="number_bet"
                       placeholder={t("Add number")}
