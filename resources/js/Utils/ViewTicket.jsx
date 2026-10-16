@@ -134,7 +134,7 @@ export default function ViewTicket({ ticket, typePlay = 'simple', saveBets }) {
           </button>
         ) : (
           <div>
-            <button className='float-end w-auto h-[20px] text-blue-700 ms-4' onClick={() => {handlePrintDirectSimple(modalTicketData)}}>
+            <button className='float-end w-auto h-[20px] text-blue-700 ms-4' onClick={() => {handlePrintDirectSimple(modalTicketData, ticketCurrent)}}>
               <FontAwesomeIcon icon="print" className='me-2' />
               {t('Print')}
             </button>

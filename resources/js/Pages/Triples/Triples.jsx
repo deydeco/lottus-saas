@@ -14,7 +14,9 @@ import axios from 'axios';
 import TripleResults from './TripleResults';
 import ViewTicket from "@/Utils/ViewTicket";
 import ModalCustom from "@/Components/ModalCustom";
+import Alert from "@/Components/Alert";
 import html2canvas from 'html2canvas';
+import { handlePrintDirect } from '@/Utils/PrintTicket';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 
 // Utility: getDrawDisplayTime
@@ -729,7 +731,8 @@ export default function TripleLotteriesApp() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [showSales, setShowSales] = useState(false);
-
+  const [message, setMessage] = useState('');
+  const [notify, setNotify] = useState({});
   // Daily Summary & Tickets Modal States
   const [dailyData, setDailyData] = useState({ daily_summary: [], tickets_by_lottery: {}, grand_total: 0 });
   const [loadingSummary, setLoadingSummary] = useState(false);
@@ -990,15 +993,29 @@ export default function TripleLotteriesApp() {
       };
 
       const response = await axios.post('/triple-lotteries/tickets', payload);
-
-      alert(t('Ticket #{0} created successfully! Total: {1}', [response.data.ticket_code, formatAmount(response.data.total_amount, language)]));
+      handlePrintDirect(response.data.ticketsPrint);
+      setNotify({
+        status: true,
+        type: 'success',
+        title: 'Successful bet',
+        message: t(`Ticket generado exitosamente!\n Serial: #${response.data.ticket_code}\n monto: ${formatAmount(response.data.total_amount, language)}`),
+      });
       setTicket([]);
       fetchDailySummary();
     } catch (error) {
       console.error(error);
-      alert(t('An error occurred while processing the ticket.'));
+      setNotify({
+        status: true,
+        type: 'error',
+        title: 'Successful bet',
+        message: t('An error occurred while processing the ticket.'),
+      });
     } finally {
       setSaving(false);
+      setTimeout(() => {
+        setNotify({ status: false });
+        setError(null);
+      }, 8000);
     }
   };
 
@@ -1086,7 +1103,28 @@ export default function TripleLotteriesApp() {
       <Head title={t('Triples')} />
       <div className="h-[100%] bg-slate-100 p-4 md:p-6 font-sans text-slate-800">
         <div className="max-w-7xl mx-auto space-y-2">
-
+          {notify.status && (
+            <Alert className="mb-4 fixed z-50 top-[5%] right-[5%] shadow-lg shadow-gray-400" typeTitle={notify.type} title={t(notify.title)}>
+              {
+                (() => {
+                  const translationKeys = [
+                    'Your bet has been successfully generated, under ticket number',
+                  ];
+                  const matchingKey = translationKeys.find(key => notify.message && notify.message.startsWith(key));
+                  if (matchingKey) {
+                    const variablePart = notify.message.substring(matchingKey.length);
+                    return (
+                      <>
+                        {t(matchingKey)}
+                        {variablePart}
+                      </>
+                    );
+                  }
+                  return t(`${notify.message}`);
+                })()
+              }
+            </Alert>
+          )}
 
           {/* SECTION: DAILY SALES SUMMARY PER LOTTERY & RAFFLE */}
           <section className="bg-white rounded-xl shadow-sm p-4 border border-slate-200">

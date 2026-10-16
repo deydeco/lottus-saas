@@ -317,6 +317,8 @@ class TripleLotteryController extends Controller
             ];
             $registerTransaction->addSaleOperator($transactionData, Auth::user());
 
+            $ticketPrint[] = $this->viewTicket2((string) $nextCode);
+
             $language = Auth::user()->language;
             $message = [
                 'type' => 'bets',
@@ -331,6 +333,7 @@ class TripleLotteryController extends Controller
             return response()->json([
                 'message' => 'Ticket creado con éxito',
                 'ticket_code' => $ticket->ticket_code,
+                'ticketsPrint' => $ticketPrint,
                 'total_amount' => $ticket->total_amount,
             ], 201);
 
@@ -510,12 +513,18 @@ class TripleLotteryController extends Controller
      * Permite abrir la vista tanto pasando el ticket_code como query (?ticket_code=XXXXXX),
      * para ser compatible con rutas que no entregan el código vía parámetro.
      */
-    public function viewTicket(Request $request)
+
+    public function viewTicket(Request $request): JsonResponse
     {
-        $ticket_code = $request->input('serial') ?? null;
-        if (is_null($ticket_code)) {
-            $ticket_code = $request->query('ticket_code');
-        }
+        $serial = $request->input('serial');
+        return $this->viewTicket2($serial);
+    }
+    public function viewTicket2($serial): JsonResponse
+    {
+        $ticket_code = $serial ?? null;
+        // if (is_null($ticket_code)) {
+        //     $ticket_code = $request->query('ticket_code');
+        // }
         if (!$ticket_code) {
             return response()->json([
                 'success' => false,
@@ -524,7 +533,7 @@ class TripleLotteryController extends Controller
             ], 404);
         }
         $user = $this->languageUserSesion();
-        $userId = $request->user()->id;
+        $userId = Auth::user()->id;
         $ticket = \App\Models\TripleTicket::where('user_id', $userId)
             ->where('ticket_code', $ticket_code)
             ->with(['bets'])
@@ -603,7 +612,7 @@ class TripleLotteryController extends Controller
 
         // Armar líneas del ticket
         $lines = [];
-        $lines[] = "COPIA";
+        // $lines[] = "COPIA";
         $lines[] = "AGENCIA: {$empresa}";
         $lines[] = "Fecha: {$fecha} Hora: {$hora}";
         $lines[] = "SNº: {$sn} TNº: {$tn} NJº: {$nj}";
@@ -620,7 +629,7 @@ class TripleLotteryController extends Controller
         $awards = 0;
         foreach ($grupos as $grupo) {
 
-            $tituloGrupo = "***{$grupo['lottery']} - {$grupo['draw_name']}***";
+            $tituloGrupo = "{$grupo['lottery']} - {$grupo['draw_name']}";
             $lines[] = $tituloGrupo;
             $cont = 1;
             // Mostrar cada jugada alineada y tabulada
@@ -636,7 +645,7 @@ class TripleLotteryController extends Controller
                         // "%2d. %-7s\t%-10s\t%6s",
                         // $cont,
                         $numero,
-                        'x',
+                        ' x ',
                         $zodiac,
                         $monto,
                         $award
@@ -647,7 +656,7 @@ class TripleLotteryController extends Controller
                         // "%2d. %-7s\t%-10s\t%6s",
                         // $cont,
                         $numero,
-                        'x',
+                        ' x ',
                         $monto,
                         $award
                     );
@@ -669,6 +678,7 @@ class TripleLotteryController extends Controller
         $lines[] = "________________________";
         $lines[] = "VERIFIQUE SU TICKET";
         $lines[] = "Caduca a los 3 días";
+        $lines[] = "";
         $ticketTxt = implode("\n", $lines);
 
         // Retornar ticket en texto plano y datos crudos
@@ -676,7 +686,7 @@ class TripleLotteryController extends Controller
             'success' => true,
             'ticket' => $ticketTxt,
             'data'   => $ticket->toArray(),
-            'user'   => $request->user()
+            'user'   => Auth::user()
         ]);
     }
 
