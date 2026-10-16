@@ -54,57 +54,23 @@ export const handleImprimir = async () => {
   }
 };
 
-export const handlePrintDirectSimple_ = async (ticket) => {
+
+export const handlePrintDirectSimple = async (ticketData, serial, urlLogo = 'logo-lottus-bw.png') => {
   try {
     // 1. Consultar dispositivos a los que el navegador ya les dio acceso previamente
     let devices = await navigator.usb.getDevices();
-    let device = devices.find(d => d.productName?.includes('POS') || d.productName?.includes('Printer') || true); // Puedes filtrar por nombre si tienes varias
 
-    // 2. Si no hay Ninguna vinculada previamente, pedimos seleccionarla por única vez
-    if (!device) {
-      device = await navigator.usb.requestDevice({ filters: [] });
-    }
-
-    // 3. Proceder con la conexión y la impresión
-    await device.open();
-    if (device.configuration === null) {
-      await device.selectConfiguration(1);
-    }
-    await device.claimInterface(0);
-
-    const intf = device.configuration.interfaces[0];
-    const endpointOut = intf.alternate.endpoints.find(e => e.direction === 'out');
-
-    if (!endpointOut) {
-      throw new Error('No se encontró el canal de salida de la impresora.');
-    }
-
-    const encoder = new TextEncoder();
-    const contenidoTicket = `\x1B\x40${ticket}\n\n\n\x1D\x56\x41\x03`;
-
-    await device.transferOut(endpointOut.endpointNumber, encoder.encode(contenidoTicket));
-    await device.close();
-
-    console.log('¡Impresión directa sin ventana emergente exitosa!');
-  } catch (error) {
-    console.error('Error al imprimir:', error);
-    alert('Error al imprimir: No existe impresora conectada.');
-  }
-};
-
-export const handlePrintDirectSimple = async (ticketData, serial) => {
-  try {
-    // 1. Consultar dispositivos a los que el navegador ya les dio acceso previamente
-    let devices = await navigator.usb.getDevices();
-    let device = devices.find(d => d.productName?.includes('POS') || d.productName?.includes('Printer') || true);
+    // Filtro seguro para evitar seleccionar dispositivos incorrectos
+    let device = devices.find(d => d.productName?.includes('POS') || d.productName?.includes('Printer') || d.productName?.includes('CH340') || d.productName?.includes('USB')) || devices[0];
 
     // 2. Si no hay ninguno vinculado previamente, pedimos seleccionarlo por única vez
     if (!device) {
       device = await navigator.usb.requestDevice({ filters: [] });
     }
-
     // 3. Proceder con la conexión y la impresión
+
     await device.open();
+
     if (device.configuration === null) {
       await device.selectConfiguration(1);
     }
@@ -119,7 +85,7 @@ export const handlePrintDirectSimple = async (ticketData, serial) => {
 
     const encoder = new TextEncoder();
 
-    // Soportamos si 'ticketData' viene como string directo o como un objeto que trae el ticket y el serial
+    // Soportamos si 'ticketData' viene como string directo o como un objeto que trae el ticket
     const textoTicket = typeof ticketData === 'string' ? ticketData : (ticketData?.ticket || '');
     const serialTexto = serial || "SIN-SERIAL";
 
@@ -127,41 +93,87 @@ export const handlePrintDirectSimple = async (ticketData, serial) => {
       throw new Error('No se encontró el contenido del ticket.');
     }
 
-    // A. Inicializar impresora y texto del ticket
-    let comandos = `\x1B\x40COPIA\n`;
-    comandos += `\x1B\x40${textoTicket}\n`;
+    // 4. Convertir el logo a comandos ESC/POS de mapa de bits
+    let logoBytes = null;
+    if (urlLogo) {
+      try {
+        logoBytes = await convertirImagenAEscPos(urlLogo);
+      } catch (e) {
+        console.warn('No se pudo cargar el logo, se imprimirá solo texto:', e);
+      }
+    }
 
-    // B. Comandos ESC/POS nativos para Código de Barras (Code 128)
-    comandos += '\x1B\x61\x01'; // Centrar
-    comandos += '\x1D\x68\x32'; // Altura de las barras (50 puntos)
-    comandos += '\x1D\x77\x02'; // Ancho de las barras (normal)
-    comandos += '\x1D\x48\x00'; // Ocultar texto legible debajo del código
+    // A. Inicializar impresora limpiamente (\x1B\x40)
+    const initBytes = encoder.encode('\n\x1B\x40');
 
+    // B. Si existe el logo procesado, añadimos comandos de centrado y un espacio limpio debajo
+    let logoHeaderBytes = new Uint8Array(0);
+    if (logoBytes) {
+      const centerAlign = encoder.encode('\x1B\x61\x01'); // Centrar logo
+      const lineFeed = encoder.encode('\n\n');          // Espacio limpio debajo del logo
+
+      logoHeaderBytes = new Uint8Array(centerAlign.length + logoBytes.length + lineFeed.length);
+      logoHeaderBytes.set(centerAlign, 0);
+      logoHeaderBytes.set(logoBytes, centerAlign.length);
+      logoHeaderBytes.set(lineFeed, centerAlign.length + logoBytes.length);
+    }
+
+    // C. Texto del ticket (Alineado a la izquierda para el cuerpo)
+    let comandosTexto = '\x1B\x61\x00COPIA\n';
+    comandosTexto += textoTicket + '\n';
+
+    // D. Configuración para el código de barras (Centrado)
+    comandosTexto += '\x1B\x61\x01'; // Centrar código de barras
+    comandosTexto += '\x1D\x68\x35'; // Altura de las barras
+    comandosTexto += '\x1D\x77\x02'; // Ancho de las barras
+    comandosTexto += '\x1D\x48\x00'; // Ocultar texto legible debajo del código
+
+    const textBytes = encoder.encode(comandosTexto);
+
+    // E. Generar comando nativo ESC/POS para Code 128
     const serialBytes = encoder.encode(serialTexto);
     const tipoBarcodeCode128 = 73; // ID Code 128
-
-    const headerTicket = encoder.encode(comandos);
     const barcodeCommand = new Uint8Array([
       0x1D, 0x6B, tipoBarcodeCode128, serialBytes.length, ...serialBytes
     ]);
 
-    // C. Espacio extra después del código y comando de corte (\x1D\x56\x41\x03)
+    // F. Espacio extra después del código y comando de corte automático (\x1D\x56\x41\x03)
     const footerBytes = encoder.encode("\n\n\n\x1D\x56\x41\x03");
 
-    // D. Unir todo en un solo buffer binario seguro
-    const payload = new Uint8Array(headerTicket.length + barcodeCommand.length + footerBytes.length);
-    payload.set(headerTicket, 0);
-    payload.set(barcodeCommand, headerTicket.length);
-    payload.set(footerBytes, headerTicket.length + barcodeCommand.length);
+    // G. Unir todo en un solo buffer binario seguro (Payload)
+    const payloadLength = initBytes.length + logoHeaderBytes.length + textBytes.length + barcodeCommand.length + footerBytes.length;
+    const payload = new Uint8Array(payloadLength);
 
-    // E. Enviar a la impresora USB
+    let offset = 0;
+    payload.set(initBytes, offset); offset += initBytes.length;
+    payload.set(logoHeaderBytes, offset); offset += logoHeaderBytes.length;
+    payload.set(textBytes, offset); offset += textBytes.length;
+    payload.set(barcodeCommand, offset); offset += barcodeCommand.length;
+    payload.set(footerBytes, offset);
+
+    // H. Enviar a la impresora USB
     await device.transferOut(endpointOut.endpointNumber, payload);
     await device.close();
 
-    console.log('¡Impresión directa con código de barras exitosa!');
+    console.log('¡Impresión directa con logo y código de barras exitosa!');
   } catch (error) {
     console.error('Error al imprimir:', error);
-    alert('Error al imprimir: ' + error.message);
+    await navigator.usb.requestDevice({ filters: [] });
+    handleForgetAllDevices();
+  }
+};
+
+export const handleForgetAllDevices = async () => {
+  try {
+    const devices = await navigator.usb.getDevices();
+
+    for (const device of devices) {
+      await device.forget(); // Revoca el permiso de cada dispositivo vinculado
+    }
+
+    console.log('¡Todos los dispositivos USB vinculados han sido olvidados!');
+  } catch (error) {
+    console.error('Error al limpiar dispositivos:', error);
   }
 };
 
@@ -208,7 +220,7 @@ export const handlePrintDirect = async (tickets, urlLogo = 'logo-lottus-bw.png')
     // 5. Iterar sobre cada ticket del arreglo
     for (const item of tickets) {
       const textoTicket = item?.original?.ticket;
-      const serialTexto = item?.original?.data[0]?.serial || "SIN-SERIAL";
+      const serialTexto = item?.original?.data[0]?.serial || item?.original?.data?.serial || "SIN-SERIAL";
 
       if (textoTicket) {
         // A. Inicializar impresora de forma limpia
