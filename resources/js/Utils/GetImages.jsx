@@ -26,3 +26,15 @@ export const getImage = (image, folder = '', extension = 'png') => {
     return imagesRoot[relativePath] || imagesRoot['/resources/img/logo_lottus.png'];
   }
 };
+
+export const getImageExists = (image, folder = '', extension = 'png') => {
+  // Construir la ruta relativa de la imagen
+  let relativePath = '';
+  if (folder !== '') {
+    relativePath = `/resources/img/${folder}/${image}.${extension}`;
+    return images[relativePath] || null;
+  } else {
+    relativePath = `/resources/img/${image}.${extension}`;
+    return imagesRoot[relativePath] || null;
+  }
+};

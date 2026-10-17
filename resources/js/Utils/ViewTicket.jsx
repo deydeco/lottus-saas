@@ -6,8 +6,10 @@ import { useTranslation } from '@/TranslationContext';
 import ModalCustom from '@/Components/ModalCustom';
 import html2canvas from 'html2canvas';
 import { handlePrintDirectSimple } from '@/Utils/PrintTicket';
+import { usePage } from '@inertiajs/react';
 
 export default function ViewTicket({ ticket, typePlay = 'simple', saveBets }) {
+  const user = usePage().props.auth.user;
   const [modalTicketData, setModalTicketData] = useState(null);
   const [ticketCurrent, setTicketCurrent] = useState(null);
   const [isModalTicketOpen, setIsModalTicketOpen] = useState(false);
@@ -134,7 +136,7 @@ export default function ViewTicket({ ticket, typePlay = 'simple', saveBets }) {
           </button>
         ) : (
           <div>
-            <button className='float-end w-auto h-[20px] text-blue-700 ms-4' onClick={() => {handlePrintDirectSimple(modalTicketData, ticketCurrent)}}>
+            <button className='float-end w-auto h-[20px] text-blue-700 ms-4' onClick={() => {handlePrintDirectSimple(modalTicketData, ticketCurrent, user.id)}}>
               <FontAwesomeIcon icon="print" className='me-2' />
               {t('Print')}
             </button>

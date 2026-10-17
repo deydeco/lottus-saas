@@ -209,7 +209,7 @@ class MybetsController extends Controller
     //         $ticketComb = \App\Models\BetsCombination::where('serial', $serial)->first();
     //         if ($ticketComb) {
 
-    //             $empresa = $this->infoUser()->company ?? 'LOTTUS BETS';
+    //             $empresa = $this->infoUser()->company ?? 'LOTTUS ANIMALITOS';
     //             $date_draw = $ticketComb->date_bet;
     //             $fecha = \Carbon\Carbon::parse($ticketComb->date_bet)->format('d/m/Y');
     //             $hora = \Carbon\Carbon::parse($ticketComb->hour_bet)->format('H:i:s');
@@ -350,7 +350,7 @@ class MybetsController extends Controller
     //     }
 
     //     // Lógica estándar para los demás casos
-    //     $empresa = $this->infoUser()->company ?? 'LOTTUS BETS';
+    //     $empresa = $this->infoUser()->company ?? 'LOTTUS ANIMALITOS';
     //     $ticketTxt = '';
     //     $datos = [];
     //     $ticketSource = null; // 'Bets' o 'BetsCombination'
@@ -667,7 +667,7 @@ public function viewTicket2($serial) // (Ajusta el nombre de tu función según 
         $ticketComb = \App\Models\BetsCombination::where('serial', $serial)->first();
         if ($ticketComb) {
 
-            $empresa = $this->infoUser()->company ?? 'LOTTUS BETS';
+            $empresa = $this->infoUser()->company ?? 'LOTTUS ANIMALITOS';
             $date_draw = $ticketComb->date_bet;
             $fecha = \Carbon\Carbon::parse($ticketComb->date_bet)->format('d/m/Y');
             $hora = \Carbon\Carbon::parse($ticketComb->hour_bet)->format('H:i:s');
@@ -696,7 +696,7 @@ public function viewTicket2($serial) // (Ajusta el nombre de tu función según 
             $lines[] = "Fecha: {$fecha} Hora: {$hora}";
             $lines[] = "SNº: " . $ticketComb->serial;
             $lines[] = "--------------------------------";
-            $lines[] = "*".($lottery->name ?? '')."*";
+            $lines[] = "".($lottery->name ?? '')."";
             $lines[] = "".$ticketComb->lottery."";
             $lines[] = "MONTO: " . $this->formatAmount((float)$ticketComb->amount, $user['language']);
             $lines[] = "--------------------------------";
@@ -801,7 +801,7 @@ public function viewTicket2($serial) // (Ajusta el nombre de tu función según 
     }
 
     // Lógica estándar para los demás casos
-    $empresa = $this->infoUser()->company ?? 'LOTTUS BETS';
+    $empresa = $this->infoUser()->company ?? 'LOTTUS ANIMALITOS';
     $ticketTxt = '';
     $datos = [];
     $ticketSource = null;
@@ -989,7 +989,7 @@ public function viewTicket2($serial) // (Ajusta el nombre de tu función según 
         $lines[] = "AGENCIA: {$empresa}";
         $lines[] = "Fecha: {$fecha} Hora: {$hora}";
         $lines[] = "SNº: {$sn} TNº: {$tn} NJº: {$nj}";
-        $lines[] = "------------------------";
+        $lines[] = "--------------------------------";
         $awards = 0;
 
         foreach ($grupos as $grupo) {
@@ -1001,7 +1001,7 @@ public function viewTicket2($serial) // (Ajusta el nombre de tu función según 
                     break;
                 }
             }
-            $lines[] = "*{$grupo['lottery']} - {$grupo['drawName']}*";
+            $lines[] = "{$grupo['lottery']} - {$grupo['drawName']}";
 
             foreach ($grupo['jugadas'] as $jugada) {
                 $numero = $jugada['animal'] ?? '';
@@ -1018,13 +1018,13 @@ public function viewTicket2($serial) // (Ajusta el nombre de tu función según 
 
             $lines[] = "Subtotal: " . $this->formatAmount((float)$grupo['subtotal'], $user['language']);
             $lines[] = "GANAS X " . (int)$awardValue . " LO APOSTADO";
-            $lines[] = "----------- | -----------";
-            $lines[] = "";
+            $lines[] = "--------------------------------";
+            // $lines[] = "";
         }
 
         $lines[] = "Total Venta: " . $this->formatAmount((float)$totalVenta, $user['language']);
         $lines[] = "Ganancia: " . $this->formatAmount((float)$awards, $user['language']);
-        $lines[] = "________________________";
+        $lines[] = "________________________________";
         $lines[] = "VERIFIQUE SU TICKET";
         $lines[] = "Caduca a los 3 días";
         $lines[] = "";
@@ -1065,7 +1065,7 @@ public function viewTicket2($serial) // (Ajusta el nombre de tu función según 
 
             if ($betsComb && $betsComb->count() > 0) {
                 $first = $betsComb->first();
-                $empresa = $this->infoUser()->company ?? 'LOTTUS BETS';
+                $empresa = $this->infoUser()->company ?? 'LOTTUS ANIMALITOS';
                 $fecha = \Carbon\Carbon::parse($first->date_bet)->format('d/m/Y');
                 $hora = \Carbon\Carbon::parse($first->hour_bet)->format('H:i:s');
                 $lottery = \App\Models\Lottery::find($first->lotto_id);
@@ -1176,7 +1176,7 @@ public function viewTicket2($serial) // (Ajusta el nombre de tu función según 
         }
 
         // Lógica estándar para los demás casos
-        $empresa = $this->infoUser()->company ?? 'LOTTUS BETS';
+        $empresa = $this->infoUser()->company ?? 'LOTTUS ANIMALITOS';
         $ticketTxt = '';
         $datos = [];
         $ticketSource = null; // 'Bets' o 'BetsCombination'
@@ -1403,11 +1403,11 @@ public function viewTicket2($serial) // (Ajusta el nombre de tu función según 
 
             // Texto del ticket
             $lines = [];
-            $lines[] = "COPIA";
+            // $lines[] = "COPIA";
             $lines[] = "AGENCIA: {$empresa}";
             $lines[] = "Fecha: {$fecha} Hora: {$hora}";
             $lines[] = "SNº: Sin procesar  NJº: {$nj}";
-            $lines[] = "------------------------";
+            $lines[] = "--------------------------------";
             $awards = 0;
 
             foreach ($grupos as $grupo) {
@@ -1451,13 +1451,13 @@ public function viewTicket2($serial) // (Ajusta el nombre de tu función según 
 
                 $lines[] = "Subtotal: " . $this->formatAmount((float)$grupo['subtotal'], $user['language']);
                 $lines[] = "GANAS X " . (int)$awardValue . " LO APOSTADO";
-                $lines[] = "----------- | -----------";
-                $lines[] = "";
+                $lines[] = "--------------------------------";
+                // $lines[] = "";
             }
 
             $lines[] = "Total Venta: " . $this->formatAmount((float)$totalVenta, $user['language']);
             $lines[] = "Ganancia: " . $this->formatAmount((float)$awards, $user['language']);
-            $lines[] = "________________________";
+            $lines[] = "________________________________";
             $lines[] = "VERIFIQUE SU TICKET";
             $lines[] = "Caduca a los 3 días";
             $lines[] = "";

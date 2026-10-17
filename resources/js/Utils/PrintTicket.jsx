@@ -1,62 +1,8 @@
-import { getImage } from "./GetImages";
+import { getImage, getImageExists } from "./GetImages";
 
-export const handleImprimir = async () => {
+export const handlePrintDirectSimple = async (ticketData, serial, user_id, urlLogo = 'logo-lottus-bw.png') => {
   try {
-    // 1. Solicitar dispositivo USB
-    const device = await navigator.usb.requestDevice({ filters: [] });
 
-    await device.open();
-    if (device.configuration === null) {
-      await device.selectConfiguration(1);
-    }
-
-    // Reclamar la interfaz principal (generalmente es la 0)
-    await device.claimInterface(0);
-
-    // 2. Buscar automáticamente el endpoint de salida correcto (OUT)
-    const intf = device.configuration.interfaces[0];
-    const endpointOut = intf.alternate.endpoints.find(
-      e => e.direction === 'out'
-    );
-
-    if (!endpointOut) {
-      throw new Error('No se encontró un canal de salida (endpoint OUT) para la impresora.');
-    }
-
-    // 3. Preparar comandos ESC/POS básicos
-    const encoder = new TextEncoder();
-    const ESC = '\x1B';
-    const INIT = '\x1B\x40';
-    const CUT = '\x1D\x56\x41\x03'; // Comando de corte de papel
-
-    const contenidoTicket =
-      INIT +
-      ESC + '\x61\x01' + "TICKET DE PRUEBA\n" + // Centrado
-      ESC + '\x61\x00' + "--------------------------------\n" +
-      "Producto 1          $10.00\n" +
-      "Producto 2           $5.00\n" +
-      "--------------------------------\n" +
-      "TOTAL:              $15.00\n\n\n" +
-      CUT;
-
-    const data = encoder.encode(contenidoTicket);
-
-    // 4. Enviar los datos usando el endpoint detectado automáticamente
-    await device.transferOut(endpointOut.endpointNumber, data);
-
-    // Cerrar dispositivo correctamente
-    await device.close();
-
-    alert('¡Ticket impreso con éxito por WebUSB!');
-  } catch (error) {
-    console.error('Error WebUSB:', error);
-    alert('Error al imprimir: ' + error.message);
-  }
-};
-
-
-export const handlePrintDirectSimple = async (ticketData, serial, urlLogo = 'logo-lottus-bw.png') => {
-  try {
     // 1. Consultar dispositivos a los que el navegador ya les dio acceso previamente
     let devices = await navigator.usb.getDevices();
 
@@ -95,9 +41,10 @@ export const handlePrintDirectSimple = async (ticketData, serial, urlLogo = 'log
 
     // 4. Convertir el logo a comandos ESC/POS de mapa de bits
     let logoBytes = null;
-    if (urlLogo) {
+    let urlLogoFinal = getImageExists(user_id, 'logos_client') ? user_id : urlLogo;
+    if (urlLogoFinal) {
       try {
-        logoBytes = await convertirImagenAEscPos(urlLogo);
+        logoBytes = await convertirImagenAEscPos(urlLogoFinal);
       } catch (e) {
         console.warn('No se pudo cargar el logo, se imprimirá solo texto:', e);
       }
@@ -209,9 +156,10 @@ export const handlePrintDirect = async (tickets, urlLogo = 'logo-lottus-bw.png')
 
     // 4. Convertir el logo a comandos ESC/POS de mapa de bits una sola vez antes de iterar
     let logoBytes = null;
-    if (urlLogo) {
+    let urlLogoFinal = getImageExists(tickets[0]?.original?.data[0]?.user_id, 'logos_client') ? tickets[0]?.original?.data[0]?.user_id : urlLogo;
+    if (urlLogoFinal) {
       try {
-        logoBytes = await convertirImagenAEscPos(urlLogo);
+        logoBytes = await convertirImagenAEscPos(urlLogoFinal);
       } catch (e) {
         console.warn('No se pudo cargar el logo, se imprimirá solo texto:', e);
       }

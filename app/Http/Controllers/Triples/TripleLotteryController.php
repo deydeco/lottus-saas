@@ -564,7 +564,7 @@ class TripleLotteryController extends Controller
         });
 
         // Generar ticket en texto plano estilo MybetsController
-        $empresa = "LOTTUS-TRIPLES";
+        $empresa = $this->infoUser()->company ?? 'LOTTUS TRIPLES';
         $fecha = \Carbon\Carbon::parse($ticket->created_at)->format('d/m/Y');
         $hora  = \Carbon\Carbon::parse($ticket->created_at)->format('H:i:s');
         $sn = $ticket->ticket_code;
@@ -616,7 +616,7 @@ class TripleLotteryController extends Controller
         $lines[] = "AGENCIA: {$empresa}";
         $lines[] = "Fecha: {$fecha} Hora: {$hora}";
         $lines[] = "SNº: {$sn} TNº: {$tn} NJº: {$nj}";
-        $lines[] = "------------------------";
+        $lines[] = "--------------------------------";
         // Ordenar los grupos para mostrar lotería y horario juntos
         $grupos = array_values($jugadasPorGrupo);
         usort($grupos, function($a, $b) {
@@ -670,12 +670,12 @@ class TripleLotteryController extends Controller
                 $cont++;
             }
             $lines[] = "Subtotal: " . $this->formatAmount($grupo['subtotal'], $user['language']);
-            $lines[] = "----------- | -----------";
-            $lines[] = "";
+            $lines[] = "--------------------------------";
+            // $lines[] = "";
         }
         $lines[] = "Total Venta: " . $this->formatAmount($totalVenta, $user['language']);
         $lines[] = "Ganancia: " . $this->formatAmount($awards, $user['language']);
-        $lines[] = "________________________";
+        $lines[] = "________________________________";
         $lines[] = "VERIFIQUE SU TICKET";
         $lines[] = "Caduca a los 3 días";
         $lines[] = "";
