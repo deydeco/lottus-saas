@@ -7,6 +7,7 @@ import TextInput from '@/Components/TextInput';
 import Alert from '@/Components/Alert';
 import Processing from '@/Components/Processing';
 import { fixNumber } from "@/Utils/Formats";
+import { getImage } from '@/Utils/GetImages';
 import { useTranslation } from '../../../../TranslationContext';
 
 export default function AnimalCombination({ lottery, folder, finalSelectionCombination, idLotto, onReloadCallBet, handleCheckAllCombination, betsTemp /*, setCheckedDraws*/ }) {
@@ -297,7 +298,8 @@ export default function AnimalCombination({ lottery, folder, finalSelectionCombi
                       <div className='bg-white rounded-full block justify-center w-[100%] px-0 text-[10px] truncate'>{animal.name}
                       </div>
                       <img
-                        src={`${baseUrl}/${String(animal.number).replace(/\s+/g, '')}.png`}
+                        // src={`${baseUrl}/${String(animal.number).replace(/\s+/g, '')}.png`}
+                        src={getImage(animal.number, folder)}
                         alt={animal.name || animal.number}
                       />
                       <div className='flex justify-center items-end'>

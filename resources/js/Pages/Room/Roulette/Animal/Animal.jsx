@@ -12,6 +12,7 @@ import { useTranslation } from '../../../../TranslationContext';
 import { formatAmount } from "@/Utils/Formats";
 import CopyTicket from "./Utils/CopyTicket";
 import { Button } from '@headlessui/react';
+import { getImage } from '@/Utils/GetImages';
 
 export default function Animal({ lottery, folder, finalSelection, idLotto, onReloadCallBet, minMaxAmount /*, setCheckedDraws*/ }) {
   const { t, language } = useTranslation();
@@ -644,7 +645,8 @@ export default function Animal({ lottery, folder, finalSelection, idLotto, onRel
                       <div className='bg-white rounded-full block justify-center w-[100%] px-0 text-[10px] truncate'>{animal.name}
                       </div>
                       <img
-                        src={`${baseUrl}/${String(animal.number).replace(/\s+/g, '')}.png`}
+                        // src={`${baseUrl}/${String(animal.number).replace(/\s+/g, '')}.png`}
+                        src={getImage(animal.number, folder)}
                         alt={animal.name || animal.number}
                         // className={!animal.active ? 'opacity-30 rounded-full': ''}
                       />
