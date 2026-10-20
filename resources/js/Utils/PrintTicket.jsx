@@ -123,7 +123,7 @@ export const handleForgetAllDevices = async () => {
   }
 };
 
-export const handlePrintDirect = async (tickets, urlLogo = 'logo-lottus-bw.png') => {
+export const handlePrintDirect = async (tickets, user_id, urlLogo = 'logo-lottus-bw.png') => {
 
   try {
     // 1. Consultar dispositivos a los que el navegador ya les dio acceso previamente
@@ -153,9 +153,9 @@ export const handlePrintDirect = async (tickets, urlLogo = 'logo-lottus-bw.png')
 
     const encoder = new TextEncoder();
 
-    // 4. Convertir el logo a comandos ESC/POS de mapa de bits una sola vez antes de iterar
+    // 4. Convertir el logo a comandos ESC/POS de mapa de bits
     let logoBytes = null;
-    let urlLogoFinal = getImageExists(tickets[0]?.original?.data[0]?.user_id, 'logos_client') ? tickets[0]?.original?.data[0]?.user_id : urlLogo;
+    let urlLogoFinal = getImageExists(user_id, 'logos_client') ? user_id : urlLogo;
     if (urlLogoFinal) {
       try {
         logoBytes = await convertirImagenAEscPos(urlLogoFinal);

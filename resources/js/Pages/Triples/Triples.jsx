@@ -6,7 +6,7 @@ import {
   TimerOff
 } from 'lucide-react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import { Head } from '@inertiajs/react';
+import { Head, usePage } from '@inertiajs/react';
 import { useTranslation } from '@/TranslationContext';
 import { getImage } from "@/Utils/GetImages";
 import { formatAmount } from "@/Utils/Formats";
@@ -725,7 +725,7 @@ function SearchManageTicketModalContent({
 
 export default function TripleLotteriesApp() {
   const { t, language } = useTranslation();
-
+  const user = usePage().props.auth.user;
   // Dynamic States from Server
   const [tripleLotteries, setTripleLotteries] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -993,7 +993,7 @@ export default function TripleLotteriesApp() {
       };
 
       const response = await axios.post('/triple-lotteries/tickets', payload);
-      handlePrintDirect(response.data.ticketsPrint);
+      handlePrintDirect(response.data.ticketsPrint, user.id);
       setNotify({
         status: true,
         type: 'success',
