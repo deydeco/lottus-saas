@@ -24,6 +24,7 @@ use App\Http\Controllers\DownloadImagesController;
 use App\Http\Controllers\NotificationsExternalController;
 use App\Http\Controllers\Triples\TripleLotteryController;
 use App\Http\Controllers\Triples\TripleResultController;
+use App\Http\Controllers\TicketLogoController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -76,6 +77,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Route::get('/withdrawal', function () {
     //     return Inertia::render('Withdrawal/Withdrawal');
     // })->name('withdrawal');
+
+    Route::get('/configuration', function () {
+        return Inertia::render('Tickets/UploadLogo');
+    })->name('configuration');
 
     Route::get('/room', function () {
         return Inertia::render('Room/Room');
@@ -227,6 +232,8 @@ Route::middleware('auth')->group(function () {
 
     /*Descargar magenes de loterias*/
     Route::get('/images/download', [DownloadImagesController::class, 'downloadAnimalImages']);
+    /*Transformar logo de ticket*/
+    Route::post('/ticket/centrar-logo', [TicketLogoController::class, 'centrarLogo']);
 
     /*Triples*/
     Route::middleware('auth:sanctum')->prefix('triple-lotteries')->group(function () {

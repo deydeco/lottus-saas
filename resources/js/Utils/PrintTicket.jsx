@@ -2,7 +2,6 @@ import { getImage, getImageExists } from "./GetImages";
 
 export const handlePrintDirectSimple = async (ticketData, serial, user_id, urlLogo = 'logo-lottus-bw.png') => {
   try {
-
     // 1. Consultar dispositivos a los que el navegador ya les dio acceso previamente
     let devices = await navigator.usb.getDevices();
 
@@ -57,7 +56,7 @@ export const handlePrintDirectSimple = async (ticketData, serial, user_id, urlLo
     let logoHeaderBytes = new Uint8Array(0);
     if (logoBytes) {
       const centerAlign = encoder.encode('\x1B\x61\x01'); // Centrar logo
-      const lineFeed = encoder.encode('\n\n');          // Espacio limpio debajo del logo
+      const lineFeed = encoder.encode('\n');          // Espacio limpio debajo del logo
 
       logoHeaderBytes = new Uint8Array(centerAlign.length + logoBytes.length + lineFeed.length);
       logoHeaderBytes.set(centerAlign, 0);
@@ -178,7 +177,7 @@ export const handlePrintDirect = async (tickets, urlLogo = 'logo-lottus-bw.png')
         let logoHeaderBytes = new Uint8Array(0);
         if (logoBytes) {
           const centerAlign = encoder.encode('\x1B\x61\x01'); // Centrar
-          const lineFeed = encoder.encode('\n\n');          // Espacio limpio antes del texto
+          const lineFeed = encoder.encode('\n');          // Espacio limpio antes del texto
 
           logoHeaderBytes = new Uint8Array(centerAlign.length  +  logoBytes.length + lineFeed.length);
           logoHeaderBytes.set(centerAlign, 0);
@@ -307,74 +306,6 @@ export const handlePrintDirectQR = async (tickets) => {
   }
 };
 
-export const handlePrintDirectLogo = async (tickets, urlLogo = 'logo-lottus-bw.png') => {
-  try {
-    let devices = await navigator.usb.getDevices();
-    let device = devices.find(d => d.productName?.includes('POS') || d.productName?.includes('Printer') || true);
-
-    if (!device) {
-      device = await navigator.usb.requestDevice({ filters: [] });
-    }
-
-    await device.open();
-    if (device.configuration === null) {
-      await device.selectConfiguration(1);
-    }
-    await device.claimInterface(0);
-
-    const intf = device.configuration.interfaces[0];
-    const endpointOut = intf.alternate.endpoints.find(e => e.direction === 'out');
-
-    if (!endpointOut) {
-      throw new Error('No se encontró el canal de salida de la impresora.');
-    }
-
-    const encoder = new TextEncoder();
-
-    // 1. Convertir el logo a comandos ESC/POS una sola vez antes de iterar
-    let logoBytes = null;
-    if (urlLogo) {
-      try {
-        logoBytes = await convertirImagenAEscPos(urlLogo);
-      } catch (e) {
-        console.warn('No se pudo cargar el logo, se imprimirá solo texto:', e);
-      }
-    }
-
-    // 2. Iterar sobre los tickets
-    for (const item of tickets) {
-      const textoTicket = item?.original?.ticket;
-
-      if (textoTicket) {
-        // Inicializar impresora
-        await device.transferOut(endpointOut.endpointNumber, encoder.encode('\x1B\x40'));
-
-        // Si tenemos el logo procesado, lo enviamos centrado primero
-        if (logoBytes) {
-          // Comando para alinear al centro: ESC a 1
-          await device.transferOut(endpointOut.endpointNumber, encoder.encode('\x1B\x61\x01'));
-          // Enviar los bytes de la imagen
-          await device.transferOut(endpointOut.endpointNumber, logoBytes);
-          // Salto de línea pequeño después del logo
-          await device.transferOut(endpointOut.endpointNumber, encoder.encode('\n'));
-        }
-
-        // Enviar el contenido del ticket y comando de corte
-        const contenidoTicket = `\x1B\x61\x00${textoTicket}\n\n\n\x1D\x56\x41\x03`;
-        await device.transferOut(endpointOut.endpointNumber, encoder.encode(contenidoTicket));
-
-        await new Promise(resolve => setTimeout(resolve, 500));
-      }
-    }
-
-    await device.close();
-    console.log('¡Tickets con logo impresos con éxito!');
-  } catch (error) {
-    console.error('Error al imprimir:', error);
-    alert('Error al imprimir: ' + error.message);
-  }
-};
-
 const convertirImagenAEscPos = async (urlImagen) => {
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -385,7 +316,7 @@ const convertirImagenAEscPos = async (urlImagen) => {
       const canvas = document.createElement('canvas');
       const ctx = canvas.getContext('2d');
 
-      const maxWidth = 128; // Ancho exacto para POS-58
+      const maxWidth = '100%'; // Ancho exacto para POS-58
       let width = img.width;
       let height = img.height;
 

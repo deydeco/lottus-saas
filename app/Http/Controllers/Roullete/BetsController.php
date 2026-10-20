@@ -281,71 +281,84 @@ class BetsController extends Controller
             $table = 'Bets';
             $validated = $request->validated();
             $userId = Auth::user()->id;
-            $betsTemp = BetsTemp::where('user_id', $userId)->get();
 
-            // Calcular el monto total de todas las apuestas
+            // Solo obtenemos las columnas que realmente se utilizan
+            $betsTemp = BetsTemp::where('user_id', $userId)
+                        ->select(
+                            'id', 'lotto_id', 'draw_id', 'draw', 'number', 'name', 'amount', 'date_bet', 'hour_bet'
+                        )->get();
+
+            // Calcular el monto total de todas las apuestas (ya solicitado a la BD en la consulta previa)
             $betsAmount = $betsTemp->sum('amount');
             $wallet = new WalletController;
             $verifyBalance = $wallet->verifyBalance(['amount' => $betsAmount]);
             $data = $verifyBalance->getData();
 
-            // if (!$data->success) {
-            //     return response()->json([
-            //         'success' => false,
-            //         'message' => 'The balance is not sufficient to place the bet.',
-            //         'bet' => $betsTemp,
-            //         'amountBet' => $data->discount ?? 0,
-            //     ]);
-            // }
-
             // Agrupar apuestas por lotería (lotto_id)
             $betsByLottery = $betsTemp->groupBy('lotto_id');
 
             return DB::transaction(function () use ($betsByLottery, $userId, $wallet, $betsTemp, $betsAmount) {
-
                 $allLastBets = [];
                 $allTicketsData = [];
                 $totalAmount = 0;
 
+                // Pre-generamos todos los tickets y serials para evitar múltiples consultas y colisiones
+                $ticketsSerials = [];
                 foreach ($betsByLottery as $lottoId => $betsGroup) {
-                    // Generar ticket y serial por cada lotería
-                    $ticket = $this->ticket('Bets');
-                    $serial = $this->serial('Bets');
+                    $ticketsSerials[$lottoId] = [
+                        'ticket' => $this->ticket('Bets'),
+                        'serial' => $this->serial('Bets'),
+                        'amount' => $betsGroup->sum('amount')
+                    ];
+                }
 
-                    // Calcular el monto para este ticket/lotería
-                    $lottoAmount = $betsGroup->sum('amount');
+                // Construcción de todos los registros para el insert masivo
+                $now = now();
+                $allRegisters = [];
+                foreach ($betsByLottery as $lottoId => $betsGroup) {
+                    $ticket = $ticketsSerials[$lottoId]['ticket'];
+                    $serial = $ticketsSerials[$lottoId]['serial'];
+                    $lottoAmount = $ticketsSerials[$lottoId]['amount'];
                     $totalAmount += $lottoAmount;
 
-                    // Registrar todas las apuestas de esta lotería
                     foreach ($betsGroup as $bet) {
-                        $register = [
-                            'lotto_id' => $bet->lotto_id,
-                            'draw_id' => $bet->draw_id,
-                            'draw' => $bet->draw,
-                            'number' => $bet->number,
-                            'name' => $bet->name,
-                            'amount' => $bet->amount,
-                            'date_bet' => $bet->date_bet,
-                            'hour_bet' => $bet->hour_bet,
-                            'user_id' => $userId,
-                            'serial' => $serial,
-                            'nticket' => $ticket,
-                            'prize' => 0,
-                            'award' => 0,
+                        $allRegisters[] = [
+                            'lotto_id'   => $bet->lotto_id,
+                            'draw_id'    => $bet->draw_id,
+                            'draw'       => $bet->draw,
+                            'number'     => $bet->number,
+                            'name'       => $bet->name,
+                            'amount'     => $bet->amount,
+                            'date_bet'   => $bet->date_bet,
+                            'hour_bet'   => $bet->hour_bet,
+                            'user_id'    => $userId,
+                            'serial'     => $serial,
+                            'nticket'    => $ticket,
+                            'prize'      => 0,
+                            'award'      => 0,
+                            'created_at' => $now,
+                            'updated_at' => $now
                         ];
-                        Bets::create($register);
                     }
 
-                    $lastBet = Bets::where('serial', $serial)->get();
-                    $allLastBets[] = $lastBet;
-
-                    // Guardar información del ticket y serial generado
                     $allTicketsData[] = [
                         'serial' => $serial,
                         'ticket' => $ticket,
                         'amount' => $lottoAmount,
                         'lotto_id' => $lottoId,
                     ];
+                }
+
+                // Insert masivo (optimiza dramáticamente los tiempos frente a inserto individual por foreach)
+                if (!empty($allRegisters)) {
+                    Bets::insert($allRegisters);
+                }
+
+                // Recuperamos las apuestas insertadas por seriales generados, optimizado con whereIn
+                $serials = array_column($allTicketsData, 'serial');
+                $lastBetsGrouped = Bets::whereIn('serial', $serials)->get()->groupBy('serial');
+                foreach ($serials as $serial) {
+                    $allLastBets[] = $lastBetsGrouped->get($serial, collect());
                 }
 
                 // Realizar un solo descuento por el monto total apostado
@@ -375,8 +388,12 @@ class BetsController extends Controller
 
                     $ticketPrint = [];
                     $viewTicket = new MybetsController;
-                    // Notifica por separado cada ticket/lotería
                     $notification = new NotificationsController;
+
+                    // Instanciamos controllers pesados solo una vez
+                    $registerTransaction = new OperatorTransactionController;
+                    $notifyTelegram = new NotificationsExternalController;
+
                     foreach ($allTicketsData as $ticketData) {
 
                         $ticketPrint[] = $viewTicket->viewTicket2((string) $ticketData['serial']);
@@ -392,7 +409,6 @@ class BetsController extends Controller
                         $notification->createNotification($notify);
 
                         // Registrar transacción de operador individual por cada ticket
-                        $registerTransaction = new OperatorTransactionController;
                         $transactionData = [
                             'type'             => 'sale',
                             'payment_method'   => 'cash',
@@ -403,17 +419,13 @@ class BetsController extends Controller
                         $registerTransaction->addSaleOperator($transactionData, Auth::user());
 
 
-                        $message = [
-                            'type' => 'bets',
-                            'type_bets' => 'Animalitos (Apuestas simples)',
-                            'amount' => $this->formatAmount($ticketData['amount'], $language),
-                            'serial' => $ticketData['serial']];
-                            $notifyTelegram = new NotificationsExternalController;
-                            $notifyTelegram->sendAlertTelegram($message);
-
-
+                        // $message = [
+                        //     'type' => 'bets',
+                        //     'type_bets' => 'Animalitos (Apuestas simples)',
+                        //     'amount' => $this->formatAmount($ticketData['amount'], $language),
+                        //     'serial' => $ticketData['serial']];
+                        // $notifyTelegram->sendAlertTelegram($message);
                     }
-
 
                     return response()->json([
                         'success' => true,
@@ -939,13 +951,13 @@ class BetsController extends Controller
 
 
                     $language = Auth::user()->language;
-                    $message = [
-                        'type' => 'bets',
-                        'type_bets' => 'Animalitos (Apuesta combinada)',
-                        'amount' => $this->formatAmount($totalRequiredAmount, $language),
-                        'serial' => $serials[0]];
-                        $notifyTelegram = new NotificationsExternalController;
-                        $notifyTelegram->sendAlertTelegram($message);
+                    // $message = [
+                    //     'type' => 'bets',
+                    //     'type_bets' => 'Animalitos (Apuesta combinada)',
+                    //     'amount' => $this->formatAmount($totalRequiredAmount, $language),
+                    //     'serial' => $serials[0]];
+                    //     $notifyTelegram = new NotificationsExternalController;
+                    //     $notifyTelegram->sendAlertTelegram($message);
 
                     $viewTicket = new MybetsController;
                     $ticketPrint[] = $viewTicket->viewTicket2((string) $serials[0]);

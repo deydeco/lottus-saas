@@ -424,6 +424,13 @@ export default function AuthenticatedLayout({ header, children, className = '', 
                     </ResponsiveNavLink>
 
                     <ResponsiveNavLink
+                      href={route('configuration')}
+                      active={route().current('configuration')}
+                    >
+                      {t("Configure ticket")}
+                    </ResponsiveNavLink>
+
+                    <ResponsiveNavLink
                       href={route('faq')}
                       active={route().current('faq')}
                     >
