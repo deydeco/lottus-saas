@@ -159,6 +159,8 @@ export default function LogoTicketUploader() {
             onChange={(e) => setAnchoPapel(Number(e.target.value))}
             style={styles.select}
           >
+            <option value={184}>{t("28 mm (184 dots)")}</option>
+            <option value={288}>{t("43 mm (288 dots)")}</option>
             <option value={384}>{t("58 mm (384 dots)")}</option>
             <option value={576}>{t("80 mm (576 dots)")}</option>
           </select>

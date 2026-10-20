@@ -509,7 +509,7 @@ export default function Animal({ lottery, folder, finalSelection, idLotto, onRel
             <div className="bg-green-50 shadow-xl sm:rounded-b-lg p-6 mt-0">
               <Processing show={processing} className="" context={`${t('Processing')}...`} classContext='font-bold' />
               <div className="xl:text-xl text-md font-bold mb-1 border-b text-indigo-600">
-                <div className="hidden">{t("Numbers")} ({animals.length})</div>
+                {/* <div className="hidden">{t("Numbers")} ({animals.length})</div> */}
                 <div className="bg-white mb-4 px-1 rounded-md flex justify-between">
                   <TextInput
                     id="copy_play"
@@ -626,10 +626,11 @@ export default function Animal({ lottery, folder, finalSelection, idLotto, onRel
                   {animals.map((animal) => (
                     <div
                       key={animal.id}
-                      className={`${drawsSelected.length === 0 || !animal.active ? 'cursor-not-allowed' : 'cursor-pointer transition duration-300 hover:shadow-lg transform hover:scale-[1.1] hover:z-20'} p-1 w-[80px] h-[120px] bg-white rounded-xl shadow-md text-center
+                      className={`${drawsSelected.length === 0  ? 'cursor-not-allowed' : 'cursor-pointer transition duration-300 hover:shadow-lg transform hover:scale-[1.1] hover:z-20'} p-1 w-[80px] h-[120px] bg-white rounded-xl shadow-md text-center
               ${animal.color === 'red' ? 'border-red-200' : animal.color === 'black' ? 'border-gray-200' : 'border-green-200'} border-2`}
                       onClick={() => {
-                        if (drawsSelected.length > 0 && animal.active) selectAnimal(animal.number);
+                        selectAnimal(animal.number);
+                        // if (drawsSelected.length > 0 && animal.active) selectAnimal(animal.number);
                       }}
                       role="button"
                       tabIndex={drawsSelected.length > 0 ? 0 : undefined}
@@ -645,7 +646,7 @@ export default function Animal({ lottery, folder, finalSelection, idLotto, onRel
                       <img
                         src={`${baseUrl}/${String(animal.number).replace(/\s+/g, '')}.png`}
                         alt={animal.name || animal.number}
-                        className={!animal.active ? 'opacity-30 rounded-full': ''}
+                        // className={!animal.active ? 'opacity-30 rounded-full': ''}
                       />
                       <div className='flex justify-center items-center'>
                         <span className={`w-[20px] h-[20px] font-bold bg-gray-100 border-2 border-gray-200 p-[1px] rounded-full text-xs text-gray-800`}>{animal.number}</span>

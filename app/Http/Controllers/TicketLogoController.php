@@ -10,7 +10,7 @@ class TicketLogoController extends Controller
     {
         $request->validate([
             'logo' => 'required|image|mimes:jpeg,png,jpg,gif|max:2048',
-            'ancho_papel' => 'nullable|integer|in:384,576'
+            'ancho_papel' => 'nullable|integer|in:184,288,384,576'
         ]);
 
         try {
