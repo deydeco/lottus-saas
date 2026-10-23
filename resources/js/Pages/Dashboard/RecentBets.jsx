@@ -128,7 +128,7 @@ export default function RecentBets({ dataBets, dataLottery }) {
                 {t('Amount')}: <span className="font-semibold text-gray-700">{formatAmount(bet.amount, language)}</span>
               </div>
               <div className="text-[11px] text-gray-400 mt-0.5 truncate">
-                {bet.prize > 0 && (
+                {bet.prize !== 3 && (
                   <>
                     {bet.status ? t('Prize') : t('Potential Prize')}: <span className={bet.status === 1 ? 'text-emerald-600 font-bold' : 'font-medium'}>
                       {formatAmount(bet.prize, language)}
@@ -145,7 +145,7 @@ export default function RecentBets({ dataBets, dataLottery }) {
                   <span>{t('View ticket')}</span>
                 </button>
                 <div className="flex sm:flex-col items-end justify-between sm:justify-center w-full sm:w-auto gap-2 border-t sm:border-t-0 pt-2 sm:pt-0 border-gray-50 min-w-[96px] sm:min-w-0">
-                  { bet.canceled  ? getStatusBadge('canceled'): getStatusBadge(bet.status === 1 ? 'won' : (bet.status === 0) ? 'pending' : (bet.status === 3) ? 'winner-pending' : 'finalized')}
+                  { bet.details[0].type === 'combination' && bet.prize === 3 ? getStatusBadge('finalized') : bet.canceled  ? getStatusBadge('canceled'): getStatusBadge(bet.status === 1 ? 'won' : (bet.status === 0) ? 'pending' : (bet.status === 3) ? 'winner-pending' : 'finalized')}
                 </div>
               </div>
             </div>

@@ -19,5 +19,6 @@ class BetsCombination extends Model
         'paid',
         'award',
         'prize',
+        'base_amount_factor',
     ];
 }

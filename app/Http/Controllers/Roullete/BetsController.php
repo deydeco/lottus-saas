@@ -18,6 +18,8 @@ use App\Models\BetsCombinationTemp;
 use App\Models\BetsCombination;
 use App\Models\Animal;
 use App\Models\Draw;
+use App\Models\LotteryConfigurationUser;
+use App\Models\ConfigurationBetsCombination;
 use Illuminate\Support\Facades\Auth;
 use App\Traits\UtilsTrait;
 use App\Models\Configuration;
@@ -38,6 +40,11 @@ class BetsController extends Controller
 
         foreach ($configRows as $row) {
             $this->configuration[$row->action] = $row->value_numeric;
+        }
+        $userId = Auth::user()->id;
+        $lotto = LotteryConfigurationUser::where('user_id', $userId)->get();
+        foreach ($lotto as $key => $lot) {
+            $this->ensureBetsCombinationConfigForUser($userId, $lot->lotteries_id);
         }
     }
 
@@ -843,7 +850,18 @@ class BetsController extends Controller
                         $combinationAll[] = $comb;
                     }
                 }
-                $amountToSave = $factorProducto * $this->config(['AMOUNT_BETS_COMBINATION'])->value_numeric;
+
+                // $amountToSave = $factorProducto * $this->config(['AMOUNT_BETS_COMBINATION'])->value_numeric;
+                $totalAnimals = Animal::where('lotto_id', $lottoKey)->get()->count();
+                $baseAmountDefault = $this->config(['AMOUNT_BETS_COMBINATION'])->value_numeric;
+                $baseAmount = match ($totalAnimals) {
+                    57      => 0.15,
+                    77      => 0.1,
+                    101     => 0.05,
+                    default => $baseAmountDefault,
+                };
+
+                $amountToSave = $factorProducto * $baseAmount;
 
                 $finalGroupedBets[$lottoKey] = [
                     'combination' => $combinationAll,
@@ -874,8 +892,10 @@ class BetsController extends Controller
 
                 $rawSerialBase = $this->serial($table);
                 $serialBase = 'CB-' . $rawSerialBase;
-
                 $i = 1;
+
+                $cbc = ConfigurationBetsCombination::where('lotto_id', $finalGroupedBets[array_key_first($finalGroupedBets)]['lotto_id'])->first();
+
                 foreach ($finalGroupedBets as $lotto) {
                     $serial = $serialBase . ($i > 1 ? '-' . $i : '-1');
                     $ticket = $this->ticket($table);
@@ -890,6 +910,7 @@ class BetsController extends Controller
                         'user_id'     => $userId,
                         'serial'      => $serial,
                         'nticket'     => $ticket,
+                        'base_amount_factor'     => $cbc->base_amount_factor,
                     ];
                     $created = BetsCombination::create($register);
                     $lastBets[] = $created;
@@ -1158,5 +1179,53 @@ class BetsController extends Controller
             'message' => 'Ticket cancelado correctamente.',
         ]);
     }
+
+    /**
+     * Verifica si el usuario ya posee un registro en configuration_bets_combination para el lotto_id dado.
+     * Si no lo posee, crea un registro con los valores por defecto basados en la migración.
+     *
+     * @param int $userId
+     * @param int $lottoId
+     * @return void
+     */
+    protected function ensureBetsCombinationConfigForUser($userId, $lottoId)
+    {
+        // Se asume que existe un modelo ConfigurationBetsCombination correspondiente a la tabla.
+        $countNumbers = \DB::table('animals')
+            ->where('lotto_id', $lottoId)
+            ->count();
+
+        $baseAmountDefault = $betsAmount = $this->configuration['AMOUNT_BETS_COMBINATION'];
+
+        $baseAmount = match ($countNumbers) {
+            57      => 0.15,
+            77      => 0.1,
+            101     => 0.05,
+            default => (float)$baseAmountDefault,
+        };
+
+        $exists = \DB::table('configuration_bets_combination')
+            ->where('user_id', $userId)
+            ->where('lotto_id', $lottoId)
+            ->exists();
+
+        if (!$exists) {
+            \DB::table('configuration_bets_combination')->insert([
+                'user_id'              => $userId,
+                'lotto_id'             => $lottoId,
+                'base_amount_factor'    => $baseAmount ?? 0.25,   // por defecto (ver migración)
+                'amount_award_base'     => 50,     // por defecto
+                'percentage_home'       => 10,     // por defecto
+                'percentage4'           => 0,      // por defecto
+                'percentage5'           => 30,     // por defecto
+                'percentage6'           => 60,     // por defecto
+                'active'                => 1,      // por defecto
+                'numbers'               => $countNumbers ?? 38,      // por defecto
+                'created_at'            => now(),
+                'updated_at'            => now(),
+            ]);
+        }
+    }
+
 
 }

@@ -6,6 +6,7 @@ use Illuminate\Console\Command;
 use App\Models\BetsCombination;
 use App\Models\WinningNumber;
 use App\Models\WinnerBetsCombination;
+use App\Models\ConfigurationBetsCombination;
 use Carbon\Carbon;
 use App\Traits\UtilsTrait;
 
@@ -122,6 +123,7 @@ class WinningPoolsTickets extends Command
         $win4 = 0;
         $win5 = 0;
         $win6 = 0;
+
         foreach ($myTicket as $userId => $tickets) {
             foreach ($tickets as $serial => $total_combinations) {
                 if ($total_combinations >= 5) {
@@ -277,9 +279,10 @@ class WinningPoolsTickets extends Command
         $this->info('Monto jugado: ' .  $betAccumulated);
 
         // Distribuciones originales
-        $ark     = $totalToDistribute * 0.20;
-        $prize6  = $totalToDistribute * 0.60;
-        $prize5  = $totalToDistribute * 0.20;
+        $cbc = ConfigurationBetsCombination::where('lotto_id', $lottoId)->first();
+        $ark     = $totalToDistribute * ($cbc->percentage_home / 100);
+        $prize6  = $totalToDistribute * ($cbc->percentage6 / 100);
+        $prize5  = $totalToDistribute * ($cbc->percentage5 / 100);
 
         $winners6 = $ticketBetwinner['win6'];
         $winners5 = $ticketBetwinner['win5'];
@@ -293,13 +296,13 @@ class WinningPoolsTickets extends Command
             [
                 'winners' => $winners6,
                 'pool'    => &$pool6,
-                'percent' => 0.60,
+                'percent' => ($cbc->percentage6 / 100),
                 'name'    => '6',
             ],
             [
                 'winners' => $winners5,
                 'pool'    => &$pool5,
-                'percent' => 0.20,
+                'percent' => ($cbc->percentage5 / 100),
                 'name'    => '5',
             ],
         ];
@@ -324,7 +327,7 @@ class WinningPoolsTickets extends Command
         if ($totalWinners == 1) {
             foreach ($levels as &$level) {
                 if ($level['winners'] > 0) {
-                    $totalPrize = $totalToDistribute * 0.80;
+                    $totalPrize = $totalToDistribute * (($cbc->percentage5 / 100)+($cbc->percentage6 / 100));
                     $level['pool'] = $totalPrize;
                 } else {
                     $level['pool'] = 0;
@@ -340,7 +343,7 @@ class WinningPoolsTickets extends Command
         $this->info('Premio para cada ganador con 6 aciertos: ' . $awardPerWin6 . ' - Nº de ganadores: ' . $winners6);
         $this->info('Premio para cada ganador con 5 aciertos: ' . $awardPerWin5 . ' - Nº de ganadores: ' . $winners5);
         $this->info('Premio 100%: ' . $totalToDistribute);
-        $this->info('Premio 20% ARCA: ' . $ark);
+        $this->info('Premio 10% ARCA: ' . $ark);
         $this->info('Premio 5 aciertos: ' . $pool5);
         $this->info('Premio 6 aciertos: ' . $pool6);
 

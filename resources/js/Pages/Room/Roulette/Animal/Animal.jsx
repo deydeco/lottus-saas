@@ -8,7 +8,7 @@ import Alert from '@/Components/Alert';
 import SecondaryButton from '@/Components/SecondaryButton';
 import ModalCustom from '@/Components/ModalCustom';
 import Processing from '@/Components/Processing';
-import { useTranslation } from '../../../../TranslationContext';
+import { useTranslation } from '@/TranslationContext';
 import { formatAmount } from "@/Utils/Formats";
 import CopyTicket from "./Utils/CopyTicket";
 import { Button } from '@headlessui/react';

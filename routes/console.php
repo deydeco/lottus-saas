@@ -59,5 +59,5 @@ Schedule::command('app:check-winners')
 
 Schedule::command('app:winning-pools-tickets')
     ->cron('15 18-22 * * *') // Cada 30 minutos, comenzando a las xx:15 y xx:45
-    ->between('18:00', '23:00') // Limita el rango de 6:15pm a 10:15pm
+    ->between('20:00', '23:00') // Limita el rango de 8:15pm a 11:15pm
     ->timezone('America/Caracas');
