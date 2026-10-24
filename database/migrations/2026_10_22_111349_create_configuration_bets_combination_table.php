@@ -27,6 +27,7 @@ return new class extends Migration
             $table->decimal('percentage6', 12, 2)->default(60)->comment('Porcentaje de deduccion o premio para aciertos con 6 jugadas');
             $table->integer('active')->default(1);
             $table->integer('numbers')->default(38)->comment('Cantidad de numeros por loterias');
+            $table->string('note', 500)->nullable()->comment('Agregar nota relacionada a la configuracion personalizada');
             $table->index(
                 ['lotto_id', 'user_id'],
                 'cbc_lotto_user_idx'

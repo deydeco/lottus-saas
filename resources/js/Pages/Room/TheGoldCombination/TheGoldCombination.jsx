@@ -10,7 +10,7 @@ import BetsCombination from '@/Pages/Room/Roulette/Animal/BetsCombination';
 import TodayBets from '@/Pages/Plays/TodayBets';
 import Section from '@/Components/Section';
 import { useDrawsSelection } from './../Actions/useDrawsSelection';
-import { useTranslation } from '../../../TranslationContext';
+import { useTranslation } from '@/TranslationContext';
 import SecondaryButton from '@/Components/SecondaryButton';
 import ModalCustom from "@/Components/ModalCustom";
 import { getImage  } from "@/Utils/GetImages";
@@ -298,15 +298,21 @@ export default function TheGoldCombination() {
   return (
     <AuthenticatedLayout
       header={
-        <h2 className="text-xl font-bold leading-tight text-yellow-700" style={{ textShadow: '1px 1px 16px rgba(0,0,0,0.5)' }}>
+        <h2 className="text-xl font-bold leading-tight text-white  md:text-yellow-700" style={{ textShadow: '1px 1px 8px rgba(0,0,0,0.8)' }}>
 
-          <FontAwesomeIcon icon='shield-dog' className='text-2xl' /> {t("The gold combination")}
-          <Link href={route('room')}>
-            <SecondaryButton className='float-end'>
-              <FontAwesomeIcon icon='shield-dog' className='text-cyan-700 me-2 text-lg' /> {t('Little animals')}
+          <FontAwesomeIcon icon='shield-dog' className='text-2xl text-yellow-700' /> {t("The gold combination")}
+
+          <Link href={route('bets-config-manager')}>
+            <SecondaryButton className='float-end ms-3'>
+              <FontAwesomeIcon icon='gears' className='text-gray-700 md:me-2 me-auto text-lg' /> <span className='hidden md:flex'>{t('Configuration')}</span>
             </SecondaryButton>
           </Link>
-          {/* <Link href={route('parlay')}><SecondaryButton className='float-end mr-4'>{t('Parlay')}</SecondaryButton></Link> */}
+
+          <Link href={route('room')}>
+            <SecondaryButton className='float-end'>
+              <FontAwesomeIcon icon='shield-dog' className='text-cyan-700 md:me-2 me-auto text-lg' /> <span className='hidden md:flex'>{t('Little animals')}</span>
+            </SecondaryButton>
+          </Link>
         </h2>
       }
       bgImage='banner_selva_right_animals'

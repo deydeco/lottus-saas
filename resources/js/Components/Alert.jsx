@@ -6,6 +6,7 @@ export default function Alert({
   value,
   className = '',
   title = '',
+  widthTitleBody = '',
   typeTitle = null,
   children,
   ...props
@@ -51,7 +52,7 @@ export default function Alert({
       className={className}
     >
       {title && (
-        <div className={`!max-w-[360px] text-[13px] font-semibold -inset-10 text-center flex items-center justify-items-stretch ${typeBarTitle} text-blue-950 py-2 rounded-ss-md rounded-se-md shadow-md shadow-blue-200`}>
+        <div className={`max-w-[360px] text-[13px] font-semibold -inset-10 text-center flex items-center justify-items-stretch ${typeBarTitle} text-blue-950 py-2 rounded-ss-md rounded-se-md shadow-md shadow-blue-200 ${widthTitleBody}`}>
           {typeBarTitle && (
             <span className="inline-block ml-2 -mb-1">
               <FontAwesomeIcon icon={typeIcon} className={typeIconColor} />
@@ -63,7 +64,7 @@ export default function Alert({
         </div>
       )}
 
-      <div className={`flex-auto text-[12px] !max-w-[360px] px-4 py-4 rounded-md ${title ? 'rounded-ss-none rounded-se-none' : ''} items-center ms:items-center justify-center bg-white`}>
+      <div className={`flex-auto text-[12px] max-w-[360px] px-4 py-4 rounded-md ${title ? 'rounded-ss-none rounded-se-none' : ''} items-center ms:items-center justify-center bg-white ${widthTitleBody}`}>
         <>{value ? value : children}</>
       </div>
     </div>

@@ -24,6 +24,7 @@ use App\Http\Controllers\DownloadImagesController;
 use App\Http\Controllers\NotificationsExternalController;
 use App\Http\Controllers\Triples\TripleLotteryController;
 use App\Http\Controllers\Triples\TripleResultController;
+use App\Http\Controllers\ConfigurationBetsCombinationController;
 use App\Http\Controllers\TicketLogoController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
@@ -101,6 +102,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/thegoldcombination', function () {
         return Inertia::render('Room/TheGoldCombination/TheGoldCombination');
     })->name('thegoldcombination');
+
+    Route::get('/bets-config-manager', function () {
+        return Inertia::render('Room/TheGoldCombination/BetsConfigManager');
+    })->name('bets-config-manager');
 
     Route::get('/parlay', function () {
         return Inertia::render('Room/Parlay/Parlay');
@@ -256,6 +261,9 @@ Route::middleware('auth')->group(function () {
 
         Route::get('/my-bets', [TripleLotteryController::class, 'myBetsGet']);
     });
+
+    /*Configuracion de parametro en las apuestas combinadas*/
+    Route::apiResource('bets-config', ConfigurationBetsCombinationController::class)->only(['index', 'show', 'update']);
 
 });
 

@@ -1221,6 +1221,7 @@ class BetsController extends Controller
                 'percentage6'           => 60,     // por defecto
                 'active'                => 1,      // por defecto
                 'numbers'               => $countNumbers ?? 38,      // por defecto
+                'note'                  => null,      // por defecto
                 'created_at'            => now(),
                 'updated_at'            => now(),
             ]);

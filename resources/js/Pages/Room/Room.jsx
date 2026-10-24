@@ -253,7 +253,7 @@ export default function Room() {
       }
       bgImage='banner_selva_right_animals'
     >
-      <Head title="Game room" />
+      <Head title={`${t('Game room')}`} />
 
       <ModalCustom
         open={openModalInfo}

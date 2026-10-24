@@ -17,6 +17,7 @@ class ConfigurationBetsCombination extends Model
         'percentage5',
         'percentage6',
         'active',
-        'numbers'
+        'numbers',
+        'note'
     ];
 }
