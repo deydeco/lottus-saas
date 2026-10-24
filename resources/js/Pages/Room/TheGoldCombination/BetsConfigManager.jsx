@@ -182,7 +182,7 @@ const BetsConfigManager = () => {
 
         {/* MODAL / FORMULARIO DE EDICIÓN */}
         {isEditing && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center p-4 z-50">
+          <div className="absolute inset-0 bg-black bg-opacity-50 flex justify-center items-center p-4 z-50">
             <div className="bg-white rounded-lg shadow-xl w-full max-w-2xl p-6">
               <h2 className="text-xl font-bold mb-4 border-b pb-2 text-gray-800 flex justify-between">
                 {t('Edit lottery')}: {selectedItem.lottery_name} <img src={getImage('logo_' + selectedItem.folder, selectedItem.folder)} className='w-16' />
