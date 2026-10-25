@@ -11,6 +11,7 @@ import { useTranslation } from '../../../../TranslationContext';
 import { formatAmount } from "@/Utils/Formats";
 import axios from 'axios';
 import { handlePrintDirect } from '@/Utils/PrintTicket';
+import { usePage } from '@inertiajs/react';
 
 export default function Bets({ onReloadCallBet, bets }) {
   // Optimized: Safely log operator_id of the first bet, with additional null checks and more informative output
@@ -21,6 +22,7 @@ export default function Bets({ onReloadCallBet, bets }) {
     firstLottoId = bets[0][1][0]?.lotto_id || null;
   }
 
+  const user = usePage().props.auth.user;
   const { t, language } = useTranslation();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [numberToChange, setNumberToChange] = useState([]);
@@ -116,7 +118,7 @@ export default function Bets({ onReloadCallBet, bets }) {
           title: 'Successful bet',
           message: response.data.message,
         });
-        handlePrintDirect(response.data.ticketsPrint);
+        handlePrintDirect(response.data.ticketsPrint, user.id);
         onReloadCallBet();
         window.dispatchEvent(new Event('update-balance'));
       } else {

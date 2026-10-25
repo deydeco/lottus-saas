@@ -679,6 +679,7 @@
   "Save Changes": "Guardar cambios",
   "Add note": "Añadir nota",
   "Note": "Nota",
+  "Add to all draws": "Añadir a todos los sorteos",
   "An error occurred while updating the record.": "Ocurrió un error al actualizar el registro.",
   "Factor for multiplying the amounts bet, usually expressed as a decimal (e.g., 0.25, 0.15, 0.10, 0.05).": "Factor para multiplicar los montos apostados, usualmente expresado como decimal (ej., 0.25, 0.15, 0.10, 0.05).",
   "Base prize amount referenced in USD.": "Monto base del premio referenciado en USD.",

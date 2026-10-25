@@ -9,6 +9,7 @@ use App\Http\Controllers\Wallet\WalletController;
 use App\Http\Controllers\Notification\NotificationsController;
 use App\Http\Controllers\Operators\OperatorTransactionController;
 use App\Http\Controllers\Roullete\MybetsController;
+use App\Http\Controllers\Roullete\DrawsController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
@@ -533,7 +534,11 @@ class BetsController extends Controller
         ]);
     }
 
+
+
+
     /*------------Apuestas combinadas ------------*/
+
     public function addBetCombinationTemp(Request $request) : JsonResponse
     {
         $data = json_decode(json_encode($request->input()));
@@ -541,16 +546,39 @@ class BetsController extends Controller
             $valueBet = 500;
             $operator = \App\Http\Controllers\Box\CashRegisterController::getActiveOperator(Auth::user());
             DB::transaction(function () use ($data, $valueBet, $operator) {
+ $drawsIds = [];
+            if ($data->addToAllDraws) {
+                $listDraws = new DrawsController;
+                $response = $listDraws->listActiveDrawsInt($data->idLotteryBet, 6, 'Desc');
+                $responseData = $response->getData(true);
+
+                if (!isset($responseData['draws']) || !is_array($responseData['draws'])) {
+                    throw new \Exception("Error: 'draws' field missing or invalid in response.");
+                }
+
+
+                foreach ($responseData['draws'] as $draw) {
+                    if (isset($draw['id'])) {
+                        $drawsIds[] = $draw['id'];
+                    } elseif (is_object($draw) && isset($draw->id)) {
+                        $drawsIds[] = $draw->id;
+                    }
+                }
+                $drawsIds = collect($drawsIds);
+            } else {
+                $drawsIds = [$data->drawBet[0]];
+            }
 
                 $now = Carbon::now('America/Caracas');
                 /**Eliminamos las apuestas temporales del sorteo anterior*/
                 $removeBetsCombination = BetsCombinationTemp::where('lotto_id', $data->idLotteryBet)
-                                ->where('draw_id', $data->drawBet[0]);
+                                ->whereIn('draw_id', $drawsIds);
                 if($removeBetsCombination) {
                     $removeBetsCombination->delete();
                 }
+
                 /**Fin eliminación de apuestas temporales del sorteo anterior*/
-                foreach ($data->drawBet as $value) {
+                foreach ($drawsIds as $value) {
                     $draw = Draw::find($value);
 
                     if (!$draw) {

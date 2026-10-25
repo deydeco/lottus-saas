@@ -8,12 +8,14 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useTranslation } from '../../../../TranslationContext';
 import { handlePrintDirect } from '@/Utils/PrintTicket';
 import axios from 'axios';
+import { usePage } from '@inertiajs/react';
 
 export default function BetsCombination({ onReloadCallBet, bets, draws, accountPlays, betsAmountMin, totalAmount }) {
   let operator = null;
   if (Array.isArray(bets) && bets.length > 0 && Array.isArray(bets[0][1]) && bets[0][1].length > 0) {
     operator = bets[0][1][0]?.operator_id;
   }
+  const user = usePage().props.auth.user;
   const { t } = useTranslation();
   const [notify, setNotify] = useState({});
   const [error, setError] = useState(null);
@@ -117,7 +119,7 @@ export default function BetsCombination({ onReloadCallBet, bets, draws, accountP
           title: 'Successful bet',
           message: response.data.message,
         });
-        handlePrintDirect(response.data.ticketsPrint);
+        handlePrintDirect(response.data.ticketsPrint, user.id);
         onReloadCallBet();
         window.dispatchEvent(new Event('update-balance'));
       } else {

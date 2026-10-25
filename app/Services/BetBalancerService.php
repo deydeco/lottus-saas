@@ -6,6 +6,7 @@ use App\Models\Bets;
 use App\Models\BetsTemp;
 use App\Models\Animal;
 use App\Models\Lottery;
+use App\Models\LotteryConfigurationUser;
 use App\Models\LotteryActivation;
 use App\Models\Configuration;
 use Illuminate\Support\Facades\Auth;
@@ -25,7 +26,7 @@ class BetBalancerService
     public function validateBet(int $lottoId, int $drawId, string $dateBet, string $animalNumber, float $betAmount): array
     {
         // Obtener la lotería y su máximo por jugador
-        $lottery = Lottery::find($lottoId);
+        $lottery = LotteryConfigurationUser::where('lotteries_id', $lottoId)->first();
 
         if(!$lottery || !isset($lottery->maximum_bet)) {
             return [
@@ -39,6 +40,7 @@ class BetBalancerService
             ->where('draw_id', $drawId)
             ->where('date_bet', $dateBet)
             ->where('number', $animalNumber)
+            ->where('user_id', Auth::user()->id)
             ->sum('amount');
 
         // Sumar lo apostado actual para el número en temporal, para el mismo sorteo y fecha
@@ -46,6 +48,7 @@ class BetBalancerService
             ->where('draw_id', $drawId)
             ->where('date_bet', $dateBet)
             ->where('number', $animalNumber)
+            ->where('user_id', Auth::user()->id)
             ->sum('amount');
 
         $numberAnimal = Animal::where('number', $animalNumber)->where('lotto_id', $lottoId)->first();
@@ -68,7 +71,6 @@ class BetBalancerService
 
         // Permite agregar lo máximo disponible, pero si el disponible es 0, muestra mensaje de no disponibilidad
         $maxAvailable = max(0, (float)$lottery->maximum_bet - $currentAnimalTotal);
-
         if ($newAnimalTotal > (float)$lottery->maximum_bet) {
             if ($maxAvailable <= 0) {
                 return [

@@ -91,4 +91,39 @@ class DrawsController extends Controller
         }
         return response()->json(['success' => false, 'message' => 'There are no draws available for this agency']);
     }
+
+    public function listActiveDraws(Request $request): JsonResponse
+    {
+        $lotto_id = $request->input('idLotteryBet');
+        $this->listActiveDrawsInt($lotto_id);
+    }
+
+    public function listActiveDrawsInt($lotto_id, $limit = null, $order = 'ASC'): JsonResponse
+    {
+
+        // Obtener solo los sorteos activos
+        $activeDraws = Draw::where('draws.lotto_id', $lotto_id)
+            ->where('draws.active', 1)
+            ->when($limit, function ($query) use ($limit) {
+                return $query->limit($limit);
+            })
+            ->orderBy('id', $order)
+            ->get();
+
+        // Ordenar los sorteos activos por el id de forma ascendente, por si acaso la consulta previa no lo garantiza
+        $activeDraws = $activeDraws->sortBy('id')->values();
+
+        if ($activeDraws && count($activeDraws) > 0) {
+            return response()->json([
+                'success' => true,
+                'draws' => $activeDraws,
+                'total' => count($activeDraws)
+            ]);
+        }
+
+        return response()->json([
+            'success' => false,
+            'message' => 'No hay sorteos activos para esta lotería.'
+        ]);
+    }
 }
