@@ -85,7 +85,10 @@ export default function LogoTicketUploader() {
       });
   };
 
-  // Upload logo to Laravel Endpoint with Axios
+  // 1. Declarar el nuevo estado (128 por defecto, o "auto" / 256)
+  const [dimension, setDimension] = useState(128);
+
+  // 2. En la función handleProcessLogo, enviar el valor al backend
   const handleProcessLogo = async () => {
     if (!selectedImage) {
       setError(t("Please select or upload an image first"));
@@ -98,16 +101,14 @@ export default function LogoTicketUploader() {
     const formData = new FormData();
     formData.append('logo', selectedImage);
     formData.append('ancho_papel', anchoPapel);
+    formData.append('dimension', dimension); // <-- Enviar la dimensión seleccionada
 
     try {
       const response = await axios.post('/ticket/centrar-logo', formData, {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        }
+        headers: { 'Content-Type': 'multipart/form-data' }
       });
 
       const data = response.data;
-
       if (data.success) {
         setImagenCentradaBase64(data.imagen_base64);
         setCurrentServerLogo(data.imagen_base64);
@@ -123,6 +124,7 @@ export default function LogoTicketUploader() {
       setLoading(false);
     }
   };
+
 
   return (
     <AuthenticatedLayout
@@ -164,6 +166,20 @@ export default function LogoTicketUploader() {
             <option value={384}>{t("58 mm (384 dots)")}</option>
             <option value={576}>{t("80 mm (576 dots)")}</option>
           </select>
+        </div>
+
+        {/* Configuración de dimensión del logo */}
+      <div style={styles.section}>
+        <label style={styles.label}>{t("Tamaño del logo")}:</label>
+        <select
+          value={dimension}
+          onChange={(e) => setDimension(e.target.value)}
+          style={styles.select}
+        >
+          <option value={128}>{t("128 px (Por defecto)")}</option>
+          <option value={256}>{t("256 px")}</option>
+          <option value="auto">{t("Ajustar al ancho del papel (Auto)")}</option>
+        </select>
         </div>
 
         {/* File Upload */}

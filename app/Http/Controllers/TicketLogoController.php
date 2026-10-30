@@ -1,5 +1,6 @@
 <?php
 namespace App\Http\Controllers;
+
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
 use Exception;
@@ -9,15 +10,16 @@ class TicketLogoController extends Controller
     public function centrarLogo(Request $request)
     {
         $request->validate([
-            'logo' => 'required|image|mimes:jpeg,png,jpg,gif|max:2048',
-            'ancho_papel' => 'nullable|integer|in:184,288,384,576'
+            'logo' => 'required|image|mimes:jpeg,png,jpg,gif|max:4096',
+            'ancho_papel' => 'nullable|integer|in:184,288,384,576',
+            'dimension' => 'nullable' // 128, 256 o 'auto'
         ]);
 
         try {
             $file = $request->file('logo');
             $rutaImagen = $file->getRealPath();
-            $anchoPapel = $request->input('ancho_papel', 384);
-            $altoMaximo = 96; // Límite máximo de alto en píxeles
+            $anchoPapel = (int) $request->input('ancho_papel', 384);
+            $dimensionOption = $request->input('dimension', 128); // 128 por defecto
 
             // 1. Cargar la imagen original
             $info = getimagesize($rutaImagen);
@@ -36,13 +38,19 @@ class TicketLogoController extends Controller
             $anchoOriginal = imagesx($imagenOriginal);
             $altoOriginal = imagesy($imagenOriginal);
 
-            // 2. Redimensionar proporcionalmente si excede el ancho del papel o el alto máximo de 128px
-            if ($anchoOriginal > $anchoPapel || $altoOriginal > $altoMaximo) {
-                $ratioAncho = $anchoPapel / $anchoOriginal;
-                $ratioAlto = $altoMaximo / $altoOriginal;
+            // 2. Definir el ancho objetivo según la opción seleccionada
+            if ($dimensionOption === 'auto') {
+                // Se ajusta al 100% del ancho del papel configurado
+                $anchoObjetivo = $anchoPapel;
+            } else {
+                // 128px o 256px (o lo que manden), limitado a que no sea mayor que el ancho del papel
+                $anchoObjetivo = min((int) $dimensionOption, $anchoPapel);
+            }
 
-                // Usamos el factor más restrictivo para que la imagen quepa perfectamente
-                $ratio = min($ratioAncho, $ratioAlto);
+            // 3. Redimensionar proporcionalmente basado en el ancho objetivo deseado
+            // (Calculamos el ratio manteniendo el alto proporcional)
+            if ($anchoOriginal > $anchoObjetivo || $anchoOriginal !== $anchoObjetivo) {
+                $ratio = $anchoObjetivo / $anchoOriginal;
 
                 $nuevoAncho = floor($anchoOriginal * $ratio);
                 $nuevoAlto = floor($altoOriginal * $ratio);
@@ -58,7 +66,7 @@ class TicketLogoController extends Controller
                 $altoOriginal = $nuevoAlto;
             }
 
-            // 3. Crear el lienzo final con el ancho total del papel y el alto de la imagen ajustada
+            // 4. Crear el lienzo final con el ancho total del papel y el alto de la imagen ajustada
             $lienzo = imagecreatetruecolor($anchoPapel, $altoOriginal);
             $blanco = imagecolorallocate($lienzo, 255, 255, 255);
             imagefilledrectangle($lienzo, 0, 0, $anchoPapel, $altoOriginal, $blanco);
@@ -66,11 +74,11 @@ class TicketLogoController extends Controller
             imagealphablending($lienzo, true);
             imagesavealpha($lienzo, true);
 
-            // 4. Calcular la posición X para centrar el logo horizontalmente
+            // 5. Calcular la posición X para centrar el logo horizontalmente
             $posX = floor(($anchoPapel - $anchoOriginal) / 2);
             imagecopy($lienzo, $imagenOriginal, $posX, 0, 0, 0, $anchoOriginal, $altoOriginal);
 
-            // 5. Generar bytes de la imagen resultante
+            // 6. Generar bytes de la imagen resultante
             ob_start();
             imagepng($lienzo);
             $bytesImagenFinal = ob_get_clean();
@@ -78,7 +86,7 @@ class TicketLogoController extends Controller
             imagedestroy($imagenOriginal);
             imagedestroy($lienzo);
 
-            // 6. Guardar en resources/img/logos_client
+            // 7. Guardar en resources/img/logos_client
             $carpetaDestino = base_path('resources/img/logos_client');
 
             if (!file_exists($carpetaDestino)) {
@@ -90,12 +98,12 @@ class TicketLogoController extends Controller
 
             file_put_contents($rutaCompletaArchivo, $bytesImagenFinal);
 
-            // 7. Respuesta JSON final
+            // 8. Respuesta JSON final
             $base64Image = 'data:image/png;base64,' . base64_encode($bytesImagenFinal);
 
             return response()->json([
                 'success' => true,
-                'message' => 'Logo redimensionado (máx 128px de alto), centrado y guardado con éxito.',
+                'message' => 'Logo redimensionado, centrado y guardado con éxito.',
                 'archivo_guardado' => 'resources/img/logos_client/' . $nombreArchivo,
                 'imagen_base64' => $base64Image
             ]);

@@ -291,7 +291,7 @@ export default function AnimalCombination({
                     className="flex items-center justify-center gap-2 cursor-pointer xl:w-auto w-[100%] border-[1px] shadow-md !border-gray-300 !bg-gray-100 text-gray-950"
                     onClick={() => setAddToAllDraws(!addToAllDraws)}
                   >
-                    <label className="font-normal flex text-[13px] cursor-pointer">
+                    <label className={`font-normal flex text-[13px] cursor-pointer ${addToAllDraws ? 'text-gray-900 !font-bold' : 'text-gray-500'}`}>
                       {t('Add to all draws')}
                     </label>
                     <button
