@@ -239,6 +239,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/images/download', [DownloadImagesController::class, 'downloadAnimalImages']);
     /*Transformar logo de ticket*/
     Route::post('/ticket/centrar-logo', [TicketLogoController::class, 'centrarLogo']);
+    Route::post('/ticket/save-header', [TicketLogoController::class, 'saveHeader']);
 
     /*Triples*/
     Route::middleware('auth:sanctum')->prefix('triple-lotteries')->group(function () {

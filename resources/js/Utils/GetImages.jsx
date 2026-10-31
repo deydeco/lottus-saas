@@ -38,3 +38,50 @@ export const getImageExists = (image, folder = '', extension = 'png') => {
     return imagesRoot[relativePath] || null;
   }
 };
+
+export const getFile = (file, folder = '', extension = 'txt') => {
+  if (extension === 'txt') {
+    // Si ya trae la palabra '_header', la respetamos; si no, se la agregamos dinámicamente
+    const fileName = String(file).includes('_header') ? file : `${file}_header`;
+    return folder !== ''
+      ? `/storage/${folder}/${fileName}.${extension}`
+      : `/storage/${fileName}.${extension}`;
+  }
+
+  return folder !== ''
+    ? `/storage/${folder}/${file}.${extension}`
+    : `/storage/${file}.${extension}`;
+};
+
+/**
+ * Obtiene y codifica los bytes del archivo de texto del header para ESC/POS.
+ * @param {number|string} user_id
+ * @returns {Promise<Uint8Array>} Bytes formateados para la impresora
+ */
+export const getHeaderTxt = async (url) => {
+
+  const encoder = new TextEncoder();
+  let headerBytes = new Uint8Array(0);
+
+  try {
+    const headerPath = url;
+    if (headerPath) {
+      const headerResponse = await fetch(headerPath); // <-- Faltaba await
+
+      if (headerResponse.ok) {
+        const headerTextContent = await headerResponse.text(); // <-- Faltaba await
+
+        if (headerTextContent && headerTextContent.trim()) {
+          // Alineación centrada (\x1B\x61\x01) y saltos de línea para separarlo del cuerpo
+          const centerAlign = '\x1B\x61\x01';
+          const headerFormatted = centerAlign + headerTextContent.trim() + '\n\n';
+          headerBytes = encoder.encode(headerFormatted);
+        }
+      }
+    }
+  } catch (err) {
+    console.warn('No se pudo cargar el archivo de texto del header:', err);
+  }
+
+  return headerBytes;
+};

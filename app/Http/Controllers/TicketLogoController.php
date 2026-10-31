@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Http\Controllers;
 
 use Illuminate\Support\Facades\Auth;
@@ -40,15 +41,12 @@ class TicketLogoController extends Controller
 
             // 2. Definir el ancho objetivo según la opción seleccionada
             if ($dimensionOption === 'auto') {
-                // Se ajusta al 100% del ancho del papel configurado
                 $anchoObjetivo = $anchoPapel;
             } else {
-                // 128px o 256px (o lo que manden), limitado a que no sea mayor que el ancho del papel
                 $anchoObjetivo = min((int) $dimensionOption, $anchoPapel);
             }
 
-            // 3. Redimensionar proporcionalmente basado en el ancho objetivo deseado
-            // (Calculamos el ratio manteniendo el alto proporcional)
+            // 3. Redimensionar proporcionalmente
             if ($anchoOriginal > $anchoObjetivo || $anchoOriginal !== $anchoObjetivo) {
                 $ratio = $anchoObjetivo / $anchoOriginal;
 
@@ -66,7 +64,7 @@ class TicketLogoController extends Controller
                 $altoOriginal = $nuevoAlto;
             }
 
-            // 4. Crear el lienzo final con el ancho total del papel y el alto de la imagen ajustada
+            // 4. Crear el lienzo final con el ancho total del papel
             $lienzo = imagecreatetruecolor($anchoPapel, $altoOriginal);
             $blanco = imagecolorallocate($lienzo, 255, 255, 255);
             imagefilledrectangle($lienzo, 0, 0, $anchoPapel, $altoOriginal, $blanco);
@@ -106,6 +104,45 @@ class TicketLogoController extends Controller
                 'message' => 'Logo redimensionado, centrado y guardado con éxito.',
                 'archivo_guardado' => 'resources/img/logos_client/' . $nombreArchivo,
                 'imagen_base64' => $base64Image
+            ]);
+
+        } catch (Exception $e) {
+            return response()->json([
+                'success' => false,
+                'error' => $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Nuevo endpoint para guardar el texto del encabezado del ticket.
+     */
+    public function saveHeader(Request $request)
+    {
+        $request->validate([
+            'header' => 'required|string|max:500',
+        ]);
+
+        try {
+            $userId = Auth::id();
+            $headerText = $request->input('header');
+
+            // Aquí puedes decidir cómo guardarlo:
+            // Opción A: Guardarlo en una tabla de base de datos (ej. configuraciones_ticket)
+            // Opción B: Guardarlo en un archivo de texto o JSON por usuario.
+
+            // Ejemplo guardándolo en un archivo .txt asociado al usuario:
+            $carpetaDestino = storage_path('app/public/logos_client');
+            if (!file_exists($carpetaDestino)) {
+                mkdir($carpetaDestino, 0775, true);
+            }
+
+            $nombreArchivo = Auth::user()->id . '_header.txt';
+            file_put_contents($carpetaDestino . '/' . $nombreArchivo, $headerText);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Encabezado guardado correctamente.'
             ]);
 
         } catch (Exception $e) {

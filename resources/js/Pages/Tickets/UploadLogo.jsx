@@ -5,7 +5,7 @@ import SecondaryButton from "@/Components/SecondaryButton";
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useTranslation } from '@/TranslationContext';
 import { Head, Link, usePage } from '@inertiajs/react';
-import { getImage } from "@/Utils/GetImages";
+import { getImage, getFile, getHeaderTxt } from "@/Utils/GetImages";
 import { handlePrintDirectSimple } from "@/Utils/PrintTicket";
 
 const MAX_GALLERY_ITEMS = 20;
@@ -23,6 +23,9 @@ export default function LogoTicketUploader() {
   const [gallery, setGallery] = useState([]);
   const user = usePage().props.auth.user;
 
+  const [headerText, setHeaderText] = useState('');
+  const [savingHeader, setSavingHeader] = useState(false);
+  const [headerSuccess, setHeaderSuccess] = useState(null);
   // Current saved logo on the server (e.g., resources/img/logos_client/3.png)
   // Use a public/static URL or an asset path as needed
   const [currentServerLogo, setCurrentServerLogo] = useState(null);
@@ -30,23 +33,43 @@ export default function LogoTicketUploader() {
   const { t } = useTranslation();
 
   // Load saved gallery and check current logo on the server on mount
-  useEffect(() => {
-    const savedGallery = localStorage.getItem(STORAGE_KEY);
-    if (savedGallery) {
-      try {
-        setGallery(JSON.parse(savedGallery));
-      } catch (e) {
-        console.error(t("Error loading gallery"), e);
-      }
+useEffect(() => {
+  const savedGallery = localStorage.getItem(STORAGE_KEY);
+  if (savedGallery) {
+    try {
+      setGallery(JSON.parse(savedGallery));
+    } catch (e) {
+      console.error(t("Error loading gallery"), e);
     }
+  }
 
-    // Try to check/load the current logo from the server (e.g., 3.png)
-    const serverLogoUrl = getImage(user.id, 'logos_client');
-    const imgTest = new window.Image();
-    imgTest.src = serverLogoUrl;
-    imgTest.onload = () => setCurrentServerLogo(serverLogoUrl);
-    imgTest.onerror = () => setCurrentServerLogo(null);
-  }, []);
+  // Carga del logo del servidor
+  const serverLogoUrl = getImage(user.id, 'logos_client');
+  const imgTest = new window.Image();
+  imgTest.src = serverLogoUrl;
+  imgTest.onload = () => setCurrentServerLogo(serverLogoUrl);
+  imgTest.onerror = () => setCurrentServerLogo(null);
+
+  // 🔹 Cargar el texto del encabezado desde el archivo .txt al montar la vista
+  const fetchHeaderContent = async () => {
+    try {
+      const headerPath = getFile(user.id, 'logos_client', 'txt');
+      if (headerPath) {
+        const response = await fetch(headerPath);
+        if (response.ok) {
+          const text = await response.text();
+          if (text.trim()) {
+            setHeaderText(text);
+          }
+        }
+      }
+    } catch (e) {
+      console.warn("No se pudo cargar el archivo de encabezado previo:", e);
+    }
+  };
+
+  fetchHeaderContent();
+}, []);
 
   // Save an image to the gallery (up to MAX_GALLERY_ITEMS), in Base64
   const saveToGallery = (base64Data, fileName) => {
@@ -54,6 +77,35 @@ export default function LogoTicketUploader() {
     const updatedGallery = [newItem, ...gallery.filter(item => item.data !== base64Data)].slice(0, MAX_GALLERY_ITEMS);
     setGallery(updatedGallery);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedGallery));
+  };
+
+  const handleSaveHeader = async () => {
+    if (!headerText.trim()) {
+      setError(t("Por favor ingrese un encabezado válido"));
+      return;
+    }
+
+    setSavingHeader(true);
+    setError(null);
+    setHeaderSuccess(null);
+
+    try {
+      const response = await axios.post('/ticket/save-header', {
+        header: headerText,
+        user_id: user.id
+      });
+
+      if (response.data.success) {
+        setHeaderSuccess(t("Encabezado guardado correctamente"));
+      } else {
+        setError(response.data.error || t("Error al guardar el encabezado"));
+      }
+    } catch (err) {
+      console.error(err);
+      setError(t("Error al conectar con el servidor"));
+    } finally {
+      setSavingHeader(false);
+    }
   };
 
   // Handle file selection from input
@@ -137,7 +189,7 @@ export default function LogoTicketUploader() {
     >
       <Head title={t("Configure ticket")} />
       <div style={styles.container}>
-        {/* 1. SECTION: CURRENT LOGO ON SERVER (shown by default if it exists) */}
+        {/* 1. SECTION: CURRENT LOGO ON SERVER */}
         {currentServerLogo && (
           <div style={styles.serverLogoSection}>
             <p style={styles.subTitle}>
@@ -147,12 +199,38 @@ export default function LogoTicketUploader() {
                 {t('Print test')}
               </a>
             </p>
+
+            {/* Simulación del ticket con Logo y Encabezado */}
             <div style={styles.ticketCanvasSim}>
               <img src={currentServerLogo} alt={t("Logo")} style={styles.imagePreview} />
+              {headerText && (
+                <p style={{ marginTop: '4px', fontSize: '13px', fontFamily: 'monospace', textAlign: 'center' }}>
+                  {headerText}
+                </p>
+              )}
             </div>
+
+            {/* Caja de texto (Textarea) y botón para guardar el encabezado */}
+            <div style={{ marginTop: '15px', display: 'flex', flexDirection: 'column', gap: '12px', alignItems: 'center' }}>
+              <textarea
+                placeholder={t("Escribe el encabezado de tu ticket aquí...\nLínea 2\nLínea 3")}
+                value={headerText}
+                onChange={(e) => setHeaderText(e.target.value)}
+                style={styles.inputHeader}
+              />
+              <button
+                onClick={handleSaveHeader}
+                disabled={savingHeader}
+                style={savingHeader ? styles.buttonDisabled : styles.buttonHeader}
+              >
+                {savingHeader ? t('Guardando...') : t('Guardar Encabezado')}
+              </button>
+
+              {headerSuccess && <p style={{ color: 'green', fontSize: '12px', marginTop: '4px' }}>{headerSuccess}</p>}
+            </div>
+
           </div>
         )}
-
         {/* Paper configuration */}
         <div style={styles.section}>
           <label style={styles.label}>{t("Paper width")}:</label>
@@ -356,6 +434,38 @@ const styles = {
   errorText: {
     color: 'red',
     marginTop: '10px',
+    fontWeight: 'bold'
+  },
+  // --- Modifica o agrega estos estilos ---
+  ticketCanvasSim: {
+    border: '1px dashed #333',
+    padding: '10px',
+    backgroundColor: 'white',
+    display: 'inline-block',
+    textAlign: 'center',
+    whiteSpace: 'pre-wrap', // <-- Mantiene los saltos de línea y espacios de forma literal
+    wordBreak: 'break-word'
+  },
+  inputHeader: {
+    width: '100%',
+    maxWidth: '380px',
+    minHeight: '80px', // Altura inicial para el textarea
+    padding: '8px 12px',
+    borderRadius: '4px',
+    border: '1px solid #ccc',
+    fontFamily: 'monospace', // Ideal para alinear tickets térmicos
+    fontSize: '13px',
+    resize: 'vertical',
+    whiteSpace: 'pre-wrap'
+  },
+  buttonHeader: {
+    padding: '8px 16px',
+    backgroundColor: '#17a2b8',
+    color: 'white',
+    border: 'none',
+    borderRadius: '4px',
+    fontSize: '14px',
+    cursor: 'pointer',
     fontWeight: 'bold'
   }
 };

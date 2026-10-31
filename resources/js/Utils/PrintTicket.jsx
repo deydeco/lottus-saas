@@ -1,4 +1,113 @@
-import { getImage, getImageExists } from "./GetImages";
+import { getImage, getImageExists, getFile } from "./GetImages";
+
+// export const handlePrintDirectSimple = async (ticketData, serial, user_id, urlLogo = 'logo-lottus-bw.png') => {
+//   try {
+//     // 1. Consultar dispositivos a los que el navegador ya les dio acceso previamente
+//     let devices = await navigator.usb.getDevices();
+
+//     // Filtro seguro para evitar seleccionar dispositivos incorrectos
+//     let device = devices.find(d => d.productName?.includes('POS') || d.productName?.includes('Printer') || d.productName?.includes('CH340') || d.productName?.includes('USB')) || devices[0];
+
+//     // 2. Si no hay ninguno vinculado previamente, pedimos seleccionarlo por única vez
+//     if (!device) {
+//       device = await navigator.usb.requestDevice({ filters: [] });
+//     }
+//     // 3. Proceder con la conexión y la impresión
+
+//     await device.open();
+
+//     if (device.configuration === null) {
+//       await device.selectConfiguration(1);
+//     }
+//     await device.claimInterface(0);
+
+//     const intf = device.configuration.interfaces[0];
+//     const endpointOut = intf.alternate.endpoints.find(e => e.direction === 'out');
+
+//     if (!endpointOut) {
+//       throw new Error('No se encontró el canal de salida de la impresora.');
+//     }
+
+//     const encoder = new TextEncoder();
+
+//     // Soportamos si 'ticketData' viene como string directo o como un objeto que trae el ticket
+//     const textoTicket = typeof ticketData === 'string' ? ticketData : (ticketData?.ticket || '');
+//     const serialTexto = serial || "SIN-SERIAL";
+
+//     if (!textoTicket) {
+//       throw new Error('No se encontró el contenido del ticket.');
+//     }
+
+//     // 4. Convertir el logo a comandos ESC/POS de mapa de bits
+//     let logoBytes = null;
+//     let urlLogoFinal = getImageExists(user_id, 'logos_client') ? user_id : urlLogo;
+//     if (urlLogoFinal) {
+//       try {
+//         logoBytes = await convertirImagenAEscPos(urlLogoFinal);
+//       } catch (e) {
+//         console.warn('No se pudo cargar el logo, se imprimirá solo texto:', e);
+//       }
+//     }
+
+//     // A. Inicializar impresora limpiamente (\x1B\x40)
+//     const initBytes = encoder.encode('\n\x1B\x40');
+
+//     // B. Si existe el logo procesado, añadimos comandos de centrado y un espacio limpio debajo
+//     let logoHeaderBytes = new Uint8Array(0);
+//     if (logoBytes) {
+//       const centerAlign = encoder.encode('\x1B\x61\x01'); // Centrar logo
+//       const lineFeed = encoder.encode('\n');          // Espacio limpio debajo del logo
+
+//       logoHeaderBytes = new Uint8Array(centerAlign.length + logoBytes.length + lineFeed.length);
+//       logoHeaderBytes.set(centerAlign, 0);
+//       logoHeaderBytes.set(logoBytes, centerAlign.length);
+//       logoHeaderBytes.set(lineFeed, centerAlign.length + logoBytes.length);
+//     }
+
+//     // C. Texto del ticket (Alineado a la izquierda para el cuerpo)
+//     let comandosTexto = '\x1B\x61\x00COPIA\n';
+//     comandosTexto += textoTicket + '\n';
+
+//     // D. Configuración para el código de barras (Centrado)
+//     comandosTexto += '\x1B\x61\x01'; // Centrar código de barras
+//     comandosTexto += '\x1D\x68\x35'; // Altura de las barras
+//     comandosTexto += '\x1D\x77\x02'; // Ancho de las barras
+//     comandosTexto += '\x1D\x48\x00'; // Ocultar texto legible debajo del código
+
+//     const textBytes = encoder.encode(comandosTexto);
+
+//     // E. Generar comando nativo ESC/POS para Code 128
+//     const serialBytes = encoder.encode(serialTexto);
+//     const tipoBarcodeCode128 = 73; // ID Code 128
+//     const barcodeCommand = new Uint8Array([
+//       0x1D, 0x6B, tipoBarcodeCode128, serialBytes.length, ...serialBytes
+//     ]);
+
+//     // F. Espacio extra después del código y comando de corte automático (\x1D\x56\x41\x03)
+//     const footerBytes = encoder.encode("\n\n\n\x1D\x56\x41\x03");
+
+//     // G. Unir todo en un solo buffer binario seguro (Payload)
+//     const payloadLength = initBytes.length + logoHeaderBytes.length + textBytes.length + barcodeCommand.length + footerBytes.length;
+//     const payload = new Uint8Array(payloadLength);
+
+//     let offset = 0;
+//     payload.set(initBytes, offset); offset += initBytes.length;
+//     payload.set(logoHeaderBytes, offset); offset += logoHeaderBytes.length;
+//     payload.set(textBytes, offset); offset += textBytes.length;
+//     payload.set(barcodeCommand, offset); offset += barcodeCommand.length;
+//     payload.set(footerBytes, offset);
+
+//     // H. Enviar a la impresora USB
+//     await device.transferOut(endpointOut.endpointNumber, payload);
+//     await device.close();
+
+//     console.log('¡Impresión directa con logo y código de barras exitosa!');
+//   } catch (error) {
+//     console.error('Error al imprimir:', error);
+//     await navigator.usb.requestDevice({ filters: [] });
+//     handleForgetAllDevices();
+//   }
+// };
 
 export const handlePrintDirectSimple = async (ticketData, serial, user_id, urlLogo = 'logo-lottus-bw.png') => {
   try {
@@ -49,6 +158,26 @@ export const handlePrintDirectSimple = async (ticketData, serial, user_id, urlLo
       }
     }
 
+    // 4.1. Cargar el archivo de texto del header guardado ({user_id}_header.txt)
+    let headerBytes = new Uint8Array(0);
+    try {
+      const headerPath = getFile(user_id, 'logos_client', 'txt');
+      if (headerPath) {
+        const headerResponse = await fetch(headerPath);
+        if (headerResponse.ok) {
+          const headerTextContent = await headerResponse.text();
+          if (headerTextContent.trim()) {
+            // Alineación centrada (\x1B\x61\x01) y saltos de línea para separarlo del cuerpo
+            const centerAlign = '\x1B\x61\x01';
+            const headerFormatted = centerAlign + headerTextContent.trim() + '\n\n';
+            headerBytes = encoder.encode(headerFormatted);
+          }
+        }
+      }
+    } catch (err) {
+      console.warn('No se pudo cargar el archivo de texto del header:', err);
+    }
+
     // A. Inicializar impresora limpiamente (\x1B\x40)
     const initBytes = encoder.encode('\n\x1B\x40');
 
@@ -86,13 +215,14 @@ export const handlePrintDirectSimple = async (ticketData, serial, user_id, urlLo
     // F. Espacio extra después del código y comando de corte automático (\x1D\x56\x41\x03)
     const footerBytes = encoder.encode("\n\n\n\x1D\x56\x41\x03");
 
-    // G. Unir todo en un solo buffer binario seguro (Payload)
-    const payloadLength = initBytes.length + logoHeaderBytes.length + textBytes.length + barcodeCommand.length + footerBytes.length;
+    // G. Unir todo en un solo buffer binario seguro (Payload: Init -> Logo -> HeaderTxt -> Texto -> Barcode -> Footer)
+    const payloadLength = initBytes.length + logoHeaderBytes.length + headerBytes.length + textBytes.length + barcodeCommand.length + footerBytes.length;
     const payload = new Uint8Array(payloadLength);
 
     let offset = 0;
     payload.set(initBytes, offset); offset += initBytes.length;
     payload.set(logoHeaderBytes, offset); offset += logoHeaderBytes.length;
+    payload.set(headerBytes, offset); offset += headerBytes.length; // <-- Encabezado de texto insertado aquí
     payload.set(textBytes, offset); offset += textBytes.length;
     payload.set(barcodeCommand, offset); offset += barcodeCommand.length;
     payload.set(footerBytes, offset);
@@ -101,7 +231,7 @@ export const handlePrintDirectSimple = async (ticketData, serial, user_id, urlLo
     await device.transferOut(endpointOut.endpointNumber, payload);
     await device.close();
 
-    console.log('¡Impresión directa con logo y código de barras exitosa!');
+    console.log('¡Impresión directa con logo, encabezado y código de barras exitosa!');
   } catch (error) {
     console.error('Error al imprimir:', error);
     await navigator.usb.requestDevice({ filters: [] });
@@ -123,7 +253,7 @@ export const handleForgetAllDevices = async () => {
   }
 };
 
-export const handlePrintDirect = async (tickets, user_id, urlLogo = 'logo-lottus-bw.png') => {
+export const handlePrintDirect_OLD = async (tickets, user_id, urlLogo = 'logo-lottus-bw.png') => {
 
   try {
     // 1. Consultar dispositivos a los que el navegador ya les dio acceso previamente
@@ -227,6 +357,133 @@ export const handlePrintDirect = async (tickets, user_id, urlLogo = 'logo-lottus
 
     await device.close();
     console.log('¡Todos los tickets, logos y códigos de barras se imprimieron con éxito!');
+  } catch (error) {
+    console.error('Error al imprimir:', error);
+    alert('Error al imprimir: ' + error.message);
+  }
+};
+
+export const handlePrintDirect = async (tickets, user_id, urlLogo = 'logo-lottus-bw.png') => {
+  try {
+    // 1. Consultar dispositivos a los que el navegador ya les dio acceso previamente
+    let devices = await navigator.usb.getDevices();
+    let device = devices.find(d => d.productName?.includes('POS') || d.productName?.includes('Printer') || d.productName?.includes('CH340') || d.productName?.includes('USB')) || devices[0];
+
+    // 2. Si no hay ninguno vinculado previamente, pedimos seleccionarlo
+    if (!device) {
+      device = await navigator.usb.requestDevice({ filters: [] });
+    }
+
+    // 3. Proceder con la conexión USB
+    await device.open();
+    if (device.configuration === null) {
+      await device.selectConfiguration(1);
+    }
+    await device.claimInterface(0);
+
+    const intf = device.configuration.interfaces[0];
+    const endpointOut = intf.alternate.endpoints.find(e => e.direction === 'out');
+
+    if (!endpointOut) {
+      throw new Error('No se encontró el canal de salida de la impresora.');
+    }
+
+    const encoder = new TextEncoder();
+
+    // 4. Convertir el logo a comandos ESC/POS
+    let logoBytes = null;
+    let urlLogoFinal = getImageExists(user_id, 'logos_client') ? user_id : urlLogo;
+    if (urlLogoFinal) {
+      try {
+        logoBytes = await convertirImagenAEscPos(urlLogoFinal);
+      } catch (e) {
+        console.warn('No se pudo cargar el logo, se imprimirá solo texto:', e);
+      }
+    }
+
+    let headerBytes = new Uint8Array(0);
+    try {
+
+      const headerPath = getFile(user_id, 'logos_client', 'txt');
+
+      if (headerPath) {
+        const headerResponse = await fetch(headerPath);
+        if (headerResponse.ok) {
+          const headerTextContent = await headerResponse.text();
+          if (headerTextContent.trim()) {
+            const centerAlign = '\x1B\x61\x01'; // Centrar texto
+            const headerFormatted = centerAlign + headerTextContent.trim() + '\n\n';
+            headerBytes = encoder.encode(headerFormatted);
+          }
+        }
+      }
+    } catch (err) {
+      console.warn('No se pudo cargar el archivo de texto del header:', err);
+    }
+    // 5. Iterar sobre cada ticket del arreglo
+    for (const item of tickets) {
+      const textoTicket = item?.original?.ticket;
+      const serialTexto = item?.original?.data[0]?.serial || item?.original?.data?.serial || "SIN-SERIAL";
+
+      if (textoTicket) {
+        // A. Inicializar impresora de forma limpia
+        const initBytes = encoder.encode('\n\x1B\x40');
+
+        // B. Si existe el logo procesado, aseguramos el centrado limpio
+        let logoHeaderBytes = new Uint8Array(0);
+        if (logoBytes) {
+          const centerAlign = encoder.encode('\x1B\x61\x01'); // Centrar
+          const lineFeed = encoder.encode('\n');          // Espacio limpio
+
+          logoHeaderBytes = new Uint8Array(centerAlign.length + logoBytes.length + lineFeed.length);
+          logoHeaderBytes.set(centerAlign, 0);
+          logoHeaderBytes.set(logoBytes, centerAlign.length);
+          logoHeaderBytes.set(lineFeed, centerAlign.length + logoBytes.length);
+        }
+
+        // C. Texto del ticket (alineado a la izquierda)
+        let comandosTexto = '\x1B\x61\x00' + textoTicket + '\n';
+
+        // D. Configuración para el código de barras centrado
+        comandosTexto += '\x1B\x61\x01'; // Centrar
+        comandosTexto += '\x1D\x68\x35'; // Altura de barras
+        comandosTexto += '\x1D\x77\x02'; // Ancho de barras
+        comandosTexto += '\x1D\x48\x00'; // Sin texto HRI abajo
+
+        const textBytes = encoder.encode(comandosTexto);
+
+        // E. Generar comando nativo ESC/POS para Code 128
+        const serialBytes = encoder.encode(serialTexto);
+        const tipoBarcodeCode128 = 73;
+        const barcodeCommand = new Uint8Array([
+          0x1D, 0x6B, tipoBarcodeCode128, serialBytes.length, ...serialBytes
+        ]);
+
+        // F. Footer: saltos de línea y corte automático
+        const footerBytes = encoder.encode("\n\n\n\x1D\x56\x41\x03");
+
+        // G. Combinar TODOS los bloques (Inicialización + Logo + Header + Texto + Barcode + Footer)
+        const payloadLength = initBytes.length + logoHeaderBytes.length + headerBytes.length + textBytes.length + barcodeCommand.length + footerBytes.length;
+        const payload = new Uint8Array(payloadLength);
+
+        let offset = 0;
+        payload.set(initBytes, offset); offset += initBytes.length;
+        payload.set(logoHeaderBytes, offset); offset += logoHeaderBytes.length;
+        payload.set(headerBytes, offset); offset += headerBytes.length; // <-- Aquí se inserta el header dinámico del txt
+        payload.set(textBytes, offset); offset += textBytes.length;
+        payload.set(barcodeCommand, offset); offset += barcodeCommand.length;
+        payload.set(footerBytes, offset);
+
+        // H. Enviar el paquete completo a la impresora USB
+        await device.transferOut(endpointOut.endpointNumber, payload);
+
+        // Pausa breve entre ticket y ticket
+        await new Promise(resolve => setTimeout(resolve, 600));
+      }
+    }
+
+    await device.close();
+    console.log('¡Tickets, logo, encabezado y códigos de barras impresos con éxito!');
   } catch (error) {
     console.error('Error al imprimir:', error);
     alert('Error al imprimir: ' + error.message);
