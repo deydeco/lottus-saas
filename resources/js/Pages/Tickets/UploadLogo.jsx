@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import axios from "axios";
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import SecondaryButton from "@/Components/SecondaryButton";
+import PrimaryButton from "@/Components/PrimaryButton";
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useTranslation } from '@/TranslationContext';
 import { Head, Link, usePage } from '@inertiajs/react';
-import { getImage, getFile, getHeaderTxt } from "@/Utils/GetImages";
+import { getImage, getFile, getFileHide, getFileExists } from "@/Utils/GetImages";
 import { handlePrintDirectSimple } from "@/Utils/PrintTicket";
 
 const MAX_GALLERY_ITEMS = 20;
@@ -24,6 +24,7 @@ export default function LogoTicketUploader() {
   const user = usePage().props.auth.user;
 
   const [headerText, setHeaderText] = useState('');
+  const [hiddenHeaderText, setHiddenHeaderText] = useState(false);
   const [savingHeader, setSavingHeader] = useState(false);
   const [headerSuccess, setHeaderSuccess] = useState(null);
   // Current saved logo on the server (e.g., resources/img/logos_client/3.png)
@@ -53,7 +54,8 @@ useEffect(() => {
   // 🔹 Cargar el texto del encabezado desde el archivo .txt al montar la vista
   const fetchHeaderContent = async () => {
     try {
-      const headerPath = getFile(user.id, 'logos_client', 'txt');
+      setHiddenHeaderText(await getFileExists(user.id, 'logos_client', 'txt') ? true : false);
+      const headerPath = await getFileExists(user.id, 'logos_client', 'txt') ? getFileHide(user.id, 'logos_client', 'txt') : getFile(user.id, 'logos_client', 'txt');
       if (headerPath) {
         const response = await fetch(headerPath);
         if (response.ok) {
@@ -80,10 +82,10 @@ useEffect(() => {
   };
 
   const handleSaveHeader = async () => {
-    if (!headerText.trim()) {
-      setError(t("Por favor ingrese un encabezado válido"));
-      return;
-    }
+    // if (!headerText.trim()) {
+    //   setError(t("Por favor ingrese un encabezado válido"));
+    //   return;
+    // }
 
     setSavingHeader(true);
     setError(null);
@@ -92,6 +94,7 @@ useEffect(() => {
     try {
       const response = await axios.post('/ticket/save-header', {
         header: headerText,
+        hiden_header: hiddenHeaderText,
         user_id: user.id
       });
 
@@ -211,13 +214,37 @@ useEffect(() => {
             </div>
 
             {/* Caja de texto (Textarea) y botón para guardar el encabezado */}
-            <div style={{ marginTop: '15px', display: 'flex', flexDirection: 'column', gap: '12px', alignItems: 'center' }}>
+            <div style={{ marginTop: '15px', display: 'flex', flexDirection: 'column', gap: '18px', alignItems: 'center' }}>
               <textarea
                 placeholder={t("Escribe el encabezado de tu ticket aquí...\nLínea 2\nLínea 3")}
                 value={headerText}
                 onChange={(e) => setHeaderText(e.target.value)}
                 style={styles.inputHeader}
               />
+             <PrimaryButton
+  className="flex items-center justify-between gap-2 cursor-pointer xl:w-auto w-[100%] border-[1px] shadow-md !border-gray-300 !bg-gray-100 text-gray-950 px-4 py-2"
+  onClick={() => setHiddenHeaderText(!hiddenHeaderText)}
+  type="button"
+>
+  <span className={`font-normal flex text-[13px] cursor-pointer ${hiddenHeaderText ? 'text-gray-900 !font-bold' : 'text-gray-500'}`}>
+    {t('Ocultar encabezado')}
+  </span>
+
+  <span
+    type="button"
+    id="hide_header"
+    aria-pressed={hiddenHeaderText}
+    className={`relative inline-flex h-6 w-12 items-center rounded-full transition-colors
+      ${hiddenHeaderText ? 'bg-green-400' : 'bg-gray-200'}
+      focus:outline-none focus:ring-2 focus:ring-green-400`}
+    tabIndex={0}
+  >
+    <span
+      className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform
+        ${hiddenHeaderText ? 'translate-x-6' : 'translate-x-1'}`}
+    />
+  </span>
+</PrimaryButton>
               <button
                 onClick={handleSaveHeader}
                 disabled={savingHeader}
@@ -449,7 +476,7 @@ const styles = {
   inputHeader: {
     width: '100%',
     maxWidth: '380px',
-    minHeight: '80px', // Altura inicial para el textarea
+    minHeight: '160px', // Altura inicial para el textarea
     padding: '8px 12px',
     borderRadius: '4px',
     border: '1px solid #ccc',

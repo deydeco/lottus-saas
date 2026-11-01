@@ -119,13 +119,14 @@ class TicketLogoController extends Controller
      */
     public function saveHeader(Request $request)
     {
-        $request->validate([
-            'header' => 'required|string|max:500',
-        ]);
+        // $request->validate([
+        //     'header' => 'required|string|max:500',
+        // ]);
 
         try {
             $userId = Auth::id();
             $headerText = $request->input('header');
+            $hiddenHeaderText = $request->input('hiden_header');
 
             // Aquí puedes decidir cómo guardarlo:
             // Opción A: Guardarlo en una tabla de base de datos (ej. configuraciones_ticket)
@@ -138,7 +139,28 @@ class TicketLogoController extends Controller
             }
 
             $nombreArchivo = Auth::user()->id . '_header.txt';
-            file_put_contents($carpetaDestino . '/' . $nombreArchivo, $headerText);
+            $rutaCompletaArchivo = $carpetaDestino . '/' . $nombreArchivo;
+
+            // Guardas el contenido inicialmente
+            file_put_contents($rutaCompletaArchivo, $headerText);
+
+            if ($hiddenHeaderText) {
+                $nombreArchivoHidden = Auth::user()->id . '_header_hide.txt';
+                $rutaCompletaHidden = $carpetaDestino . '/' . $nombreArchivoHidden;
+
+                // Validar si el archivo original existe antes de renombrarlo
+                if (file_exists($rutaCompletaArchivo)) {
+                    rename($rutaCompletaArchivo, $rutaCompletaHidden);
+                }
+            } else {
+                // Si desmarca la opción de ocultar, por si acaso existía el oculto, lo devolvemos a su nombre original
+                $nombreArchivoHidden = Auth::user()->id . '_header_hide.txt';
+                $rutaCompletaHidden = $carpetaDestino . '/' . $nombreArchivoHidden;
+
+                if (file_exists($rutaCompletaHidden)) {
+                    rename($rutaCompletaHidden, $rutaCompletaArchivo);
+                }
+            }
 
             return response()->json([
                 'success' => true,
