@@ -34,44 +34,44 @@ export default function LogoTicketUploader() {
   const { t } = useTranslation();
 
   // Load saved gallery and check current logo on the server on mount
-useEffect(() => {
-  const savedGallery = localStorage.getItem(STORAGE_KEY);
-  if (savedGallery) {
-    try {
-      setGallery(JSON.parse(savedGallery));
-    } catch (e) {
-      console.error(t("Error loading gallery"), e);
+  useEffect(() => {
+    const savedGallery = localStorage.getItem(STORAGE_KEY);
+    if (savedGallery) {
+      try {
+        setGallery(JSON.parse(savedGallery));
+      } catch (e) {
+        console.error(t("Error loading gallery"), e);
+      }
     }
-  }
 
-  // Carga del logo del servidor
-  const serverLogoUrl = getImage(user.id, 'logos_client');
-  const imgTest = new window.Image();
-  imgTest.src = serverLogoUrl;
-  imgTest.onload = () => setCurrentServerLogo(serverLogoUrl);
-  imgTest.onerror = () => setCurrentServerLogo(null);
+    // Carga del logo del servidor
+    const serverLogoUrl = getImage(user.id, 'logos_client');
+    const imgTest = new window.Image();
+    imgTest.src = serverLogoUrl;
+    imgTest.onload = () => setCurrentServerLogo(serverLogoUrl);
+    imgTest.onerror = () => setCurrentServerLogo(null);
 
-  // 🔹 Cargar el texto del encabezado desde el archivo .txt al montar la vista
-  const fetchHeaderContent = async () => {
-    try {
-      setHiddenHeaderText(await getFileExists(user.id, 'logos_client', 'txt') ? true : false);
-      const headerPath = await getFileExists(user.id, 'logos_client', 'txt') ? getFileHide(user.id, 'logos_client', 'txt') : getFile(user.id, 'logos_client', 'txt');
-      if (headerPath) {
-        const response = await fetch(headerPath);
-        if (response.ok) {
-          const text = await response.text();
-          if (text.trim()) {
-            setHeaderText(text);
+    // 🔹 Cargar el texto del encabezado desde el archivo .txt al montar la vista
+    const fetchHeaderContent = async () => {
+      try {
+        setHiddenHeaderText(await getFileExists(user.id, 'logos_client', 'txt') ? true : false);
+        const headerPath = await getFileExists(user.id, 'logos_client', 'txt') ? getFileHide(user.id, 'logos_client', 'txt') : getFile(user.id, 'logos_client', 'txt');
+        if (headerPath) {
+          const response = await fetch(headerPath);
+          if (response.ok) {
+            const text = await response.text();
+            if (text.trim()) {
+              setHeaderText(text);
+            }
           }
         }
+      } catch (e) {
+        console.warn("No se pudo cargar el archivo de encabezado previo:", e);
       }
-    } catch (e) {
-      console.warn("No se pudo cargar el archivo de encabezado previo:", e);
-    }
-  };
+    };
 
-  fetchHeaderContent();
-}, []);
+    fetchHeaderContent();
+  }, []);
 
   // Save an image to the gallery (up to MAX_GALLERY_ITEMS), in Base64
   const saveToGallery = (base64Data, fileName) => {
@@ -82,11 +82,6 @@ useEffect(() => {
   };
 
   const handleSaveHeader = async () => {
-    // if (!headerText.trim()) {
-    //   setError(t("Por favor ingrese un encabezado válido"));
-    //   return;
-    // }
-
     setSavingHeader(true);
     setError(null);
     setHeaderSuccess(null);
@@ -99,13 +94,13 @@ useEffect(() => {
       });
 
       if (response.data.success) {
-        setHeaderSuccess(t("Encabezado guardado correctamente"));
+        setHeaderSuccess(t("Header saved successfully"));
       } else {
-        setError(response.data.error || t("Error al guardar el encabezado"));
+        setError(response.data.error || t("Error saving header"));
       }
     } catch (err) {
       console.error(err);
-      setError(t("Error al conectar con el servidor"));
+      setError(t("Error connecting to server"));
     } finally {
       setSavingHeader(false);
     }
@@ -185,7 +180,7 @@ useEffect(() => {
     <AuthenticatedLayout
       header={
         <h2 className="text-xl font-bold leading-tight text-cyan-700" style={{ textShadow: '0 2px 3px rgba(255,255,255,1)' }}>
-          <FontAwesomeIcon icon='image' className='text-2xl' /> {t("Logo Manager for Thermal Ticket")} <FontAwesomeIcon icon='print' className='text-2xl' />
+          <FontAwesomeIcon icon='image' className='text-2xl' /> {t("Ticket customization")} <FontAwesomeIcon icon='print' className='text-2xl' />
         </h2>
       }
       bgImage='banner_selva_right_animals'
@@ -216,41 +211,41 @@ useEffect(() => {
             {/* Caja de texto (Textarea) y botón para guardar el encabezado */}
             <div style={{ marginTop: '15px', display: 'flex', flexDirection: 'column', gap: '18px', alignItems: 'center' }}>
               <textarea
-                placeholder={t("Escribe el encabezado de tu ticket aquí...\nLínea 2\nLínea 3")}
+                placeholder={t("Write your ticket header here...\nLine 2\nLine 3")}
                 value={headerText}
                 onChange={(e) => setHeaderText(e.target.value)}
                 style={styles.inputHeader}
               />
-             <PrimaryButton
-  className="flex items-center justify-between gap-2 cursor-pointer xl:w-auto w-[100%] border-[1px] shadow-md !border-gray-300 !bg-gray-100 text-gray-950 px-4 py-2"
-  onClick={() => setHiddenHeaderText(!hiddenHeaderText)}
-  type="button"
->
-  <span className={`font-normal flex text-[13px] cursor-pointer ${hiddenHeaderText ? 'text-gray-900 !font-bold' : 'text-gray-500'}`}>
-    {t('Ocultar encabezado')}
-  </span>
+              <PrimaryButton
+                className="flex items-center justify-between gap-2 cursor-pointer xl:w-auto w-[100%] border-[1px] shadow-md !border-gray-300 !bg-gray-100 text-gray-950 px-4 py-2"
+                onClick={() => setHiddenHeaderText(!hiddenHeaderText)}
+                type="button"
+              >
+                <span className={`font-normal flex text-[13px] cursor-pointer ${hiddenHeaderText ? 'text-gray-900 !font-bold' : 'text-gray-500'}`}>
+                  {t('Hide header')}
+                </span>
 
-  <span
-    type="button"
-    id="hide_header"
-    aria-pressed={hiddenHeaderText}
-    className={`relative inline-flex h-6 w-12 items-center rounded-full transition-colors
-      ${hiddenHeaderText ? 'bg-green-400' : 'bg-gray-200'}
-      focus:outline-none focus:ring-2 focus:ring-green-400`}
-    tabIndex={0}
-  >
-    <span
-      className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform
-        ${hiddenHeaderText ? 'translate-x-6' : 'translate-x-1'}`}
-    />
-  </span>
-</PrimaryButton>
+                <span
+                  type="button"
+                  id="hide_header"
+                  aria-pressed={hiddenHeaderText}
+                  className={`relative inline-flex h-6 w-12 items-center rounded-full transition-colors
+                    ${hiddenHeaderText ? 'bg-green-400' : 'bg-gray-200'}
+                    focus:outline-none focus:ring-2 focus:ring-green-400`}
+                  tabIndex={0}
+                >
+                  <span
+                    className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform
+                      ${hiddenHeaderText ? 'translate-x-6' : 'translate-x-1'}`}
+                  />
+                </span>
+              </PrimaryButton>
               <button
                 onClick={handleSaveHeader}
                 disabled={savingHeader}
                 style={savingHeader ? styles.buttonDisabled : styles.buttonHeader}
               >
-                {savingHeader ? t('Guardando...') : t('Guardar Encabezado')}
+                {savingHeader ? t('Saving...') : t('Save Header')}
               </button>
 
               {headerSuccess && <p style={{ color: 'green', fontSize: '12px', marginTop: '4px' }}>{headerSuccess}</p>}
@@ -274,17 +269,17 @@ useEffect(() => {
         </div>
 
         {/* Configuración de dimensión del logo */}
-      <div style={styles.section}>
-        <label style={styles.label}>{t("Tamaño del logo")}:</label>
-        <select
-          value={dimension}
-          onChange={(e) => setDimension(e.target.value)}
-          style={styles.select}
-        >
-          <option value={128}>{t("128 px (Por defecto)")}</option>
-          <option value={256}>{t("256 px")}</option>
-          <option value="auto">{t("Ajustar al ancho del papel (Auto)")}</option>
-        </select>
+        <div style={styles.section}>
+          <label style={styles.label}>{t("Logo size")}:</label>
+          <select
+            value={dimension}
+            onChange={(e) => setDimension(e.target.value)}
+            style={styles.select}
+          >
+            <option value={128}>{t("128 px (Default)")}</option>
+            <option value={256}>{t("256 px")}</option>
+            <option value="auto">{t("Fit to paper width (Auto)")}</option>
+          </select>
         </div>
 
         {/* File Upload */}
@@ -429,7 +424,10 @@ const styles = {
     border: '1px dashed #333',
     padding: '10px',
     backgroundColor: 'white',
-    display: 'inline-block'
+    display: 'inline-block',
+    textAlign: 'center',
+    whiteSpace: 'pre-wrap',
+    wordBreak: 'break-word'
   },
   imagePreview: {
     maxWidth: '100%',
@@ -463,24 +461,14 @@ const styles = {
     marginTop: '10px',
     fontWeight: 'bold'
   },
-  // --- Modifica o agrega estos estilos ---
-  ticketCanvasSim: {
-    border: '1px dashed #333',
-    padding: '10px',
-    backgroundColor: 'white',
-    display: 'inline-block',
-    textAlign: 'center',
-    whiteSpace: 'pre-wrap', // <-- Mantiene los saltos de línea y espacios de forma literal
-    wordBreak: 'break-word'
-  },
   inputHeader: {
     width: '100%',
     maxWidth: '380px',
-    minHeight: '160px', // Altura inicial para el textarea
+    minHeight: '160px',
     padding: '8px 12px',
     borderRadius: '4px',
     border: '1px solid #ccc',
-    fontFamily: 'monospace', // Ideal para alinear tickets térmicos
+    fontFamily: 'monospace',
     fontSize: '13px',
     resize: 'vertical',
     whiteSpace: 'pre-wrap'

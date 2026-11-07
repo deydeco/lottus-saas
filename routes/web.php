@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\SocialiteController;
 use App\Http\Controllers\Wallet\WalletController;
 use App\Http\Controllers\Roullete\LotteriesController;
@@ -16,6 +17,7 @@ use App\Http\Controllers\Cashier\BanksController;
 use App\Http\Controllers\Notification\NotificationsController;
 use App\Http\Controllers\Dashboard\DashboardsController;
 use App\Http\Controllers\Box\CashRegisterController;
+use App\Http\Controllers\Operators\OperatorController;
 use App\Http\Controllers\Operators\OperatorTransactionController;
 use App\Http\Controllers\PrinterController;
 use App\Http\Controllers\BetMonitoringController;
@@ -52,6 +54,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/dashboard-lock', function () {
         return Inertia::render('Dashboard/LockScreen');
     })->name('dashboard-lock');
+
+    Route::get('/operators-manager', function () {
+        return Inertia::render('Operators/OperatorsManager');
+    })->name('operators-manager');
 
 
     // Route::get('/box', function () {
@@ -147,6 +153,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
 Route::get('/notification/telegram-send', [NotificationsExternalController::class, 'sendAlertTelegram']);
 
 Route::middleware('auth')->group(function () {
+    Route::get('/share', [AuthenticatedSessionController::class, 'share'])
+        ->name('share');
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
@@ -233,7 +241,10 @@ Route::middleware('auth')->group(function () {
     Route::post('/box/close', [CashRegisterController::class, 'close']);
     Route::get('/operator/active-sales', [OperatorTransactionController::class, 'getActiveOperatorSales']);
     Route::post('/operator/transactions', [OperatorTransactionController::class, 'store']);
-
+    Route::get('/operators', [OperatorController::class, 'index']);
+    Route::post('/operators', [OperatorController::class, 'store']);
+    Route::put('/operators/{id}', [OperatorController::class, 'update']);
+    Route::delete('/operators/{id}', [OperatorController::class, 'destroy']);
 
     /*Descargar magenes de loterias*/
     Route::get('/images/download', [DownloadImagesController::class, 'downloadAnimalImages']);
