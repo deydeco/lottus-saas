@@ -1,7 +1,7 @@
 import React, { useReducer, useEffect, useCallback, useState } from 'react';
 import axios from 'axios';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import AnimalCombination from '@/Pages/Room/Roulette/Animal/AnimalCombination';
 import DrawsCombination from '@/Pages/Room/Roulette/Animal/DrawsCombination';
@@ -42,6 +42,7 @@ function reducerFn(state, action) {
 }
 
 export default function TheGoldCombination() {
+  const user = usePage().props.auth;
   const { t } = useTranslation();
   const [state, dispatch] = useReducer(reducerFn, initialState);
   const { bets, draws, lottery, folder, idLotto, lotteries, loading, error } = state;
@@ -302,11 +303,13 @@ export default function TheGoldCombination() {
 
           <FontAwesomeIcon icon='shield-dog' className='text-2xl text-yellow-700' /> {t("The gold combination")}
 
-          <Link href={route('bets-config-manager')}>
-            <SecondaryButton className='float-end ms-3'>
-              <FontAwesomeIcon icon='gears' className='text-gray-700 md:me-2 me-auto text-lg' /> <span className='hidden md:flex'>{t('Configuration')}</span>
-            </SecondaryButton>
-          </Link>
+          {user.operator === null && (
+            <Link href={route('bets-config-manager')}>
+              <SecondaryButton className='float-end ms-3'>
+                <FontAwesomeIcon icon='gears' className='text-gray-700 md:me-2 me-auto text-lg' /> <span className='hidden md:flex'>{t('Configuration')}</span>
+              </SecondaryButton>
+            </Link>
+          )}
 
           <Link href={route('room')}>
             <SecondaryButton className='float-end'>

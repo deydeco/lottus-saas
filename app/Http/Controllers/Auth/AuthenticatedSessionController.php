@@ -100,9 +100,22 @@ class AuthenticatedSessionController extends Controller
         return redirect('/');
     }
 
+
+    public function share1(Request $request): array
+    {
+        return array_merge(parent::share($request), [
+            'auth' => [
+                'user' => Auth::user(),
+                'user_type' => session('user_type'),
+                'operator' => session('operator'), // Aquí viajan todos los datos de la tabla operators
+            ],
+        ]);
+    }
+
    public function share(Request $request): JsonResponse
     {
-        return response()->json([
+        return array_merge(parent::share($request), [
+
             'auth' => [
                 'user' => Auth::user(),
                 'user_type' => session('user_type'),

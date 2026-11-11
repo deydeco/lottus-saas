@@ -22,7 +22,6 @@ export default function MenuDashboardOperator({ header, children, className = ''
   const [boxStatus, setBoxStatus] = useState('closed');
   const [boxStatusMenu, setBoxStatusMenu] = useState(false);
   const [openModalInfo, setOpenModalInfo] = useState(false);
-  const [dataOperator, setDataOperator] = useState({});
 
   const user = usePage().props.auth.user;
 
@@ -257,19 +256,7 @@ export default function MenuDashboardOperator({ header, children, className = ''
                             {t("Game results")}
                           </NavLink>
                         </li>
-                        <li>
-                          <NavLink
-                            href={route('manager/animals')}
-                            active={route().current('manager/animals')}
-                            className={`block px-4 !py-3 w-full hover:bg-slate-50 hover:!text-gray-600 !border-b-0 !border-l-4 hover:border-gray-400 ${route().current('manager/animals')
-                              && 'bg-blue-50 !text-indigo-600 font-semibold border-l-4 !border-b-0 !border-indigo-600'
-                              }`}
 
-                          >
-                            <FontAwesomeIcon icon='gears' className='me-2 text-2xl' />
-                            {t("Manager Animals")}
-                          </NavLink>
-                        </li>
                         <li>
                           <NavLink
                             href={route('tickets')}
@@ -373,9 +360,9 @@ export default function MenuDashboardOperator({ header, children, className = ''
                         className="inline-flex items-center rounded-md border border-transparent bg-transparent px-3 py-2 text-sm text-white font-medium leading-4 transition duration-150 ease-in-out hover:text-gray-300 focus:outline-none"
                       >
                         <div className='rounded-full bg-transparent  min-w-[32px] min-h-[32px] mr-2 flex'>
-                          <ImageUser className="w-[32px] h-[32px] hover:scale-150" operator={dataOperator} />
+                          <ImageUser className="w-[32px] h-[32px] hover:scale-150" operator={operator} />
                         </div>
-                        {dataOperator !== null ? dataOperator.name : user.name}
+                        {operator !== null ? operator.name : user.name}
 
                         <svg
                           className="-me-0.5 ms-2 h-4 w-4"
@@ -402,7 +389,7 @@ export default function MenuDashboardOperator({ header, children, className = ''
                       {t("Profile")}
                     </ResponsiveNavLink>
 
-                    <ResponsiveNavLink
+                    {/* <ResponsiveNavLink
                       href={route('image-user')}
                       className='text-blue-800'
                       active={route().current('image-user')}
@@ -415,9 +402,9 @@ export default function MenuDashboardOperator({ header, children, className = ''
                       active={route().current('notifications')}
                     >
                       {t("Notifications")}
-                    </ResponsiveNavLink>
+                    </ResponsiveNavLink> */}
 
-                    <ResponsiveNavLink
+                    {/* <ResponsiveNavLink
                       href={route('operators-manager')}
                       active={route().current('operators-manager')}
                     >
@@ -429,7 +416,7 @@ export default function MenuDashboardOperator({ header, children, className = ''
                       active={route().current('configuration')}
                     >
                       {t("Ticket customization")}
-                    </ResponsiveNavLink>
+                    </ResponsiveNavLink>*/}
 
                     <ResponsiveNavLink
                       href={route('faq')}

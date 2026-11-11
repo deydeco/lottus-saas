@@ -153,8 +153,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 Route::get('/notification/telegram-send', [NotificationsExternalController::class, 'sendAlertTelegram']);
 
 Route::middleware('auth')->group(function () {
-    Route::get('/share', [AuthenticatedSessionController::class, 'share'])
-        ->name('share');
+    // Route::get('/share', [AuthenticatedSessionController::class, 'share'])->name('share');
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
