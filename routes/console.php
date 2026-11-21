@@ -31,15 +31,15 @@ Schedule::command('app:update-animals-result')
     ->timezone('America/Caracas');
 
 Schedule::command('app:update-animals-rr-result')
-    ->cron('8,17,22,27,38,47,52,57 * * * *') // Se ejecuta en el minuto 10, 15, 35 y en el 40
+    ->cron('9,18,23,27,39,48,53,58 * * * *') // Se ejecuta en el minuto 10, 15, 35 y en el 40
     ->between('07:00', '21:00')
     ->timezone('America/Caracas');
 
 // Se ejecuta una sola vez al día a las 7:10 AM
 Schedule::command('app:update-animals-result', ['', 'ayer'])
-    ->dailyAt('08:00');
+    ->dailyAt('08:45');
 Schedule::command('app:update-animals-rr-result', ['', 'ayer'])
-    ->dailyAt('08:00');
+    ->dailyAt('08:45');
 Schedule::command('app:triples-result', ['ayer'])
     ->dailyAt('08:05');
 

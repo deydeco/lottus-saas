@@ -79,7 +79,7 @@ class ScraperTriplesService
             $today = Carbon::yesterday('America/Caracas')->format('Y-m-d');
             $ayer = 'ayer';
         }
-        $url = "https://www.tuazar.com/loteria/resultados/" . $ayer;
+        $url = "https://www.lottoresultados.com/resultados/loterias" . $ayer;
 
         try {
             $response = Http::withHeaders([

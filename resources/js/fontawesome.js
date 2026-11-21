@@ -83,6 +83,7 @@ import {
   faRetweet,
   faCogs,
   faSave,
+  faChain
 } from '@fortawesome/free-solid-svg-icons';
 import { faTwitter, faGithub } from '@fortawesome/free-brands-svg-icons';
 
@@ -168,6 +169,7 @@ library.add(
   faRetweet,
   faCogs,
   faSave,
+  faChain
 );
 
 export default library;

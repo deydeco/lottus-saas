@@ -206,6 +206,11 @@ function History() {
           </div>
       </form>
 
+      <div className='text-[12px] w-auto pb-3'>
+        {t('Source')}:
+        <a href="https://loteriadehoy.com/animalitos/resultados/" title="https://loteriadehoy.com/animalitos/resultados/" target='_blank' className='text-[12px] text-blue-600 me-3 ms-2'>{t('Loteria de hoy')} <FontAwesomeIcon icon="link" /></a>
+        | <a href="https://triples.bet/products-results/ruleta-royal-resultados?draw_id=78" title="https://triples.bet/products-results/ruleta-royal-resultados?draw_id=78" target='_blank' className='text-[12px] text-blue-600 ms-3'>{t('Ruleta Royal')} <FontAwesomeIcon icon="link" /></a>
+      </div>
       {/* Contenedor de Resultados en Grid de Tarjetas */}
       <div>
         {loading ? (

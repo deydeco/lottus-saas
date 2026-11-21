@@ -3,6 +3,7 @@ import { Clock, Search } from 'lucide-react';
 import NavLink from '@/Components/NavLink';
 import { useTranslation } from "@/TranslationContext";
 import { fixNumber, formatAmount } from "@/Utils/Formats";
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 // Formatear hora de 24h a 12h AM/PM
 function formatHour(hourStr) {
   if (!hourStr) return '';
@@ -193,7 +194,14 @@ export default function DrawResults({ data, lottery, lotteryName, lotteryFolder 
       </div>
 
       {/* Pie del Módulo */}
-      <div className="mt-4 flex justify-end">
+      <div className="mt-4 ">
+        <div className='text-[12px] grid row-span-1 w-auto float-start'>
+          {t('Source')}:
+
+          <a href="https://loteriadehoy.com/animalitos/resultados/" target='_blank' className='text-[12px] text-blue-600'>{t('Loteria de hoy')} <FontAwesomeIcon icon="link" /></a>
+          <a href="https://triples.bet/products-results/ruleta-royal-resultados?draw_id=78" target='_blank' className='text-[12px] text-blue-600'>{t('Ruleta Royal')} <FontAwesomeIcon icon="link" /></a>
+        </div>
+        <div className='flex justify-end'>
         <NavLink
           href={route('results')}
           active={route().current('results')}
@@ -201,7 +209,8 @@ export default function DrawResults({ data, lottery, lotteryName, lotteryFolder 
           <button className="text-xs font-semibold text-blue-600 hover:text-blue-700 flex items-center gap-1 bg-white hover:bg-gray-50 border border-gray-100 px-3 py-1.5 rounded-lg shadow-3xs transition-all">
             <Search size={12} /> { t('View full history')}
           </button>
-        </NavLink>
+          </NavLink>
+          </div>
       </div>
 
     </div>

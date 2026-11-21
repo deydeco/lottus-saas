@@ -381,9 +381,9 @@ export default function MenuDashboardCustom({ header, children, className = '', 
                         className="inline-flex items-center rounded-md border border-transparent bg-transparent px-3 py-2 text-sm text-white font-medium leading-4 transition duration-150 ease-in-out hover:text-gray-300 focus:outline-none"
                       >
                         <div className='rounded-full bg-transparent  min-w-[32px] min-h-[32px] mr-2 flex'>
-                          <ImageUser className="w-[32px] h-[32px] hover:scale-150" operator={dataOperator} />
+                          <ImageUser className="w-[32px] h-[32px] hover:scale-150" />
                         </div>
-                        {dataOperator !== null ? dataOperator.name : user.name}
+                        { user.name}
 
                         <svg
                           className="-me-0.5 ms-2 h-4 w-4"
