@@ -136,7 +136,7 @@ export default function AnimalCombination({
         if (
           number_bet &&
           number_bet.trim() !== '' &&
-          Number(number_bet) > 0 &&
+          // Number(number_bet) > 0 &&
           Number(number_bet) <= lastNumber
         ) {
           if (!numberToSelect.includes(fixNumber(number_bet))) {
