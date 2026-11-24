@@ -22,17 +22,8 @@ export default function MenuDashboardCustom({ header, children, className = '', 
   const [boxStatus, setBoxStatus] = useState('closed');
   const [boxStatusMenu, setBoxStatusMenu] = useState(false);
   const [openModalInfo, setOpenModalInfo] = useState(false);
-  const [dataOperator, setDataOperator] = useState({});
 
   const user = usePage().props.auth.user;
-  const fetchShareOperator = async () => {
-    const apiUrl = '/share';
-    const response = await axios.get(apiUrl);
-    setDataOperator(response.data.auth.operator);
-  };
-  useEffect(()=>{
-    fetchShareOperator();
-  }, []);
 
   const fetchBalance = async () => {
     try {
