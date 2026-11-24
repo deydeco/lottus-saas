@@ -48,6 +48,7 @@ const BetsConfigManager = () => {
       percentage6: item.percentage6,
       active: item.active,
       numbers: item.numbers,
+      note: item.note,
     });
     setIsEditing(true);
     setAlertMsg(null);
