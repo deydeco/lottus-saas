@@ -141,6 +141,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         return Inertia::render('FAQ/FAQ');
     })->name('faq');
 
+    Route::get('/box-simulator', function () {
+        return Inertia::render('Box/CashRegisterManager');
+    })->name('box-simulator');
+
     Route::get('/help', function () {
         return Inertia::render('Help/Help');
     })->name('help');

@@ -425,12 +425,12 @@ export default function MenuDashboardOperator({ header, children, className = ''
                       {t("FAQ")}
                     </ResponsiveNavLink>
 
-                    <ResponsiveNavLink
+                    {/* <ResponsiveNavLink
                       href={route('help')}
                       active={route().current('help')}
                     >
                       {t("Help")}
-                    </ResponsiveNavLink>
+                    </ResponsiveNavLink> */}
 
                     <ResponsiveNavLink
                       href={route('logout')}
@@ -582,12 +582,12 @@ export default function MenuDashboardOperator({ header, children, className = ''
               {t("FAQ")}
             </ResponsiveNavLink>
 
-            <ResponsiveNavLink
+            {/* <ResponsiveNavLink
               href={route('help')}
               active={route().current('help')}
             >
               {t("Help")}
-            </ResponsiveNavLink>
+            </ResponsiveNavLink> */}
           </div>
 
           <div className="border-t border-gray-200 pb-1 pt-4 bg-white">
