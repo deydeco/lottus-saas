@@ -60,10 +60,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     })->name('operators-manager');
 
 
-    // Route::get('/box', function () {
-    //     // return Inertia::render('Box/CashRegisterStatus');
-    //     return Inertia::render('Box/BoxManager');
-    // })->name('box');
+    Route::get('/box', function () {
+        // return Inertia::render('Box/CashRegisterStatus');
+        return Inertia::render('Box/CashRegisterManager');
+    })->name('box');
 
     Route::get('/monitor', function () {
         return Inertia::render('Monitor/Monitor');
@@ -141,9 +141,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         return Inertia::render('FAQ/FAQ');
     })->name('faq');
 
-    Route::get('/box-simulator', function () {
-        return Inertia::render('Box/CashRegisterManager');
-    })->name('box-simulator');
+    // Route::get('/box-simulator', function () {
+    //     return Inertia::render('Box/CashRegisterManager');
+    // })->name('box-simulator');
 
     Route::get('/help', function () {
         return Inertia::render('Help/Help');
@@ -248,6 +248,11 @@ Route::middleware('auth')->group(function () {
     Route::post('/operators', [OperatorController::class, 'store']);
     Route::put('/operators/{id}', [OperatorController::class, 'update']);
     Route::delete('/operators/{id}', [OperatorController::class, 'destroy']);
+
+    // Endpoints faltantes requeridos por el componente
+    // Route::get('/operator/active-sales', [CashRegisterController::class, 'activeSales']);
+    Route::get('/box/shifts', [CashRegisterController::class, 'shifts']);
+    Route::post('/box/shifts/{id}/approve', [CashRegisterController::class, 'approveShift']);
 
     /*Descargar magenes de loterias*/
     Route::get('/images/download', [DownloadImagesController::class, 'downloadAnimalImages']);

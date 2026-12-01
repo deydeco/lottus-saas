@@ -161,20 +161,27 @@ export default function MenuDashboardCustom({ header, children, className = '', 
                   </NavLink>
                 )}
 
+              <NavLink
+                href={route('box')}
+                active={route().current('box')}
+                className="lobby-nav-btn"
+              >
+                {t("Box")}
+              </NavLink>
 
-
-                <NavLink
-                  as="button"
-                  type="button"
-                  href="#"
-                  onClick={(e) => {
-                    e.preventDefault(); // evita recarga de vista
-                    boxOpenModal();
-                  }}
-                >
-                  {t("Box")}
-                </NavLink>
-
+                {/*
+                  <NavLink
+                    as="button"
+                    type="button"
+                    href="#"
+                    onClick={(e) => {
+                      e.preventDefault(); // evita recarga de vista
+                      boxOpenModal();
+                    }}
+                  >
+                    {t("Box")}
+                  </NavLink>
+                */}
 
                 {/* {boxStatusMenu && (
                   <NavLink
@@ -437,12 +444,12 @@ export default function MenuDashboardCustom({ header, children, className = '', 
                       {t("FAQ")}
                     </ResponsiveNavLink>
 
-                    <ResponsiveNavLink
+                    {/*<ResponsiveNavLink
                       href={route('box-simulator')}
                       active={route().current('box-simulator')}
                     >
                       {t("Box simulator")}
-                    </ResponsiveNavLink>
+                    </ResponsiveNavLink>*/}
 
                     {/* <ResponsiveNavLink
                       href={route('help')}

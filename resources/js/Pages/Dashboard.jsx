@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import axios from "axios";
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import Section from "@/Components/Section";
@@ -34,18 +34,20 @@ export default function Dashboard() {
   const [openModalInfo, setOpenModalInfo] = useState(false);
   const [imageInfo, setImageInfo] = useState('logo_lottus');
   const [selectedDate, setSelectedDate] = useState('');
+  const [resulTriples, setResulTriples] = useState(true);
   let CLEANTIME;
 
   const handleDateChange = (e) => {
     const newDate = e.target.value;
     setSelectedDate(newDate);     // Guarda y mantiene el valor en el input
     fetchDashboard(newDate);       // Envía la nueva fecha a tu función
+
   };
 
   const fetchDashboard = async (dateCurrent = '') => {
-
     clearTimeout(CLEANTIME);
     setLoading(true);
+    setResulTriples(true);
     if (user.status !== '') {
       setImageInfo(getImage('logo_lottus'));
       setOpenModalInfo(true);
@@ -63,6 +65,7 @@ export default function Dashboard() {
       setDataStrategies(data.specialStrategies);
       setNameLotteryDefault(data.lotteries[0].name);
       setFolderLotteryDefault(data.lotteries[0].id);
+
       CLEANTIME = setTimeout(() => {
         fetchDashboard();
       }, 180000);
@@ -114,6 +117,12 @@ export default function Dashboard() {
   useEffect(() => {
     fetchBalance();
     fetchDashboard();
+
+  }, []);
+
+
+  const showResultTriples = useCallback((val) => {
+    setResulTriples(val);
   }, []);
 
   return (
@@ -163,14 +172,16 @@ export default function Dashboard() {
           <Section className='mb-4' classBody='!p-4 !rounded-[16px] !border-4 !border-blue-100'>
             <AccountSummary balance={balance} data={dataSummary} dateCurrent={selectedDate} />
           </Section>
-
-          <Section className="mt-4" classBody='!p-4 !rounded-[16px] !border-4 !border-blue-100'>
-            <RecentBets dataBets={dataTodayBets} dataLottery={dataLottery} />
-          </Section>
-
-          <Section className="mt-4" classBody='!p-4 !rounded-[16px] !border-4 !border-blue-100'>
-            <RecentBetsTriple dataBets={dataTodayBetsTriple} dataLottery={dataLottery} />
-          </Section>
+          {dataTodayBets && dataTodayBets.length > 0 && (
+            <Section className="mt-4" classBody='!p-4 !rounded-[16px] !border-4 !border-blue-100'>
+              <RecentBets dataBets={dataTodayBets} dataLottery={dataLottery} />
+            </Section>
+          )}
+          {dataTodayBetsTriple && dataTodayBetsTriple.length > 0 && (
+            <Section className="mt-4" classBody='!p-4 !rounded-[16px] !border-4 !border-blue-100'>
+              <RecentBetsTriple dataBets={dataTodayBetsTriple} dataLottery={dataLottery} />
+            </Section>
+          )}
 
           <Section classBody='mt-4 !p-4 !rounded-[16px] !border-4 !border-blue-100'>
             {/* <DelayAnalytics dataDelay={dataMostDelay} dataLottery={dataLottery} /> */}
@@ -184,9 +195,11 @@ export default function Dashboard() {
             <DrawResults data={dataResults} lottery={dataLottery} lotteryName={ nameLotteryDefault} lotteryFolder={folderLotteryDefault } />
           </Section>
 
-          <Section className="mt-4" classBody='!p-4 !rounded-[16px] !border-4 !border-blue-100'>
-            <DrawResultsTriples data={dataResults} lottery={dataLottery} lotteryName={ nameLotteryDefault} lotteryFolder={folderLotteryDefault } dateCurrent={selectedDate} />
-          </Section>
+          {resulTriples && (
+            <Section className="mt-4" classBody='!p-4 !rounded-[16px] !border-4 !border-blue-100'>
+              <DrawResultsTriples data={[]} lottery={dataLottery} lotteryName={nameLotteryDefault} lotteryFolder={folderLotteryDefault} dateCurrent={selectedDate} showResultTriple={showResultTriples} />
+            </Section>
+          )}
 
           <Section className="mt-4" classBody='!p-4 !rounded-[16px] !border-4 !border-blue-100'>
             {/* <SpecialStrategies dataStrategies={dataStrategies} lottery={dataLottery} /> */}

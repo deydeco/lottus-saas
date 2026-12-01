@@ -7,7 +7,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Loading from "@/Components/Loading";
 
 // Se espera prop: lottery (array opcional con info de loterías para logos)
-export default function DrawResultsTriples({ data = [], lottery = [], lotteryName = null, lotteryFolder = null, dateCurrent = ''}) {
+export default function DrawResultsTriples({ data = [], lottery = [], lotteryName = null, lotteryFolder = null, dateCurrent = '2026-09-05', showResultTriple}) {
 
   const { t, language } = useTranslation();
   // Fecha seleccionada (default hoy, formato YYYY-MM-DD)
@@ -28,6 +28,8 @@ export default function DrawResultsTriples({ data = [], lottery = [], lotteryNam
   useEffect(() => {
     let CLEANTIME;
     const fetchResults = async (date) => {
+      console.log(date);
+
       clearTimeout(CLEANTIME);
       setLoading(true);
 
@@ -36,8 +38,10 @@ export default function DrawResultsTriples({ data = [], lottery = [], lotteryNam
         const response = await axios.get(`/triple-lotteries/results?date=${date}`);
         const json = response.data;
         if (json.success) {
-          setLotteries(Array.isArray(json.data) ? json.data : []);
-          setTabIndex(0); // reset tab when date changes
+          const results = Array.isArray(json.data) ? json.data : [];
+          setLotteries(results);
+          setTabIndex(0);
+          showResultTriple(results.length > 0 ? true : false);
         } else {
           setError(t('Could not retrieve results.'));
           setLotteries([]);
@@ -53,9 +57,10 @@ export default function DrawResultsTriples({ data = [], lottery = [], lotteryNam
       }
     };
 
-    fetchResults(dateCurrent);
 
-  }, [dateCurrent, t]);
+    fetchResults(dateCurrent);
+    return () => clearTimeout(CLEANTIME);
+  }, [dateCurrent, t, showResultTriple]);
 
   // Main view (always show calendar!)
   return (

@@ -293,4 +293,116 @@ class CashRegisterController extends Controller
             'cash_register'    => $cashRegister
         ]);
     }
+
+    /**
+     * Obtiene el resumen y movimientos del turno activo o indicado.
+     * GET /operator/active-sales
+     */
+    public function activeSales(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $registerId = $request->query('cash_register_id');
+
+        $register = CashRegister::where('user_id', $user->id)
+            ->when($registerId, fn ($q) => $q->where('id', $registerId), fn ($q) => $q->orderByDesc('id'))
+            ->first();
+
+        if (!$register) {
+            return response()->json([
+                'success' => true,
+                'data' => [
+                    'cash_register_id' => null,
+                    'operator' => null,
+                    'summary' => null,
+                    'transactions' => [],
+                    'message' => 'No hay movimientos registrados.',
+                ],
+            ]);
+        }
+
+        $operator = $register->operator_id
+            ? Operator::select('id', 'name', 'username')->find($register->operator_id)
+            : null;
+
+        // Si tienes relación o modelo de movimientos/tickets en tu turno, cárgalos aquí:
+        // $transactions = collect([]);
+        $transactions = method_exists($register, 'transactions')
+            ? $register->transactions()->latest()->get()
+            : collect([]);
+
+        $salesCash = $transactions->where('type', 'sale')->where('payment_method', 'cash')->sum('amount');
+        $salesMobile = $transactions->where('type', 'sale')->where('payment_method', 'mobile_payment')->sum('amount');
+        $grossSales = $transactions->where('type', 'sale')->sum('amount');
+        $totalPayouts = $transactions->whereIn('type', ['payout', 'egreso'])->sum('amount');
+        $canceledMovs = $transactions->where('type', 'canceled');
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'cash_register_id' => $register->id,
+                'operator' => $operator,
+                'summary' => [
+                    'gross_sales' => (float) $grossSales,
+                    'total_payouts' => (float) $totalPayouts,
+                    'sales_cash' => (float) $salesCash,
+                    'sales_mobile_payment' => (float) $salesMobile,
+                    'canceled_count' => $canceledMovs->count(),
+                    'canceled_amount' => (float) $canceledMovs->sum('amount'),
+                ],
+                'transactions' => $transactions,
+                'message' => $transactions->isEmpty() ? 'No hay transacciones registradas.' : '',
+            ],
+        ]);
+    }
+
+    /**
+     * Lista turnos para auditoría de administrador.
+     * GET /box/shifts
+     */
+    public function shifts(Request $request): JsonResponse
+    {
+        $shifts = CashRegister::where('user_id', $request->user()->id)
+            ->orderByDesc('id')
+            ->limit(50)
+            ->get()
+            ->map(function ($reg) {
+                $op = $reg->operator_id
+                    ? Operator::select('id', 'name', 'username')->find($reg->operator_id)
+                    : null;
+                return [
+                    'id' => $reg->id,
+                    'operator_id' => $reg->operator_id,
+                    'operator_name' => $op?->name ?? 'Operador',
+                    'operator' => $op,
+                    'opening_balance' => (float) $reg->opening_balance,
+                    'difference' => (float) ($reg->difference ?? 0),
+                    'status' => $reg->status,
+                    'opened_at' => $reg->opened_at,
+                    'closed_at' => $reg->closed_at,
+                ];
+            });
+
+        return response()->json(['data' => $shifts]);
+    }
+
+    /**
+     * Aprueba y audita un cierre pendiente.
+     * POST /box/shifts/{id}/approve
+     */
+    public function approveShift(Request $request, int $id): JsonResponse
+    {
+        $register = CashRegister::where('user_id', $request->user()->id)
+            ->where('id', $id)
+            ->firstOrFail();
+
+        $register->update([
+            'status' => 'closed',
+            'closed_at' => $register->closed_at ?? Carbon::now(),
+        ]);
+
+        return response()->json([
+            'message' => 'Turno aprobado correctamente.',
+            'cash_register' => $register,
+        ]);
+    }
 }
