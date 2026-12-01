@@ -9,6 +9,7 @@ use App\Http\Controllers\NotificationsResultController;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 use App\Traits\UtilsTrait;
+use Carbon\Carbon;
 
 class UpdateAnimalsResult extends Command
 {
@@ -35,7 +36,8 @@ class UpdateAnimalsResult extends Command
     {
         $search = $this->argument('search');
         $date = $this->argument('date');
-
+        $now = Carbon::now('America/Caracas');
+        $date = $date != null ? $date : $now->format('Y-m-d');
         $lotteries = [];
         $availableLottery = null;
 
