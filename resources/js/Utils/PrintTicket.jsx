@@ -109,7 +109,7 @@ import { getImage, getImageExists, getFile } from "./GetImages";
 //   }
 // };
 
-export const handlePrintDirectSimple = async (ticketData, serial, user_id, urlLogo = 'logo-lottus-bw.png') => {
+export const handlePrintDirectSimple = async (ticketData, serial = '', user_id = null, urlLogo = 'logo-lottus-bw.png') => {
   try {
     // 1. Consultar dispositivos a los que el navegador ya les dio acceso previamente
     let devices = await navigator.usb.getDevices();
@@ -359,7 +359,7 @@ export const handlePrintDirect_OLD = async (tickets, user_id, urlLogo = 'logo-lo
     console.log('¡Todos los tickets, logos y códigos de barras se imprimieron con éxito!');
   } catch (error) {
     console.error('Error al imprimir:', error);
-    alert('Error al imprimir: ' + error.message);
+    // alert('Error al imprimir: ' + error.message);
   }
 };
 
@@ -486,7 +486,7 @@ export const handlePrintDirect = async (tickets, user_id, urlLogo = 'logo-lottus
     console.log('¡Tickets, logo, encabezado y códigos de barras impresos con éxito!');
   } catch (error) {
     console.error('Error al imprimir:', error);
-    alert('Error al imprimir: ' + error.message);
+    // alert('Error al imprimir: ' + error.message);
   }
 };
 
@@ -559,7 +559,7 @@ export const handlePrintDirectQR = async (tickets) => {
     console.log('¡Impresión de QR exitosa!');
   } catch (error) {
     console.error('Error al imprimir:', error);
-    alert('Error al imprimir: No existe impresora conectada.');
+    // alert('Error al imprimir: No existe impresora conectada.');
   }
 };
 

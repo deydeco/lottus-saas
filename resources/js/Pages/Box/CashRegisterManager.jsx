@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import axios from "axios";
-import { Head } from "@inertiajs/react";
+import { Head, usePage } from "@inertiajs/react";
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
 import { formatAmount, formatDateTime } from "@/Utils/Formats";
 import { useTranslation } from "@/TranslationContext";
+import { handlePrintDirectSimple } from '@/Utils/PrintTicket';
 import * as XLSX from "xlsx";
 import {
   AlertTriangle,
@@ -133,7 +134,7 @@ export default function CashRegisterManager({
   onClose,
 }) {
   const { t, language } = useTranslation();
-
+  const user = usePage().props.auth.user;
   const [viewerRole, setViewerRole] = useState(initialRole); // "operador" | "admin"
   const [activeTab, setActiveTab] = useState("resumen"); // "resumen" | "arqueo" | "movimientos"
   const [loading, setLoading] = useState(false);
@@ -338,7 +339,7 @@ export default function CashRegisterManager({
       setOperatorPassword("");
       setOpenNotes("");
       setClosingResult(null);
-      setSuccessMessage(data.message || "Caja abierta con éxito.");
+      setSuccessMessage(data.message || t("Box successfully opened."));
       await fetchShiftActivity(reg.id);
       if (viewerRole === "admin") fetchAdminShifts();
     } catch (err) {
@@ -353,7 +354,7 @@ export default function CashRegisterManager({
 
   const currentShiftSnapshot = useMemo(
     () => ({
-      id: boxId ? `SHIFT-${boxId}` : "SHIFT-ACTUAL",
+      id: boxId ? `${t(shiftTurn)}` : `ACTUAL`,
       cash_register_id: boxId,
       operator_name: activeOperator?.name || t("Active Operator"),
       opening_balance: Number(openingBalance) || 0,
@@ -554,6 +555,58 @@ export default function CashRegisterManager({
     );
   };
 
+  /*Para imprimir el comprobante*/
+  const formatLine = (left, right, width = 32) => {
+    const l = String(left ?? "");
+    const r = String(right ?? "");
+    const spaces = Math.max(1, width - l.length - r.length);
+    return `${l}${" ".repeat(spaces)}${r}`;
+  };
+
+  const formatReceiptDateTime = (rawDate) => {
+    const date = rawDate ? new Date(rawDate) : new Date();
+    if (Number.isNaN(date.getTime())) return "";
+
+    const pad = (n) => String(n).padStart(2, "0");
+    const day = pad(date.getDate());
+    const month = pad(date.getMonth() + 1);
+    const year = date.getFullYear();
+    const hours = pad(date.getHours());
+    const minutes = pad(date.getMinutes());
+
+    return `${day}/${month}/${year} ${hours}:${minutes}`;
+  };
+
+  const buildReceiptPlainText = (receiptShift, metrics, t, formatMoney, width = 32) => {
+    if (!receiptShift || !metrics) return "";
+
+    const divider = "-".repeat(width);
+    const doubleDivider = "=".repeat(width);
+    const dateTime = formatReceiptDateTime(
+      receiptShift.closed_at || receiptShift.created_at || new Date()
+    );
+
+    const lines = [
+      doubleDivider,
+      t("Cash Register Receipt/Voucher"),
+      `${t("Date")}: ${dateTime}`,
+      `${t("Shift")}: ${receiptShift.id}`,
+      `${t("Operator")}: ${receiptShift.operator_name || "-"}`,
+      divider,
+      formatLine(t("GROSS SALES"), formatMoney(metrics.grossSales), width),
+      formatLine(t("PRIZES / PAYOUTS"), formatMoney(metrics.totalPayouts), width),
+      formatLine(t("EXPECTED CASH"), formatMoney(metrics.expectedCash), width),
+      formatLine(t("EXPECTED DIGITAL"), formatMoney(metrics.expectedDigital), width),
+      divider,
+      formatLine(t("DIFFERENCE"), formatMoney(metrics.difference), width),
+      doubleDivider,
+      "", // línea extra para avance de papel
+    ];
+
+    return lines.join("\n");
+  };
+
+
   return (
     <AuthenticatedLayout
       header={
@@ -574,10 +627,10 @@ export default function CashRegisterManager({
                 {t("Box Management Module")}
               </span>
               <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
-                Gestión de Caja y Arqueo de Operadores
+                { t('Cash Management and Cashier Reconciliation') }
               </h1>
               <p className="text-sm text-blue-100/85 mt-1">
-                Apertura, control de ventas y premios, arqueo de cierre y auditoría.
+                { t('Opening, sales and prize control, end-of-shift reconciliation, and auditing.') }
               </p>
             </div>
 
@@ -594,7 +647,7 @@ export default function CashRegisterManager({
                   }`}
                 >
                   <UserCheck className="w-4 h-4" />
-                  Operador
+                  {t('Operator')}
                 </button>
                 <button
                   type="button"
@@ -606,7 +659,7 @@ export default function CashRegisterManager({
                   }`}
                 >
                   <ShieldCheck className="w-4 h-4" />
-                  Administrador
+                  {t('Administrator')}
                 </button>
               </div>
             </div>
@@ -776,7 +829,7 @@ export default function CashRegisterManager({
                   </div>
                   <div>
                     <div className="text-sm font-bold text-slate-900">
-                      {boxId ? `Turno #${boxId}` : t("Active Box")} ·{" "}
+                      {boxId ? `${t('Shift')} #${boxId}` : t("Active Box")} ·{" "}
                       {activeOperator?.name || t("Active Operator")}
                     </div>
                     <div className="text-xs text-slate-500">
@@ -841,7 +894,7 @@ export default function CashRegisterManager({
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200"
                   >
                     <Printer className="w-3.5 h-3.5" />
-                    Comprobante
+                    { t('Receipt/Voucher') }
                   </button>
                 </div>
               </div>
@@ -897,7 +950,7 @@ export default function CashRegisterManager({
                     </span>
                   </div>
                   <div className="text-xs text-slate-500 mt-1">
-                    Efectivo esp.: {formatMoney(metrics.expectedCash)}
+                    {t('Actual cash')}: {formatMoney(metrics.expectedCash)}
                   </div>
                 </div>
               </div>
@@ -935,7 +988,7 @@ export default function CashRegisterManager({
                         className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold"
                       />
                       <p className="text-[11px] text-slate-500 mt-1">
-                        Esperado: <strong>{formatMoney(metrics.expectedCash)}</strong>
+                        { t('Expected') }: <strong>{formatMoney(metrics.expectedCash)}</strong>
                       </p>
                     </div>
 
@@ -953,7 +1006,7 @@ export default function CashRegisterManager({
                         className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold"
                       />
                       <p className="text-[11px] text-slate-500 mt-1">
-                        Esperado: <strong>{formatMoney(metrics.expectedDigital)}</strong>
+                        { t('Expected') }: <strong>{formatMoney(metrics.expectedDigital)}</strong>
                       </p>
                     </div>
 
@@ -973,8 +1026,8 @@ export default function CashRegisterManager({
                         {formatMoney(metrics.difference)}
                       </div>
                       <span className="text-[11px] text-slate-600 mt-1">
-                        Declarado: <strong>{formatMoney(metrics.declaredTotal)}</strong> vs.
-                        Esperado: <strong>{formatMoney(metrics.expectedTotal)}</strong>
+                        { t('Declared') }: <strong>{formatMoney(metrics.declaredTotal)}</strong> vs.
+                        { t('Expected') }: <strong>{formatMoney(metrics.expectedTotal)}</strong>
                       </span>
                     </div>
                   </div>
@@ -987,7 +1040,7 @@ export default function CashRegisterManager({
                       rows={2}
                       value={closingNotes}
                       onChange={(e) => setClosingNotes(e.target.value)}
-                      placeholder="Observaciones del cierre o justificación de diferencia..."
+                      placeholder={t('Closing remarks or justification for any discrepancy...')}
                       className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
                     />
                   </div>
@@ -1137,13 +1190,13 @@ export default function CashRegisterManager({
           )}
 
           {/* Vista Administrador: Auditoría de turnos */}
-          {viewerRole === "admin" && filteredAdminShifts.length > 0 && (
+          {viewerRole === "admin" && (
             <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
                   <Filter className="w-4 h-4 text-[#0f2454]" />
                   <h2 className="text-base font-bold text-slate-800">
-                    Auditoría Consolidada de Turnos
+                    {t("Consolidated Shift Audit")}
                   </h2>
                 </div>
 
@@ -1153,7 +1206,7 @@ export default function CashRegisterManager({
                     onChange={(e) => setOperatorFilter(e.target.value)}
                     className="rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white"
                   >
-                    <option value="todos">Todos los operadores</option>
+                    <option value="todos">{t("All operators")}</option>
                     {uniqueOperators.map((op) => (
                       <option key={op} value={op}>
                         {op}
@@ -1166,9 +1219,9 @@ export default function CashRegisterManager({
                     onChange={(e) => setStatusFilter(e.target.value)}
                     className="rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white"
                   >
-                    <option value="todos">Todos los estados</option>
+                    <option value="todos">{t("All statuses")}</option>
                     <option value="open">{t("Open")}</option>
-                    <option value="pending_approval">Pendiente aprobación</option>
+                    <option value="pending_approval">{t("Pending approval")}</option>
                     <option value="closed">{t("Closed")}</option>
                   </select>
 
@@ -1178,58 +1231,62 @@ export default function CashRegisterManager({
                       checked={onlyDifferences}
                       onChange={(e) => setOnlyDifferences(e.target.checked)}
                     />
-                    <span>Solo diferencias</span>
+                    <span>{t("Differences only")}</span>
                   </label>
                 </div>
               </div>
 
               <div className="overflow-x-auto">
-                <table className="w-full text-xs text-left">
-                  <thead>
-                    <tr className="border-b border-slate-200 text-slate-500 uppercase">
-                      <th className="py-2">Turno</th>
-                      <th className="py-2">Operador</th>
-                      <th className="py-2 text-right">Diferencia</th>
-                      <th className="py-2">Estado</th>
-                      <th className="py-2 text-right">Acciones</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {filteredAdminShifts.map((s) => (
-                      <tr key={s.id}>
-                        <td className="py-2.5 font-semibold">#{s.id}</td>
-                        <td className="py-2.5">{s.operator?.name || s.operator_name || "-"}</td>
-                        <td className="py-2.5 text-right font-bold">
-                          {formatMoney(s.difference ?? 0)}
-                        </td>
-                        <td className="py-2.5">{renderStatusBadge(s.status)}</td>
-                        <td className="py-2.5 text-right space-x-2">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setBoxId(s.id);
-                              setBoxStatus(s.status);
-                              fetchShiftActivity(s.id);
-                            }}
-                            className="inline-flex items-center gap-1 px-2 py-1 rounded bg-slate-100 text-slate-700 font-medium"
-                          >
-                            <Eye className="w-3.5 h-3.5" />
-                            Ver
-                          </button>
-                          {s.status === "pending_approval" && (
+                { filteredAdminShifts.length > 0 ? (
+                  <table className="w-full text-xs text-left">
+                    <thead>
+                      <tr className="border-b border-slate-200 text-slate-500 uppercase">
+                        <th className="py-2">{t("Shift")}</th>
+                        <th className="py-2">{t("Operator")}</th>
+                        <th className="py-2 text-right">{t("Difference")}</th>
+                        <th className="py-2">{t("Status")}</th>
+                        <th className="py-2 text-right">{t("Actions")}</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {filteredAdminShifts.map((s) => (
+                        <tr key={s.id}>
+                          <td className="py-2.5 font-semibold">#{s.id}</td>
+                          <td className="py-2.5">{s.operator?.name || s.operator_name || "-"}</td>
+                          <td className="py-2.5 text-right font-bold">
+                            {formatMoney(s.difference ?? 0)}
+                          </td>
+                          <td className="py-2.5">{renderStatusBadge(s.status)}</td>
+                          <td className="py-2.5 text-right space-x-2">
                             <button
                               type="button"
-                              onClick={() => handleApproveShift(s.id)}
-                              className="inline-flex items-center gap-1 px-2 py-1 rounded bg-emerald-600 text-white font-medium"
+                              onClick={() => {
+                                setBoxId(s.id);
+                                setBoxStatus(s.status);
+                                fetchShiftActivity(s.id);
+                              }}
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded bg-slate-100 text-slate-700 font-medium"
                             >
-                              Aprobar
+                              <Eye className="w-3.5 h-3.5" />
+                              {t("View")}
                             </button>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                            {s.status === "pending_approval" && (
+                              <button
+                                type="button"
+                                onClick={() => handleApproveShift(s.id)}
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded bg-emerald-600 text-white font-medium"
+                              >
+                                {t("Approve")}
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                ) : (
+                  <div>{t("There are no records for this status.")}</div>
+                )}
               </div>
             </div>
           )}
@@ -1242,10 +1299,10 @@ export default function CashRegisterManager({
               <div className="flex items-center justify-between border-b border-slate-200 pb-3">
                 <div>
                   <h3 className="text-base font-bold text-slate-900">
-                    Comprobante de Caja
+                    { t('Cash Register Receipt/Voucher') }
                   </h3>
                   <p className="text-xs text-slate-500">
-                    {receiptShift.id} · {receiptShift.operator_name}
+                    {t('Shift')} - {t(shiftTurn)} / {receiptShift.operator_name}
                   </p>
                 </div>
                 <button
@@ -1259,23 +1316,23 @@ export default function CashRegisterManager({
 
               <div className="space-y-2 text-xs font-mono bg-slate-50 p-4 rounded-xl border border-slate-200">
                 <div className="flex justify-between">
-                  <span>VENTAS BRUTAS:</span>
+                  <span>{t('GROSS SALES')}:</span>
                   <strong>{formatMoney(metrics.grossSales)}</strong>
                 </div>
                 <div className="flex justify-between">
-                  <span>PREMIOS / PAGOS:</span>
+                  <span>{t('PRIZES / PAYOUTS')}:</span>
                   <strong>{formatMoney(metrics.totalPayouts)}</strong>
                 </div>
                 <div className="flex justify-between">
-                  <span>EFECTIVO ESPERADO:</span>
+                  <span>{t('EXPECTED CASH')}:</span>
                   <span>{formatMoney(metrics.expectedCash)}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span>DIGITAL ESPERADO:</span>
+                  <span>{t('EXPECTED DIGITAL')}:</span>
                   <span>{formatMoney(metrics.expectedDigital)}</span>
                 </div>
                 <div className="flex justify-between font-bold pt-1 border-t border-dashed border-slate-300">
-                  <span>DIFERENCIA:</span>
+                  <span>{t('DIFFERENCE')}:</span>
                   <span>{formatMoney(metrics.difference)}</span>
                 </div>
               </div>
@@ -1283,11 +1340,20 @@ export default function CashRegisterManager({
               <div className="flex justify-end">
                 <button
                   type="button"
-                  onClick={() => window.print()}
+                  onClick={() => {
+                    const plainTextReceipt = buildReceiptPlainText(
+                      receiptShift,
+                      metrics,
+                      t,
+                      formatMoney,
+                      32 // Cambia a 42 o 48 si tu impresora térmica es de 80 mm
+                    );
+                    handlePrintDirectSimple(plainTextReceipt, '', user.id);
+                  }}
                   className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0f2454] text-white text-xs font-semibold"
                 >
                   <Printer className="w-4 h-4" />
-                  Imprimir
+                  {t("Print")}
                 </button>
               </div>
             </div>
