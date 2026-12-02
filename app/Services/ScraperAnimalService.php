@@ -29,9 +29,9 @@ class ScraperAnimalService
         ]);
     }
 
-    public function scrapeAnimals($lottery = null, $search = null, $date = null)
+    public function scrapeAnimals($lottery = null, $search = null, $date = null, $yesterday = null)
     {
-        if ($search === 'ayer' || $date === 'ayer') {
+        if ($search === 'ayer' || $yesterday === 'ayer') {
             $url = 'https://loteriadehoy.com/animalitos/resultados/ayer/';
         } else if ($search && preg_match('/\d{2}\/\d{2}\/\d{4}/', $search)) {
             $url = 'https://loteriadehoy.com/animalitos/resultados/' . $search;

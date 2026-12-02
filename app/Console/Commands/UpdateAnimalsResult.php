@@ -37,7 +37,13 @@ class UpdateAnimalsResult extends Command
         $search = $this->argument('search');
         $date = $this->argument('date');
         $now = Carbon::now('America/Caracas');
-        $date = $date != null ? $date : $now->format('Y-m-d');
+        $yesterday = null;
+        if ($date == 'ayer') {
+            $date = $now->yesterday()->format('Y-m-d');
+            $yesterday = 'ayer';
+        } else {
+            $date = $date != null ? $date : $now->format('Y-m-d');
+        }
         $lotteries = [];
         $availableLottery = null;
 
@@ -61,7 +67,7 @@ class UpdateAnimalsResult extends Command
 
         foreach ($lotteries as $key => $lot) {
 
-            $resultados = $scraper->scrapeAnimals($key, $search, $date);
+            $resultados = $scraper->scrapeAnimals($key, $search, $date, $yesterday);
 
             foreach ($resultados as $res) {
                 $lotto_id = $lot;
