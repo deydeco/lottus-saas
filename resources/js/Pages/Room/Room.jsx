@@ -6,11 +6,14 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import Animal from '@/Pages/Room/Roulette/Animal/Animal';
 import Draws from '@/Pages/Room/Roulette/Animal/Draws';
 import Bets from '@/Pages/Room/Roulette/Animal/Bets';
-import HistoryBets from '@/Pages/Plays/HistoryBets';
+// import HistoryBets from '@/Pages/Plays/HistoryBets';
+import TodayBets from '@/Pages/Plays/TodayBets';
 import Section from '@/Components/Section';
 import { useDrawsSelection } from './Actions/useDrawsSelection';
 import { useTranslation } from '../../TranslationContext';
 import SecondaryButton from '@/Components/SecondaryButton';
+import { getImage } from "@/Utils/GetImages";
+import ModalCustom from "@/Components/ModalCustom";
 import { route } from 'ziggy-js';
 
 const initialState = {
@@ -44,6 +47,7 @@ export default function Room() {
   const [state, dispatch] = useReducer(reducerFn, initialState);
   const { bets, draws, lottery, folder, idLotto, lotteries, loading, error } = state;
   const [ minMaxAmount, setMinMaxAmount] = useState([]);
+  const [openModalInfo, setOpenModalInfo] = useState(false);
 
   const {
     checkedDraws,
@@ -54,6 +58,7 @@ export default function Room() {
     setCheckedDraws,
   } = useDrawsSelection(draws);
   const [tabActive, setTabActive] = useState('plays');
+  const [activeLotteryTab, setActiveLotteryTab] = useState(null);
 
   // Mutable ref for timeDraws (to avoid closure bugs)
   const timeDrawsRef = React.useRef();
@@ -67,14 +72,19 @@ export default function Room() {
       const lottoName = response.data[0]?.name;
       setMinMaxAmount(response.data);
 
-
-      console.log(minMaxAmount);
       dispatch({ type: 'SET_FOLDER', payload: folderImg });
       dispatch({ type: 'SET_LOTTERIES', payload: response.data });
+
+      // Inicializar el tab activo al primer lottery válido (activo y no bloqueado)
+      const firstActive = response.data.find(lot => lot.active === 1 && lot.is_blocked === 0);
+      // if (firstActive) setActiveLotteryTab(firstActive.id);
 
       if (lottoId && lottoName) {
         fetchDraws(lottoId, lottoName);
         fetchBets();
+        setTimeout(() => {
+          handleLotteryTabChange(firstActive);
+        }, 300);
       } else {
         dispatch({ type: 'SET_ERROR', payload: `No se encontraron loterías.` });
       }
@@ -101,7 +111,7 @@ export default function Room() {
         handleCheckAll();
         setCheckedDraws([]);
         dispatch({ type: 'SET_DRAWS', payload: [] });
-                setTabActive('plays');
+        setTabActive('plays');
       }
 
       dispatch({ type: 'SET_DRAWS', payload: response.data[0] || [] });
@@ -164,9 +174,17 @@ export default function Room() {
     fetchLotteries();
     return () => {
       if (timeDrawsRef.current) clearTimeout(timeDrawsRef.current);
-              setTabActive('plays');
+        setTabActive('plays');
     };
   }, []);
+
+  // Manejar cuando cambia el tab de lottery
+  const handleLotteryTabChange = (lottery) => {
+    setActiveLotteryTab(lottery.id);
+    dispatch({ type: 'SET_FOLDER', payload: lottery.folder });
+    fetchDraws(lottery.id, lottery.name);
+    setFinalSelection();
+  };
 
   if (loading) {
     return (
@@ -187,47 +205,86 @@ export default function Room() {
     );
   }
 
-  const listLotteries = (
-    <select
-      id="lotterries"
-      className='border-none rounded-md'
-      onChange={(e) => {
-        const selectedOption = e.target.options[e.target.selectedIndex];
-        const nameLotto = selectedOption.getAttribute('data-name');
-        dispatch({ type: 'SET_FOLDER', payload: selectedOption.getAttribute('data-folder') });
-        fetchDraws(e.target.value, nameLotto);
-        setFinalSelection();
-      }}
-    >
-      {lotteries.map((lottery) => (
-        <option
-          key={lottery.id}
-          value={lottery.id}
-          data-name={lottery.name}
-          data-folder={lottery.folder}
-        >
-          {lottery.name}
-        </option>
-      ))}
-    </select>
+  // TABS EN VEZ DE SELECT
+  const lotteriesTabs = (
+    <div className="flex flex-wrap gap-2 text-[13px]">
+      {lotteries
+        .filter(lottery => lottery.active === 1 && lottery.is_blocked === 0)
+        .map((lottery) => (
+          <button
+            key={lottery.id}
+            className={`px-2 rounded-md border transition-all duration-200
+                ${activeLotteryTab === lottery.id
+                ? 'bg-blue-600 text-white font-bold border-blue-700'
+                : 'bg-blue-200 text-blue-800 border-blue-200 hover:bg-blue-300'
+              }
+              `}
+            style={{ minWidth: 100 }}
+            onClick={() => handleLotteryTabChange(lottery)}
+          >
+            <span className="flex items-center gap-2">
+              <img
+                src={getImage('logo_' + lottery.folder, lottery.folder)}
+                alt={lottery.name}
+                className="w-7 h-7 object-contain rounded-full border border-blue-200 bg-white shadow-sm"
+                style={{ minWidth: '1.75rem', minHeight: '1.75rem', maxWidth: '28px', maxHeight: '28px' }}
+              />
+              <span className="truncate">{lottery.name}</span>
+            </span>
+
+          </button>
+        ))}
+    </div>
   );
+
+  const openModalImage = () => {
+    // const img = getImage(`afiche_${folder}`);
+    // setImageCartel(img);
+    setOpenModalInfo(true);
+  };
   return (
     <AuthenticatedLayout
       header={
-        <h2 className="text-xl font-semibold leading-tight text-gray-800">
-          <FontAwesomeIcon icon="gamepad" /> {t("Game room")}
-          <Link href={route('thegoldcombination')}><SecondaryButton className='float-end'>{t('The gold combination')}</SecondaryButton></Link>
-          <Link href={route('parlay')}><SecondaryButton className='float-end mr-4'>{t('Parlay')}</SecondaryButton></Link>
+        <h2 className="text-xl font-bold leading-tight text-cyan-700" style={{ textShadow: '0 2px 3px rgba(255,255,255,1)' }}>
+          <FontAwesomeIcon icon='shield-dog' className='text-2xl' /> {t("Little animals")}
+          <Link href={route('thegoldcombination')}><SecondaryButton className='float-end'><FontAwesomeIcon icon='shield-dog' className='text-yellow-700 me-2 text-lg' /> {t('The gold combination')}</SecondaryButton></Link>
+          {/* <Link href={route('parlay')}><SecondaryButton className='float-end mr-4'>{t('Parlay')}</SecondaryButton></Link> */}
         </h2>
       }
+      bgImage='banner_selva_right_animals'
     >
-      <Head title="Game room" />
+      <Head title={`${t('Game room')}`} />
+
+      <ModalCustom
+        open={openModalInfo}
+        titleModal=''
+        iconTitle=''
+        showBtnClose={true}
+        maxWidth = '3xl'
+        onClose={() => setOpenModalInfo(false)}
+        dialogClassName='flex justify-center'
+      >
+        <img src={getImage(`afiche_${ folder }`, folder) ?? getImage('logo_lottus')} />
+      </ModalCustom>
 
       <div className="py-6">
         <div className="mx-auto max-w-full sm:px-6 lg:px-8">
           <div className="overflow-hidden bg-white shadow-sm sm:rounded-lg">
             <Section
-              title={<> <span className='pe-4'>{t("Agency")}</span> {listLotteries} <a href="resources/img/ruleta_lotto_activo.jpg" target="blank_"><FontAwesomeIcon icon="image" className='float-end pr-4 pt-2 items-center' /></a></>}
+              title={
+                <>
+                  <button
+                    onClick={() => openModalImage()}
+                    className='float-end'
+                    title={ t('Show poster')}
+                  >
+                    <FontAwesomeIcon icon="image" className='w-auto float-end pr-4 pt-2 items-center' />
+                  </button>
+                  <span className='pe-4 hidden'>{t("Agency")}</span>
+                  {lotteriesTabs}
+                </>
+              }
+
               className='!shadow-none'
               classTitle='!bg-blue-100 !text-blue-800 !text-left ps-8'
             >
@@ -288,7 +345,7 @@ export default function Room() {
                       />
                     )}
                     {tabActive === 'history' && (
-                      <HistoryBets type="bs" nreg="9" />
+                      <TodayBets typePlay="simple" />
                     )}
                   </div>
 

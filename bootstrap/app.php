@@ -26,7 +26,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // Aquí es donde programas tus tareas (Reemplaza el 'Kernel')
         $schedule->command('app:update-animals-result')
                  ->hourly()
-                 ->between('08:00', '20:00')
+                 ->between('08:00', '21:00')
                  ->timezone('America/Caracas'); // Ajustado a tu hora local
     })
     ->create();

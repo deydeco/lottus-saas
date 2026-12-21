@@ -1,24 +1,603 @@
-import React from 'react';
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import { Head } from '@inertiajs/react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { useTranslation } from '../../TranslationContext';
+import React, { useState, useMemo } from "react";
+import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
+import { Head } from "@inertiajs/react";
+import { useTranslation } from "../../TranslationContext";
+import {
+  Search,
+  ChevronDown,
+  HelpCircle,
+  ShieldCheck,
+  UserCheck,
+  Users,
+  Wallet,
+  Printer,
+  Gamepad2,
+  KeyRound,
+  ChevronsUpDown,
+  X,
+  MessageCircleQuestion,
+} from "lucide-react";
+
+const FAQ_ITEMS = [
+  // CATEGORÍA: JUEGOS Y OPERACIÓN
+  {
+    id: "juegos-disponibles",
+    category: "juegos",
+    role: "ambos",
+    questionKey: "What game modes are currently available on Lottus Bets?",
+    answerKey:
+      "Currently, the platform specializes in the sale and management of Animalitos (including Lotto Activo, La Granjita, Ruleta Royal, Selva Plus, Guácharo Activo, and Loto Chaima) and Lotteries / Triples. New game modes will be added soon.",
+    stepKeys: [
+      "Go to 'Animalitos' or 'Triples' from the top navigation bar.",
+      "Select the operator or lottery from the horizontal carousel.",
+      "Check the open draw schedules before registering the bet.",
+    ],
+  },
+  {
+    id: "realizar-jugada",
+    category: "juegos",
+    role: "operador",
+    questionKey: "How is an animalitos or triples bet registered and processed?",
+    answerKey:
+      "You can select one or multiple draw times simultaneously, choose numbers from the visual grid or by manual entry by amount/number, and confirm the bet in the right panel.",
+    stepKeys: [
+      "Check the desired draw times in the left panel (or use 'Select all').",
+      "Select the animalitos or enter the amount and number manually.",
+      "Review the summary in the 'Plays' tab on the right and click 'Bet'.",
+    ],
+  },
+  {
+    id: "gestion-tickets-resultados",
+    category: "juegos",
+    role: "ambos",
+    questionKey:
+      "Where can I check official results, manage tickets, or cancel by inactive draw?",
+    answerKey:
+      "In the 'Lobby', you have a panel with the latest official results of the day and a date selector ('History') to audit previous days. You can also access 'Ticket Management' and 'Results' inside Animalitos and Triples to filter by date, search by serial or triple, review generated/prize/balance totals, or cancel tickets for an inactive draw when applicable.",
+    stepKeys: [
+      "Open 'Triples' or 'Animalitos' and choose 'Ticket Management' or 'Results'.",
+      "Filter by date range, lottery, or search by serial or number.",
+      "If a ticket qualifies, use the action to cancel it due to an inactive draw.",
+    ],
+  },
+  {
+    id: "tasa-referencial-idioma",
+    category: "juegos",
+    role: "ambos",
+    questionKey:
+      "Where is the exchange rate shown in the top bar obtained from, and how do I change the language?",
+    answerKey:
+      "The top bar displays daily reference exchange rates for USD and EUR in Bolivars (Bs.) sourced from the Central Bank of Venezuela (BCV). You can also use the language selector button in the top bar to switch the application interface language.",
+    stepKeys: [
+      "Check the USD and EUR reference exchange rates in the top ribbon before operating.",
+      "Click the language button (e.g., ES) in the top navigation bar.",
+      "Select your preferred language option to translate the interface texts.",
+    ],
+  },
+
+  // CATEGORÍA: MULTI-USUARIO Y OPERADORES
+  {
+    id: "multi-usuario",
+    category: "usuarios",
+    role: "admin",
+    questionKey: "How does the multi-user system with operators work?",
+    answerKey:
+      "Only the main account (Administrator) has access to operator management and can create independent 'Operator' accounts so each operator tracks their own sales and cash register.",
+    stepKeys: [
+      "Go to 'Operator Management' from the profile menu.",
+      "Fill in the Name, Username, Password, and Status ('Active').",
+      "Click 'Create Operator'. You can edit details, optionally update the password, or remove an operator from the list.",
+    ],
+  },
+  {
+    id: "diferencia-admin-operador",
+    category: "usuarios",
+    role: "admin",
+    questionKey:
+      "What is the difference between what the main user and an operator see?",
+    answerKey:
+      "Each operator only views the sales, payouts, and transactions generated in their own active register. The main user can oversee overall operations, manage operator accounts, and audit the corresponding register closings.",
+  },
+  {
+    id: "notificaciones-sistema",
+    category: "usuarios",
+    role: "ambos",
+    questionKey:
+      "How do I view and manage notifications sent by the system or the administrator?",
+    answerKey:
+      "Both the bell icon in the top bar and 'Notifications' in the profile menu display alerts generated by the system or by the admin to operators or to the admin itself, showing a summary, additional details, and read/unread status.",
+    stepKeys: [
+      "Click the bell icon in the top bar or open 'Notifications' from the user menu.",
+      "Select a notification to read its summary and additional details.",
+      "Use 'Mark as read', 'Mark all as read', or 'Clear all' to organize your alerts.",
+    ],
+  },
+
+  // CATEGORÍA: CAJA Y ARQUEO
+  {
+    id: "gestion-caja",
+    category: "caja",
+    role: "ambos",
+    questionKey:
+      "What information does the Cash Register Management module display?",
+    answerKey:
+      "Both the main user and each operator can open the 'Cash Register' module to check the real-time status of their 'Active Register': Gross Sales, Payouts made, Net Profits, and the detailed breakdown by payment method (Cash and Mobile Payment).",
+  },
+  {
+    id: "arqueo-cierre",
+    category: "caja",
+    role: "ambos",
+    questionKey:
+      "How do I perform the cash count and register closing at the end of a shift?",
+    answerKey:
+      "The cash count allows you to reconcile the money received against tickets sold and prizes paid during the active shift, as well as export transactions to Excel.",
+    stepKeys: [
+      "Click on 'Cash Register' in the top menu.",
+      "Inside 'Cash Register Management', press the 'Options' button (top right).",
+      "You can review 'View Summary / Balance', 'View Transactions', or 'Export to Excel'.",
+      "Select 'Perform Cash Count / Close' to end the shift and generate the reconciliation.",
+    ],
+  },
+
+  // CATEGORÍA: TICKETS Y CONFIGURACIÓN
+  {
+    id: "personalizar-ticket",
+    category: "tickets",
+    role: "admin",
+    questionKey:
+      "How do I customize the ticket header, preview it, and configure printer paper size?",
+    answerKey:
+      "From 'Ticket Customization', the administrator can edit the ticket header, preview how it looks, run a test print, hide or show the header, and adjust paper width (such as 58 mm), logo size, or upload/select a logo from the recent gallery.",
+    stepKeys: [
+      "Go to 'Ticket Customization' from the user menu.",
+      "Edit the header text (agency name, Tax ID/RIF, phone numbers, address) and click 'Save Header'.",
+      "Set the paper width and logo size, or upload/pick a logo from the recent gallery.",
+      "Use 'Test Print' to inspect the ticket header before printing for customers.",
+    ],
+  },
+  {
+    id: "perfil-imagen-sesion",
+    category: "tickets",
+    role: "ambos",
+    questionKey:
+      "How do I update my profile info, personal/agency profile image, or sign out?",
+    answerKey:
+      "From the top-right user menu, you can open 'Profile' to update your name, email, password, or delete the account; 'Profile Image' to set your personal photo or lottery agency logo; and 'Sign out' to close your session.",
+    stepKeys: [
+      "Click your name or avatar in the top-right corner.",
+      "Select 'Profile' or 'Profile Image' and save your changes or pick a new image.",
+      "Use 'Sign out' at the bottom of the menu when leaving your session.",
+    ],
+  },
+
+  // CATEGORÍA: ACCESO Y CUENTA
+  {
+    id: "acceso-registro-roles",
+    category: "cuenta",
+    role: "admin",
+    questionKey:
+      "Who can register on the platform and how does login work for admins vs. operators?",
+    answerKey:
+      "Only client administrators can register a new account on the registration screen and sign in via social login (Google, Microsoft, or Facebook) or directly with email and password. Both client administrators and operators can sign in to access their respective workspace, while operators use the credentials created by their administrator.",
+    stepKeys: [
+      "If you are a client administrator, register or sign in with email/password or Google, Microsoft, or Facebook.",
+      "If you are an operator, sign in using the username and password provided by your administrator.",
+      "Use 'Sign out' from your profile menu when finished.",
+    ],
+  },
+  {
+    id: "recuperar-contrasena",
+    category: "cuenta",
+    role: "admin",
+    questionKey: "How can a client administrator recover a forgotten password?",
+    answerKey:
+      "On the login screen, click 'Forgot your password?' to open the recovery form, enter your registered email address, and request a password reset link.",
+    stepKeys: [
+      "Click 'Forgot your password?' on the login screen.",
+      "Enter your registered email address.",
+      "Click the email password reset link button and follow the instructions sent to your inbox.",
+    ],
+  },
+];
+
+const CATEGORIES = [
+  { id: "todas", labelKey: "All", icon: HelpCircle },
+  { id: "juegos", labelKey: "Animalitos and Lotteries", icon: Gamepad2 },
+  { id: "usuarios", labelKey: "Multi-user and Operators", icon: Users },
+  { id: "caja", labelKey: "Cash Register and Closing", icon: Wallet },
+  { id: "tickets", labelKey: "Tickets and Profile", icon: Printer },
+  { id: "cuenta", labelKey: "Access and Account", icon: KeyRound },
+];
+
+const ROLE_FILTERS = [
+  { id: "todos", labelKey: "All roles" },
+  { id: "admin", labelKey: "Main User" },
+  { id: "operador", labelKey: "Operator / Register" },
+];
+
+function highlightText(text, query) {
+  const trimmed = query.trim();
+  if (!trimmed) return text;
+
+  const escaped = trimmed.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const regex = new RegExp(`(${escaped})`, "gi");
+  const parts = text.split(regex);
+
+  return parts.map((part, idx) =>
+    part.toLowerCase() === trimmed.toLowerCase() ? (
+      <mark
+        key={idx}
+        className="bg-amber-200 text-slate-900 px-0.5 rounded-sm font-medium"
+      >
+        {part}
+      </mark>
+    ) : (
+      <React.Fragment key={idx}>{part}</React.Fragment>
+    )
+  );
+}
 
 export default function FAQ() {
   const { t } = useTranslation();
+
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("todas");
+  const [selectedRole, setSelectedRole] = useState("todos");
+  const [openIds, setOpenIds] = useState(["juegos-disponibles", "arqueo-cierre"]);
+
+  // Base filtrada por rol y búsqueda para calcular contadores dinámicos por categoría
+  const roleAndSearchFilteredFaqs = useMemo(() => {
+    const query = searchQuery.toLowerCase().trim();
+
+    return FAQ_ITEMS.filter((item) => {
+      const matchesRole =
+        selectedRole === "todos" ||
+        item.role === "ambos" ||
+        item.role === selectedRole;
+
+      if (!matchesRole) return false;
+      if (!query) return true;
+
+      const translatedQuestion = t(item.questionKey).toLowerCase();
+      const translatedAnswer = t(item.answerKey).toLowerCase();
+      const translatedSteps = item.stepKeys
+        ? item.stepKeys.some((key) => t(key).toLowerCase().includes(query))
+        : false;
+
+      return (
+        translatedQuestion.includes(query) ||
+        translatedAnswer.includes(query) ||
+        translatedSteps
+      );
+    });
+  }, [searchQuery, selectedRole, t]);
+
+  const categoryCounts = useMemo(() => {
+    const counts = { todas: roleAndSearchFilteredFaqs.length };
+    for (const cat of CATEGORIES) {
+      if (cat.id !== "todas") {
+        counts[cat.id] = roleAndSearchFilteredFaqs.filter(
+          (item) => item.category === cat.id
+        ).length;
+      }
+    }
+    return counts;
+  }, [roleAndSearchFilteredFaqs]);
+
+  const filteredFaqs = useMemo(() => {
+    if (selectedCategory === "todas") return roleAndSearchFilteredFaqs;
+    return roleAndSearchFilteredFaqs.filter(
+      (item) => item.category === selectedCategory
+    );
+  }, [roleAndSearchFilteredFaqs, selectedCategory]);
+
+  const hasActiveFilters =
+    searchQuery.trim() !== "" ||
+    selectedCategory !== "todas" ||
+    selectedRole !== "todos";
+
+  const toggleItem = (id) => {
+    setOpenIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const toggleExpandAll = () => {
+    const visibleIds = filteredFaqs.map((item) => item.id);
+    const allOpen =
+      visibleIds.length > 0 && visibleIds.every((id) => openIds.includes(id));
+
+    if (allOpen) {
+      setOpenIds((prev) => prev.filter((id) => !visibleIds.includes(id)));
+    } else {
+      setOpenIds((prev) => Array.from(new Set([...prev, ...visibleIds])));
+    }
+  };
+
+  const resetFilters = () => {
+    setSearchQuery("");
+    setSelectedCategory("todas");
+    setSelectedRole("todos");
+  };
+
+  const renderRoleBadge = (role) => {
+    if (role === "admin") {
+      return (
+        <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-medium text-indigo-700 border border-indigo-200">
+          <ShieldCheck className="w-3.5 h-3.5" />
+          {t("Main User")}
+        </span>
+      );
+    }
+    if (role === "operador") {
+      return (
+        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 border border-emerald-200">
+          <UserCheck className="w-3.5 h-3.5" />
+          {t("Operator")}
+        </span>
+      );
+    }
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600 border border-slate-200">
+        <Users className="w-3.5 h-3.5" />
+        {t("Admin and Operator")}
+      </span>
+    );
+  };
+
+  const allVisibleExpanded =
+    filteredFaqs.length > 0 &&
+    filteredFaqs.every((item) => openIds.includes(item.id));
+
   return (
     <AuthenticatedLayout
       header={
-        <h2 className="text-xl font-semibold leading-tight text-gray-800">
-          <FontAwesomeIcon icon="circle-question" /> {t("FAQ")}
-        </h2>
+        <h2 className="text-xl font-semibold leading-tight text-gray-800"></h2>
       }
+      bgImage="banner_selva_right_animals"
     >
-      <Head title={t("Game results")} />
-      <div>
-        {/* Contenido de Preguntas Frecuentes (FAQ) va aquí */}
-        <h1>FAQ</h1>
-        <p>Aquí irá la sección de preguntas frecuentes.</p>
+      <Head title={t("FAQ")} />
+      <div className="min-h-screen bg-[#f4f6fa] text-slate-800 pb-14">
+        {/* Cabecera estilo Lottus Bets */}
+        <div className="bg-[#0f2454] text-white py-10 px-4 sm:px-6 lg:px-8 shadow-sm">
+          <div className="max-w-5xl mx-auto">
+            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+              <div>
+                <span className="inline-block text-xs font-semibold uppercase tracking-wider bg-white/10 text-blue-200 px-3 py-1 rounded-full mb-3">
+                  {t("Help Center • Lottus Bets")}
+                </span>
+                <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
+                  {t("Frequently Asked Questions")}
+                </h1>
+                <p className="mt-2 text-sm sm:text-base text-blue-100/85 max-w-2xl">
+                  {t(
+                    "Quick guide on animalitos and lottery sales, operator management, cash register closing, and ticket configuration."
+                  )}
+                </p>
+              </div>
+            </div>
+
+            {/* Barra de búsqueda */}
+            <div className="mt-6 relative max-w-2xl">
+              <Search className="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={t(
+                  "Search by keyword (e.g. cash count, operator, ticket, mobile payment, BCV)..."
+                )}
+                className="w-full pl-11 pr-10 py-3 rounded-xl bg-white text-slate-800 placeholder-slate-400 text-sm shadow-md focus:outline-none focus:ring-2 focus:ring-blue-400"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                  title={t("Clear search")}
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Contenido Principal */}
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 mt-8">
+          {/* Filtros de Categoría con contador dinámico */}
+          <div className="flex flex-wrap items-center gap-2 mb-5">
+            {CATEGORIES.map((cat) => {
+              const Icon = cat.icon;
+              const isActive = selectedCategory === cat.id;
+              const count = categoryCounts[cat.id] ?? 0;
+
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => setSelectedCategory(cat.id)}
+                  className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+                    isActive
+                      ? "bg-[#0f2454] text-white shadow-sm"
+                      : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50"
+                  }`}
+                >
+                  <Icon className="w-4 h-4" />
+                  <span>{t(cat.labelKey)}</span>
+                  <span
+                    className={`text-xs px-1.5 py-0.5 rounded-full ${
+                      isActive
+                        ? "bg-white/20 text-white"
+                        : "bg-slate-100 text-slate-600"
+                    }`}
+                  >
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Sub-barra: Filtro de Rol + Contador + Expandir/Colapsar */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3.5 rounded-xl border border-slate-200/80 shadow-xs mb-6">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-semibold text-slate-500 uppercase mr-1">
+                {t("View by profile:")}
+              </span>
+              {ROLE_FILTERS.map((role) => (
+                <button
+                  key={role.id}
+                  type="button"
+                  onClick={() => setSelectedRole(role.id)}
+                  className={`px-3 py-1 rounded-md text-xs font-medium transition ${
+                    selectedRole === role.id
+                      ? "bg-blue-50 text-[#0f2454] border border-blue-200 font-semibold"
+                      : "text-slate-600 hover:bg-slate-100"
+                  }`}
+                >
+                  {t(role.labelKey)}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between sm:justify-end gap-4">
+              <span className="text-xs text-slate-500">
+                {t("Showing")} <strong>{filteredFaqs.length}</strong>{" "}
+                {filteredFaqs.length === 1 ? t("question") : t("questions")}
+              </span>
+
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="text-xs font-semibold text-rose-600 hover:underline"
+                >
+                  {t("Reset filters")}
+                </button>
+              )}
+
+              {filteredFaqs.length > 0 && (
+                <button
+                  type="button"
+                  onClick={toggleExpandAll}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0f2454] hover:underline"
+                >
+                  <ChevronsUpDown className="w-3.5 h-3.5" />
+                  {allVisibleExpanded ? t("Collapse all") : t("Expand all")}
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Lista de Acordeones */}
+          {filteredFaqs.length === 0 ? (
+            <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center shadow-xs">
+              <HelpCircle className="w-10 h-10 text-slate-300 mx-auto mb-3" />
+              <h3 className="text-base font-semibold text-slate-800">
+                {t("No results found for your search")}
+              </h3>
+              <p className="text-sm text-slate-500 mt-1">
+                {t("Try other terms or reset the selected filters.")}
+              </p>
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="mt-4 px-4 py-2 bg-[#0f2454] text-white text-sm font-medium rounded-lg hover:bg-[#173578] transition"
+              >
+                {t("Reset filters")}
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {filteredFaqs.map((faq) => {
+                const isOpen = openIds.includes(faq.id);
+                const translatedQuestion = t(faq.questionKey);
+                const translatedAnswer = t(faq.answerKey);
+
+                return (
+                  <div
+                    key={faq.id}
+                    className={`bg-white rounded-xl border transition-all ${
+                      isOpen
+                        ? "border-blue-300 shadow-sm"
+                        : "border-slate-200/90 hover:border-slate-300"
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => toggleItem(faq.id)}
+                      aria-expanded={isOpen}
+                      className="w-full text-left px-5 py-4 flex items-start sm:items-center justify-between gap-4"
+                    >
+                      <div className="space-y-1.5">
+                        <div>{renderRoleBadge(faq.role)}</div>
+                        <h3 className="text-base font-semibold text-slate-800 leading-snug">
+                          {highlightText(translatedQuestion, searchQuery)}
+                        </h3>
+                      </div>
+                      <span
+                        className={`mt-1 sm:mt-0 p-1.5 rounded-lg transition-transform duration-200 shrink-0 ${
+                          isOpen
+                            ? "bg-[#0f2454] text-white rotate-180"
+                            : "bg-slate-100 text-slate-600"
+                        }`}
+                      >
+                        <ChevronDown className="w-4 h-4" />
+                      </span>
+                    </button>
+
+                    {isOpen && (
+                      <div className="px-5 pb-5 pt-1 border-t border-slate-100 text-sm text-slate-600 leading-relaxed">
+                        <p>{highlightText(translatedAnswer, searchQuery)}</p>
+
+                        {faq.stepKeys && faq.stepKeys.length > 0 && (
+                          <div className="mt-3.5 bg-slate-50 rounded-lg p-3.5 border border-slate-200/70">
+                            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-2">
+                              {t("Quick steps in the system:")}
+                            </p>
+                            <ol className="list-decimal list-inside space-y-1.5 text-slate-700">
+                              {faq.stepKeys.map((stepKey, index) => (
+                                <li key={index} className="pl-1">
+                                  {highlightText(t(stepKey), searchQuery)}
+                                </li>
+                              ))}
+                            </ol>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Banner inferior de soporte */}
+          <div className="mt-10 bg-white rounded-2xl border border-slate-200 p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-xs">
+            <div className="flex items-start gap-3.5">
+              <div className="p-2.5 rounded-xl bg-blue-50 text-[#0f2454] shrink-0">
+                <MessageCircleQuestion className="w-6 h-6" />
+              </div>
+              <div>
+                <h4 className="text-base font-semibold text-slate-800">
+                  {t("Need additional help with your account or register?")}
+                </h4>
+                <p className="text-sm text-slate-500 mt-0.5">
+                  {t(
+                    "If you are an operator, check with your agency administrator first. If you are a main user, contact us for technical support."
+                  )}
+                </p>
+              </div>
+            </div>
+            <a
+              href="#soporte"
+              className="px-4 py-2.5 rounded-lg bg-[#0f2454] text-white text-sm font-medium hover:bg-[#18367a] transition shrink-0"
+            >
+              {t("Contact Support")}
+            </a>
+          </div>
+        </div>
       </div>
     </AuthenticatedLayout>
   );

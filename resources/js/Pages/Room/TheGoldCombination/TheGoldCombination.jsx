@@ -1,16 +1,19 @@
 import React, { useReducer, useEffect, useCallback, useState } from 'react';
 import axios from 'axios';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import AnimalCombination from '@/Pages/Room/Roulette/Animal/AnimalCombination';
 import DrawsCombination from '@/Pages/Room/Roulette/Animal/DrawsCombination';
 import BetsCombination from '@/Pages/Room/Roulette/Animal/BetsCombination';
-import HistoryBets from '@/Pages/Plays/HistoryBets';
+// import HistoryBets from '@/Pages/Plays/HistoryBets';
+import TodayBets from '@/Pages/Plays/TodayBets';
 import Section from '@/Components/Section';
 import { useDrawsSelection } from './../Actions/useDrawsSelection';
-import { useTranslation } from '../../../TranslationContext';
+import { useTranslation } from '@/TranslationContext';
 import SecondaryButton from '@/Components/SecondaryButton';
+import ModalCustom from "@/Components/ModalCustom";
+import { getImage  } from "@/Utils/GetImages";
 import { route } from 'ziggy-js';
 
 const initialState = {
@@ -38,8 +41,8 @@ function reducerFn(state, action) {
   }
 }
 
-// Remove the unused eslint-disable directive (as required by linter warning)
 export default function TheGoldCombination() {
+  const user = usePage().props.auth;
   const { t } = useTranslation();
   const [state, dispatch] = useReducer(reducerFn, initialState);
   const { bets, draws, lottery, folder, idLotto, lotteries, loading, error } = state;
@@ -51,6 +54,13 @@ export default function TheGoldCombination() {
   const [accumulatedPrize, setAccumulatedPrize] = useState({});
   const [betsAmountMin, setBetsAmountMin] = useState(0);
   const [tabActive, setTabActive] = useState('plays');
+  const [openModalInfo, setOpenModalInfo] = useState(false);
+  // Cambia el estado inicial a null para saber si debe ser asignado después
+  const [activeLotteryTab, setActiveLotteryTab] = useState(null);
+
+  // Nuevo estado: tab bloqueados si bets tiene apuestas (al menos una)
+  const [lotteryTabsLocked, setLotteryTabsLocked] = useState(false);
+
   const {
     checkedDrawsCombination,
     allCheckedCombination,
@@ -60,21 +70,56 @@ export default function TheGoldCombination() {
     setCheckedDrawsCombination,
   } = useDrawsSelection(draws);
 
-  // Mutable ref for timeDraws (to avoid closure bugs)
   const timeDrawsRef = React.useRef();
+
+  // Revisar si se debe bloquear/desbloquear los tabs loteria basandonos en bets
+  useEffect(() => {
+    let hasBets = false;
+    // bets tiene la forma: [[lottery1, [bets...]], [lottery2, [bets...]], ...]
+    if (bets && Array.isArray(bets)) {
+      for (let i = 0; i < bets.length; i++) {
+        if (Array.isArray(bets[i]) && Array.isArray(bets[i][1]) && bets[i][1].length > 0) {
+          hasBets = true;
+          break;
+        }
+      }
+    }
+    setLotteryTabsLocked(hasBets);
+  }, [bets]);
+
+  // Para que el tab de la lotería por defecto esté seleccionado visualmente
+  useEffect(() => {
+    if (
+      activeLotteryTab === null &&
+      Array.isArray(lotteries) &&
+      lotteries.length > 0
+    ) {
+      const firstActiveLottery = lotteries.find(
+        l => l.active === 1 && l.is_blocked === 0
+      );
+      if (firstActiveLottery) {
+        setActiveLotteryTab(firstActiveLottery.id);
+      }
+    }
+  }, [lotteries, activeLotteryTab]);
 
   const fetchLotteries = async () => {
     const apiUrl = `/roullete/listlottery`;
     try {
       const response = await axios.get(apiUrl);
-      const lottoId = response.data[0]?.id;
-      const folderImg = response.data[0]?.folder;
-      const lottoName = response.data[0]?.name;
+      const mydata = response.data.filter((loto) => {
+          if (loto.is_blocked === 0)
+            return loto.id;
+        })[0]
+      const lottoId = mydata?.id;
+      const folderImg = mydata?.folder;
+      const lottoName = mydata?.name;
+
       dispatch({ type: 'SET_FOLDER', payload: folderImg });
       dispatch({ type: 'SET_LOTTERIES', payload: response.data });
       if (lottoId && lottoName) {
-        fetchDraws(lottoId, lottoName);
-        fetchBets();
+          fetchDraws(lottoId, lottoName);
+          await fetchBets(lottoId);
       } else {
         dispatch({ type: 'SET_ERROR', payload: `No se encontraron loterías.` });
       }
@@ -101,13 +146,14 @@ export default function TheGoldCombination() {
         handleCheckAllCombination();
         setCheckedDrawsCombination([]);
         dispatch({ type: 'SET_DRAWS', payload: [] });
+        setTabActive('plays');
       }
 
       dispatch({ type: 'SET_DRAWS', payload: response.data[0] || [] });
       const total = response?.data[0]?.length;
       timeDrawsRef.current = setTimeout(() => {
         fetchDraws(nLoto, nameLotto, total);
-        fetchBets();
+        fetchBets(nLoto);
       }, 30000);
     } catch (e) {
       console.error("Fallo al cargar los datos:", e);
@@ -129,9 +175,9 @@ export default function TheGoldCombination() {
     }
   };
 
-  const fetchBets = useCallback(async () => {
+  const fetchBets = useCallback(async (idLotto = null) => {
     // 1. No limpies el array al inicio para evitar parpadeos innecesarios
-    const apiUrl = '/roullete/list-bets-combination-temp?type=1';
+    const apiUrl = `/roullete/list-bets-combination-temp?type=${idLotto}`;
 
     try {
       const response = await axios.get(apiUrl);
@@ -173,8 +219,18 @@ export default function TheGoldCombination() {
     fetchLotteries();
     return () => {
       if (timeDrawsRef.current) clearTimeout(timeDrawsRef.current);
+      setTabActive('plays');
     };
   }, []);
+
+  // Manejar cuando cambia el tab de lottery
+  const handleLotteryTabChange = (lottery) => {
+    if (lotteryTabsLocked) return; // Bloquea el cambio cuando hay apuestas temporales
+    setActiveLotteryTab(lottery.id);
+    dispatch({ type: 'SET_FOLDER', payload: lottery.folder });
+    fetchDraws(lottery.id, lottery.name);
+    setFinalSelectionCombination();
+  };
 
   if (loading) {
     return (
@@ -195,54 +251,112 @@ export default function TheGoldCombination() {
     );
   }
 
-  const listLotteries = (
-    <select
-      id="lotterries"
-      className='border-none rounded-md'
-      disabled={listBets.length > 0}
-      onChange={(e) => {
-        const selectedOption = e.target.options[e.target.selectedIndex];
-        const nameLotto = selectedOption.getAttribute('data-name');
-        dispatch({ type: 'SET_FOLDER', payload: selectedOption.getAttribute('data-folder') });
-        fetchDraws(e.target.value, nameLotto);
-        fetchBets();
-        setFinalSelectionCombination();
-      }}
-    >
-      {lotteries.map((lottery) => (
-        <option
-          key={lottery.id}
-          value={lottery.id}
-          data-name={lottery.name}
-          data-folder={lottery.folder}
-        >
-          {lottery.name}
-        </option>
-      ))}
-    </select>
+  // TABS EN VEZ DE SELECT
+  const lotteriesTabs = (
+    <div className="flex flex-wrap gap-2 text-[13px]">
+      {lotteries
+        .filter(lottery => lottery.active === 1 && lottery.is_blocked === 0)
+        .map((lottery) => {
+          const isSelected = activeLotteryTab === lottery.id;
+          return (
+            <button
+              key={lottery.id}
+              className={`px-2 rounded-md border transition-all duration-200
+                ${isSelected
+                  ? 'bg-blue-600 text-white font-bold border-blue-700'
+                  : 'bg-blue-200 text-blue-800 border-blue-200 hover:bg-blue-300'
+                }
+                ${lotteryTabsLocked && !isSelected ? 'opacity-60 cursor-not-allowed pointer-events-none' : ''}
+              `}
+              style={{ minWidth: 100 }}
+              onClick={() => handleLotteryTabChange(lottery)}
+              disabled={lotteryTabsLocked && !isSelected}
+              tabIndex={lotteryTabsLocked && !isSelected ? -1 : 0}
+              title={lotteryTabsLocked && !isSelected ? t('Complete your plays to change the lottery') : undefined}
+            >
+              <span className="flex items-center gap-2">
+                <img
+                  src={getImage('logo_' + lottery.folder, lottery.folder)}
+                  alt={lottery.name}
+                  className="w-7 h-7 object-contain rounded-full border border-blue-200 bg-white shadow-sm"
+                  style={{ minWidth: '1.75rem', minHeight: '1.75rem', maxWidth: '28px', maxHeight: '28px' }}
+                />
+                <span className="truncate">{lottery.name}</span>
+              </span>
+            </button>
+          );
+        })}
+    </div>
   );
 
   const drawsForBets = Array.isArray(draws)
     ? draws.map((draw) => (Array.isArray(draw) ? draw : []))
     : [];
 
+  const openModalImage = () => {
+    setOpenModalInfo(true);
+  };
   return (
     <AuthenticatedLayout
       header={
-        <h2 className="text-xl font-semibold leading-tight text-gray-800">
-          <FontAwesomeIcon icon="gamepad" /> {t("The gold combination")}
-          <Link href={route('room')}><SecondaryButton className='float-end'>{t('Game room')}</SecondaryButton></Link>
-          <Link href={route('parlay')}><SecondaryButton className='float-end mr-4'>{t('Parlay')}</SecondaryButton></Link>
+        <h2 className="text-xl font-bold leading-tight text-white  md:text-yellow-700" style={{ textShadow: '1px 1px 8px rgba(0,0,0,0.8)' }}>
+
+          <FontAwesomeIcon icon='shield-dog' className='text-2xl text-yellow-700' /> {t("The gold combination")}
+
+          {user.operator === null && (
+            <Link href={route('bets-config-manager')}>
+              <SecondaryButton className='float-end ms-3'>
+                <FontAwesomeIcon icon='gears' className='text-gray-700 md:me-2 me-auto text-lg' /> <span className='hidden md:flex'>{t('Configuration')}</span>
+              </SecondaryButton>
+            </Link>
+          )}
+
+          <Link href={route('room')}>
+            <SecondaryButton className='float-end'>
+              <FontAwesomeIcon icon='shield-dog' className='text-cyan-700 md:me-2 me-auto text-lg' /> <span className='hidden md:flex'>{t('Little animals')}</span>
+            </SecondaryButton>
+          </Link>
         </h2>
       }
+      bgImage='banner_selva_right_animals'
     >
       <Head title={t("The gold combination")} />
+      <ModalCustom
+        open={openModalInfo}
+        titleModal=''
+        iconTitle=''
+        showBtnClose={true}
+        maxWidth = '3xl'
+        onClose={() => setOpenModalInfo(false)}
+        dialogClassName='flex justify-center'
+      >
+        <img src={getImage(`afiche_${ folder }`, folder) ?? getImage('logo_lottus')} />
+      </ModalCustom>
 
       <div className="py-6">
         <div className="mx-auto max-w-full sm:px-6 lg:px-8">
           <div className="overflow-hidden bg-white shadow-sm sm:rounded-lg">
             <Section
-              title={<> <span className='pe-4'>{t("Agency")}</span> {listLotteries} <a href="resources/img/ruleta_lotto_activo.jpg" target="blank_" title="Ruleta animalitos"><FontAwesomeIcon icon="image" className='float-end pr-4 pt-2 items-center' /></a></>}
+              title={
+                <>
+                  <button
+                    onClick={() => openModalImage()}
+                    className='float-end'
+                    title={ t('Show poster')}
+                  >
+                    <FontAwesomeIcon icon="image" className='w-auto float-end pr-4 pt-2 items-center' />
+                  </button>
+                  <span className='pe-4 hidden'>{t("Agency")}</span>
+                  {lotteriesTabs}
+                  {lotteryTabsLocked && (
+                    <span className="ml-2 text-xs text-yellow-700 align-middle">
+                      <FontAwesomeIcon icon="lock" className="mr-1" />
+                      {t('Finish or cancel your plays to change the lottery.')}
+                    </span>
+                  )}
+                </>
+              }
+
               className='!shadow-none'
               classTitle='!bg-blue-100 !text-blue-800 !text-left ps-8'
             >
@@ -274,7 +388,7 @@ export default function TheGoldCombination() {
                     idLotto={idLotto}
                     handleCheckAllCombination={handleCheckAllCombination}
                     finalSelectionCombination={finalSelectionCombination}
-                    onReloadCallBet={fetchBets}
+                    onReloadCallBet={() => fetchBets(activeLotteryTab)}
                     betsTemp={listBets}
                   />
                 </div>
@@ -306,7 +420,7 @@ export default function TheGoldCombination() {
                   <div className="">
                     {tabActive === 'plays' && (
                       <BetsCombination
-                        onReloadCallBet={fetchBets}
+                        onReloadCallBet={() => fetchBets(activeLotteryTab)}
                         bets={bets}
                         draws={drawsForBets}
                         accountPlays={accountPlay}
@@ -315,7 +429,7 @@ export default function TheGoldCombination() {
                       />
                     )}
                     {tabActive === 'history' && (
-                      <HistoryBets type="bc" />
+                      <TodayBets typePlay="combination" />
                     )}
                   </div>
 

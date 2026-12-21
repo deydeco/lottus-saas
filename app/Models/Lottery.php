@@ -14,6 +14,6 @@ class Lottery extends Model
         'maximum_bet',
         'image',
         'active',
-        'folder',
+        'folder'
     ];
 }

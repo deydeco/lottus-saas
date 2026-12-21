@@ -25,6 +25,8 @@ class User extends Authenticatable
         'provider_id',
         'provider_name',
         'language',
+        'active',
+        'status',
     ];
 
     /**
@@ -48,5 +50,10 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    public function tripleTickets()
+    {
+        return $this->hasMany(TripleTicket::class);
     }
 }

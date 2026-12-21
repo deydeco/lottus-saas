@@ -1,0 +1,69 @@
+Seccion de Apuestas combinadas:
+  (LISTO)   - Verificar porque al seleccionar por el input al numero 0 y 00 no se anexa a la jugada.
+	(LISTO) (Se duplica seleccionado la jugada de cualquier sorteo y luego se selecciona la jugada nueva) - En la hora de los sorteos, colocar opcion para duplicar la jugada ya sea en otro sorteos o en todos los sorteos seleccionados, asi como la opcion de cambiar monto y sorteos.
+	(LISTO) - Mostrar una vista del ticket antes de registrar la jugada, es decir mostrar el ticket desde la tabla betCombinationTemp (Colocar la opcion en la parte superior, es decir en la botonera de remover todo y apostar todo)
+	- Repetir jugada anterior (Aqui se debera usar el serial del ticket para localizar los numeros y montos para asignar a los sorteos selecionados). Colocar opcion antes del icono del afiche, posible menu desplegable como el dropdown de gestion de caja.
+
+Seccion Apuestas simples:
+	- En la seccion de jugadas sin procesar, habilitar la opcion de cambios de todos los numero (Monto, y asignacion de sorteos, ya es de forma general)
+	(LISTO) - Mostrar una vista del ticket antes de registrar la jugada, es decir mostrar el ticket desde la tabla betTemp (Colocar la opcion en la parte superior, es decir en la botonera de remover todo y apostar todo)
+	- Repetir jugada anterior (Aqui se debera usar el serial del ticket para localizar los numeros y montos para asignar a los sorteos selecionados). Colocar opcion antes del icono del afiche, posible menu desplegable como el dropdown de gestion de caja.
+	- Validar que al momento de hacer cambio de numero a una loteria diferente el mismo exista, ejemplo, en el caso de guacharo activo, si el numero que quiero cambiar o asignar a otra loteria es mayor a al numero de otras loterias como loto activo, la grangita... no debera aparecer en el listado de loterias, solo las loterias con ese numero asi no se llamen igual los animales, en este caso si el numero a cambia es 40 solo debera mostrase loto chaima y viceversa.
+  (LISTO) - Corregir los resultados de los animalitos para cada usuario, ya que esta mostrando los resultados de todos los usuario, es decir esta mezclado
+  (LISTO) - Corregir bug al momento de bloquear una loteria, es decir que siempre se muestren los sorteos de la primera loteria activa, ejemplo: si lotoactivo esta bloqueada y al monento de entrar al modulo de apuestas simples se mostraran los tabs de las las loterias activa, pero en este caso se selecciona el tab automatico de la la primera loteria, pero se muestran los sorteos de la loteria loto activo, se debe corregir, ya que permitira realizar apuestas a esa loteria.
+
+Seccion de gestion y reportes de tickets (Tickets)
+	- Agregar el listado de apuestas combinadas para pagos y cancelaciones(Mostrar en su estatus que fue un ticket ganador - esto seria en el Backend).
+	- Habilitar la opcion para saber si la jugada de la apuesta combinada es ganadora y cuanto es el monto a cobrar.
+	- En montos generados colocar el monto aparte de las apuestas combinadas y luego un monto total, es decir, seccionar los montos de apuestas de animalitos (Monto Simple/Monto Combinado/Total).
+	(LISTO) - Anexar la vista de ticket.
+	(LISTO) - Validar si el ticket no es ganador y el sorteo ha pasado no se muestre el boton cancelar.
+	- Agregar boton para exportar excel o PDF del reporte solicitado.
+  (LISTO) - Cuando se cancela un ticket, se debe reflejar en las transacciones de caja, ya que el dinero fue devuelto
+
+Seccion de Matriz de control de admisión (Gestion de animalitos)
+	- Agregar por cada sorteo de animalitos el monto restringido, es decir si en el sorteo de las 8am el toro posee un limite de jugada de 2000bs puedo variar ese monto para la jugada de las 9am u otros sorteos, ya sea por un monto inferior o superior, pero por defecto que el monto limite de animalitos sea agregado por defecto desde la restriccion de la loteria.
+
+
+-------------------------------------------
+
+Seccion de Buscar & Administrar Ticket (Triples)
+	(LISTO)- Corregir montos asignados a cada numero segun su hora de sorteo, ya que esta mostrando montos superiores por numero, revisar ticket 100067.
+	(LISTO)- verificar porque se muestar el boton Cancelar ticket si el ticket es ganador sin pagar o ya paso el sorteo (Verificar si en verdad es ganador)
+  (LISTO)- Cuando se cancela un ticket, se debe reflejar en las transacciones de caja, ya que el dinero fue devuelto (Backend)
+
+Seccion de Tickets Registrados Hoy (Triples)
+	(LISTO)- Verificar cuando selecciono un tab de loteria se muestre solo la informacion de esa loteria, es decir si selecciono "Chance A" solo debe mostrarme los numeros jugados del mismo por ticket, ya que me muestra la misma informacion para todos los tabs.
+	(LISTO)- Revisar el endpoint de calculo del monto jugado, creo que es superior al mismo, mismo problema de la tarea anterior.
+
+Nuevo: Agregar Seccion de Resumen de jugada, asi como (Gestión y Reporte de Tickets de animalitos), esto para comprobar montos de ventas, premiacion y ganancias
+	(LISTO)Nuevo: Agregar en el Dashboard la vista de apuestas de triples y terminales con el mismo formato de las apuestas de animalitos
+
+Seccion (Backend - Triples)
+	(LISTO) - Se debe verificar tanto el triple como el TERMINAL del triple para saber que ticket son ganadores, ya que solo funciona para el triple.
+
+  (LISTO) - Verficar en el comando si el nuymero triple o terminal es ganador para asignar el monto o premio ganado en el campo award de triple_bets
+
+  (LISTO) - revisar porque no esta mostrando los sorteos (100085) el arrendajo A y B, pero el B no se muestra
+
+
+
+BUGS:
+
+* Corregir el bug en cambiar numero en apuestas simples, es decir si quiero cambiar el monto o cambiar el numero a otra loteria o sorteo no me permite
+
+
+---------------------------------------------
+
+Seccion Clientes Admin/Operadores
+	- En gestion de usuario, tener la opcion de agregar operadores y alli mostrar la gestion de operadores como:
+		* Crear operadores
+		* lista de operadores:
+			* Modificar datos (datos personales y contraseñas)
+			* Mostrar gestion de caja (Monitores/reporte por fecha)
+
+Seccion Caja
+	- Quitar la opcion de acceso dentro de la sesion del cliente admin ya que se habilitará una sesion por operador
+
+Seccion Acceso
+	- En la seccion de acceso colocar opcion de acceso (Admin/Operador)

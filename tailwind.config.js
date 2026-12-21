@@ -27,6 +27,7 @@ export default {
         'none': 'none',
       },
       screens: {
+        'xs': '340px',
         '3xl': '1920px',
         '4xl': '2040px',
       }

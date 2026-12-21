@@ -10,7 +10,10 @@ const defaultUrl = (() => {
   }
 })();
 
-async function resolveImgState(user) {
+async function resolveImgState(user, operator = null) {
+  if (operator != null) {
+    return { src: defaultUrl, className: '' };
+  }
   if (!user?.id) return { src: defaultUrl, className: '' };
   try {
     let urlImage = `../../img/users/user-min/${user.id}.jpg?t=${Date.now()}`;
@@ -32,17 +35,22 @@ async function resolveImgState(user) {
   }
 }
 
-export default function ImageUser({ className = '' }) {
-  const user = usePage().props.auth.user;
+export default function ImageUser({ className = '', operator = null }) {
+  // 1. LLAMAMOS AL HOOK DE FORMA INCONDICIONAL PRIMERO
+  const { auth } = usePage().props;
+
+  // 2. LUEGO RESOLVEMOS EL USUARIO USANDO EL VALOR OBTENIDO
+  const user = operator != null ? operator : auth?.user;
+
   const [imgState, setImgState] = useState({ src: '', className: '' });
 
   useEffect(() => {
     let cancelled = false;
-    resolveImgState(user).then((result) => {
+    resolveImgState(user, operator).then((result) => {
       if (!cancelled) setImgState(result);
     });
     return () => { cancelled = true; };
-  }, [user]);
+  }, [user, operator]); // Añadido operator por seguridad en las dependencias
 
   return (
     <img src={imgState.src} className={`${imgState.className} ${className}`} alt="User" />
@@ -51,4 +59,5 @@ export default function ImageUser({ className = '' }) {
 
 ImageUser.propTypes = {
   className: PropTypes.string,
+  operator: PropTypes.object,
 };

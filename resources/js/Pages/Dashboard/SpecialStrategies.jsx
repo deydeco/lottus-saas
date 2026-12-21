@@ -141,12 +141,13 @@ export default function SpecialStrategies({ dataStrategies = [], lottery }) {
 
   // Componente de tarjeta de estrategia individual
   function StrategyCard({ data }) {
+
     const folder = LOTTO_ID_TO_FOLDER[data.lotto_id];
     const lottoLogo = getLottoLogoImgSrc(data);
     return (
       <div
         key={data.number + data.name}
-        className="bg-white rounded-xl p-4 border border-gray-100 flex flex-col items-center justify-between shadow-2xs hover:border-blue-200 hover:shadow-xs transition-all group"
+        className="bg-white rounded-xl p-2 min-w-[160px] xs:w-full 4xl:w-full border border-gray-100 flex flex-col items-center justify-between shadow-2xs hover:border-blue-200 hover:shadow-xs transition-all group"
       >
         {/* Cabecera de la Tarjeta del Animalito */}
         <div className="flex flex-col items-center gap-3 w-full pb-2 border-b border-gray-50">
@@ -252,7 +253,7 @@ export default function SpecialStrategies({ dataStrategies = [], lottery }) {
                   key={lot.id}
                   className={`flex items-center gap-2 bg-white border rounded-t-md px-2 py-2 text-xs font-semibold shadow-xs transition
                     ${isActive
-                      ? 'border-blue-400 border-b-0 text-white z-10 bg-blue-800'
+                      ? 'border-blue-400 border-b-0 text-blue-600 z-10 bg-blue-800'
                       : 'border-gray-200 !bg-gray-100 text-gray-500 hover:text-blue-700 hover:border-blue-100'
                     }`}
                   onClick={() => setActiveTab(String(lot.id))}
@@ -310,13 +311,13 @@ export default function SpecialStrategies({ dataStrategies = [], lottery }) {
                     href={route('room')}
                     active={route().current('room')}
                   >
-                    <button className="w-full mt-1 flex items-center justify-center gap-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 px-3 py-2 rounded-lg transition-all shadow-2xs hover:shadow-xs">
+                    {/* <button className="w-full mt-1 flex items-center justify-center gap-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 px-3 py-2 rounded-lg transition-all shadow-2xs hover:shadow-xs">
                       <TrendingUp size={13} />
                       {t('Bet on these data')}
-                    </button>
+                    </button> */}
                   </NavLink>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 xl:grid-cols-3 gap-4 overflow-auto">
+                <div className="grid grid-cols-1 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-3 2xl:grid-cols-4 3xl:grid-cols-5 4xl:grid-cols-6 gap-6 overflow-auto place-items-center">
                   {strategies.map(data => (
                     <StrategyCard key={data.number + data.name + data.lotto_id} data={data} />
                   ))}

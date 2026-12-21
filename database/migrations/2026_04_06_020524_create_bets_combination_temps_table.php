@@ -23,9 +23,16 @@ return new class extends Migration
             $table->date('date_bet')->index(); // Índice simple en 'fecha'
             $table->time('hour_bet');
             $table->foreignId('user_id')
-                    ->constrained('users') // Se conecta a la tabla 'users'
-                    ->onDelete('cascade');
-            $table->index(['lotto_id', 'draw_id', 'user_id']);
+                ->constrained('users') // Se conecta a la tabla 'users'
+                ->onDelete('cascade');
+            $table->foreignId('operator_id')
+                ->constrained('operators')
+                ->onDelete('cascade');
+            // Shorten the manually created composite index name to avoid SQL identifier length errors
+            $table->index(
+                ['lotto_id', 'draw_id', 'user_id', 'operator_id'],
+                'bc_tmp_lotto_draw_user_op_idx'
+            );
             $table->timestamps();
             $table->engine = 'InnoDB';
         });

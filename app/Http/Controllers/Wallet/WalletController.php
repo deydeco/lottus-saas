@@ -17,7 +17,7 @@ class WalletController extends Controller
                 CASE
                     -- Sumar montos cuando:
                     -- 1. Es un 'Deposit', 'Refund', 'Transfer', 'Credit', o 'Recharge' y el status es 1 (Credited), 4 (Blocked) o 5 (Deferred)
-                    WHEN type_operation IN ('Deposit', 'Refund', 'Transfer', 'Credit', 'Recharge')
+                    WHEN type_operation IN ('Deposit', 'Refund', 'Transfer', 'Credit', 'Recharge', 'Mobile Payment')
                          AND status IN (1, 4, 5) THEN amount
                     -- 2. Es un 'Withdrawal' y el status es 1, 4, 5 (se descuenta)
                     WHEN type_operation = 'Withdrawal' AND status IN (1, 4, 5) THEN -amount

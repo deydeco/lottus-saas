@@ -5,7 +5,7 @@ import { useTranslation } from "../../TranslationContext";
 import Loading from "@/Components/Loading";
 import { formatAmount, formatDate } from "@/Utils/Formats";
 
-export default function AccountSummary({ balance, data }) {
+export default function AccountSummary({ balance, data, dateCurrent = '' }) {
   const { t, language } = useTranslation();
 
   const chartData = Array.isArray(data?.weekly_report)
@@ -37,7 +37,7 @@ export default function AccountSummary({ balance, data }) {
         {/* ================= RECUADROS DE MÉTRICAS (6 SPAN) ================= */}
         <div className="lg:col-span-12 grid grid-cols-1 sm:grid-cols-2 gap-3">
           {/* Balance Total */}
-          <div className="bg-[#e0f2fe] p-3 rounded-lg flex items-center gap-3 border border-[#bae6fd]">
+          {/*<div className="bg-[#e0f2fe] p-3 rounded-lg flex items-center gap-3 border border-[#bae6fd]">
             <div className="p-2 bg-[#0284c7] text-white rounded-md">
               <Wallet size={20} />
             </div>
@@ -51,7 +51,7 @@ export default function AccountSummary({ balance, data }) {
                 : <div className="text-base font-bold text-[#0369a1]"><Loading /></div>
               }
             </div>
-          </div>
+          </div> */}
 
           {/* Apuestas Totales */}
           <div className="bg-[#f3e8ff] p-3 rounded-lg flex items-center gap-3 border border-[#e9d5ff]">
@@ -104,7 +104,7 @@ export default function AccountSummary({ balance, data }) {
               <Trophy size={20} />
             </div>
             <div>
-              <p className="text-xs text-gray-500 font-medium">{t('Total Winnings')}:</p>
+              <p className="text-xs text-gray-500 font-medium">{t('Total historical winning bets')}:</p>
               {
                 formatAmount(data['total_wins'], language)
                   ? <SafeMetricValue value={formatAmount(data['total_wins'], language)} textClass="text-base font-bold text-[#92400e]" />
@@ -119,7 +119,7 @@ export default function AccountSummary({ balance, data }) {
               <Percent size={20} />
             </div>
             <div>
-              <p className="text-xs text-gray-500 font-medium">{t('Effectiveness (Wins)')}:</p>
+              <p className="text-xs text-gray-500 font-medium">{t('Effectiveness (Number of historical winning bets)')}:</p>
               {data['effectiveness'] >= 0 ? (
                 <div className="text-base font-bold text-[#166534]">
                   {formatAmount(data['effectiveness'], language, 2)}% {t('with')} {formatAmount(data['effectiveness_total_titcket'], language, 2)} {data['effectiveness_total_titcket'] === 1 ? t('winning play'): t('winning plays')}
@@ -135,7 +135,7 @@ export default function AccountSummary({ balance, data }) {
               <Percent size={20} />
             </div>
             <div>
-              <p className="text-xs text-gray-500 font-medium">{t('Effectiveness (Wins) today')}: {formatDate(Date(), language)}</p>
+              <p className="text-xs text-gray-500 font-medium">{t('Effectiveness (Number of bets won today)')}: {formatDate(dateCurrent, language)}</p>
               {data['effectivenessToday'] >= 0 ? (
                 <div className="text-base font-bold text-[#166534]">
                   {formatAmount(data['effectivenessToday'], language, 2)}% {t('with')} {formatAmount(data['effectiveness_total_titcketToday'], language, 2)} {data['effectiveness_total_titcketToday'] === 1 ? t('winning play'): t('winning plays')}
@@ -191,6 +191,8 @@ export default function AccountSummary({ balance, data }) {
                   content={({ active, payload, label }) => {
                     if (active && payload && payload.length) {
                       // { payload[1].total}
+                      let porcEffective = ((parseInt(payload[0].value) * 100) / parseInt(payload[2].value)).toFixed(2);
+
                       // Assuming t is available via context or props
                       return (
                         <div style={{
@@ -202,9 +204,10 @@ export default function AccountSummary({ balance, data }) {
                           fontFamily: 'sans-serif',
                           padding: '8px 12px'
                         }}>
-                          <div style={{ fontWeight: 'bold', color: '#0f172a', marginBottom: '2px' }}>{label}</div>
+                          <div style={{ fontWeight: 'bold', color: '#0f172a', marginBottom: '2px' }}>{label} <span className='text-blue-700 float-right'>{payload[0].name === 'wins' && !isNaN(porcEffective) ? porcEffective + '%' : '0%' }</span></div>
                           {payload.map((entry, idx) => {
                             let labelKey = '';
+
                             if (entry.dataKey === 'wins') labelKey = 'Wins';
                             else if (entry.dataKey === 'losses') labelKey = 'Losses and/or active';
                             else if (entry.dataKey === 'total') labelKey = 'Total bets for the day';

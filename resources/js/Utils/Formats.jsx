@@ -38,7 +38,54 @@ export const formatDate = (dateStr, language = 'es') => {
   }).format(date);
 };
 
+/**
+ * Formatea una fecha y hora según el idioma proporcionado.
+ * @param {Date | string} dateStr - La fecha a formatear (puede ser string o Date).
+ * @param {string} language - Código del idioma ('es', 'en', etc.)
+ * @returns {string} Fecha y hora formateada.
+ */
+export const formatDateTime = (dateStr, language = 'es') => {
+  if (!dateStr) return '';
+
+  let parsedDateStr = dateStr;
+  // Detecta si tiene formato YYYY-MM-DD (sin T ni timezone)
+  const isoNoTimeRegex = /^\d{4}-\d{2}-\d{2}$/;
+  if (isoNoTimeRegex.test(dateStr)) {
+    parsedDateStr = dateStr + 'T00:00';
+  }
+
+  const date = new Date(parsedDateStr);
+
+  if (isNaN(date.getTime())) return dateStr;
+
+  if (language === 'es') {
+    return new Intl.DateTimeFormat('es-ES', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false,
+      timeZone: 'America/Caracas',
+    }).format(date);
+  }
+
+  return new Intl.DateTimeFormat('en-CA', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+    timeZone: 'America/Caracas',
+  }).format(date);
+};
+
+
 export const fixNumber = (value) => {
+
   if (typeof value === 'string' && value.length === 2) {
     return value;
   } else if (value !== '00' && parseInt(value) > 0 && parseInt(value) <= 9) {
@@ -145,5 +192,21 @@ export const formatRelativeTime = (dateString, language = 'es') => {
     return `${years} año${years !== 1 ? 's' : ''} atrás`;
   } else {
     return `${years} year${years !== 1 ? 's' : ''} ago`;
+  }
+};
+
+
+  /**
+   * Recibe un string JSON y retorna el valor como objeto (array o dict).
+   * Si el valor es inválido o no es parseable, retorna null.
+   * @param {string} value - Un string que representa un JSON válido.
+   * @returns {any} El JSON parseado (array u objeto), o null si hay error.
+   */
+
+export const parseJsonString = (value) => {
+  try {
+    return JSON.parse(value);
+  } catch (e) {
+    return null;
   }
 };

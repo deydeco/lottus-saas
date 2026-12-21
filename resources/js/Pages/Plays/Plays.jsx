@@ -1,51 +1,27 @@
-import React, { useEffect, useMemo, useState, useRef } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import axios from 'axios';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head } from '@inertiajs/react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useTranslation } from '../../TranslationContext';
 import DataTable from 'react-data-table-component';
-import ModalCustom from '@/Components/ModalCustom';
-import html2canvas from 'html2canvas';
 import { formatAmount } from "@/Utils/Formats";
+import ViewTicket from "@/Utils/ViewTicket";
 
 export default function Plays() {
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState('');
   const [filterText, setFilterText] = useState('');
-  const [modalTicketData, setModalTicketData] = useState(null);
-  const [ticketCurrent, setTicketCurrent] = useState(null);
-  const [isModalTicketOpen, setIsModalTicketOpen] = useState(false);
+  const [myTicket, setMyTicket] = useState('');
+  const [typeTicket, setTypeTicket] = useState('');
 
-  const captureRef = useRef(null);
-  const capture = async () => {
-    const element = captureRef.current;
-    if (!element) return;
-
-    const canvas = await html2canvas(element, {
-      useCORS: true,
-      allowTaint: true,
-      backgroundColor: "#ffffff",
-      scale: 2, // Para que el texto monospace se vea súper nítido
-      onclone: (clonedDoc) => {
-        // Buscamos el <pre> dentro del clon
-        const preElement = clonedDoc.querySelector('pre');
-        if (preElement) {
-          // IMPORTANTE: Quitamos las restricciones que causan el corte
-          preElement.style.maxHeight = 'none';
-          preElement.style.overflowY = 'visible';
-          preElement.style.height = 'auto';
-          preElement.style.display = 'block'; // Asegura que ocupe todo el espacio
-        }
-      }
-    });
-
-    const image = canvas.toDataURL("image/png");
-    const link = document.createElement('a');
-    link.href = image;
-    link.download = `${ticketCurrent}.png`;
-    link.click();
+  const showTicket = (id) => {
+    setMyTicket(null);
+    setTypeTicket(null);
+    setTimeout(() => {
+      setMyTicket(id);
+    }, 10);
   };
 
   const fetchMyBets = async () => {
@@ -85,7 +61,7 @@ export default function Plays() {
       cell: row => {
         // Si hay mas de una loteria asociada mostrar "Multiples jugadas", sino mostrar la loteria real
         const hasMultiple = Array.isArray(row.lottery) && row.lottery.length > 1;
-        const label = hasMultiple ? t(row.lottery_name) : t(Array.isArray(row.lottery) && row.lottery.length ? `${ row.lottery_name } | ${row.lottery[0] }` : row.lottery_name);
+        const label = hasMultiple ? t(row.lottery_name) : t(Array.isArray(row.lottery) && row.lottery.length ? `${ row.lottery_name }` : row.lottery_name);
         return (
           <span
             style={{
@@ -97,9 +73,10 @@ export default function Plays() {
             }}
           >
             <span
-              className="inline-block bg-green-50 text-green-800 rounded-lg text-xs font-semibold px-2 py-2 mr-1 mb-1"
-              onClick={() => viewTicket(row.serial)}
+              className="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200/80 rounded-md text-xs font-semibold px-2.5 py-1 mr-1 mb-1 shadow-sm hover:bg-emerald-100/70 transition-all cursor-pointer"
+              onClick={() => showTicket(row.serial)}
             >
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
               {label}
             </span>
           </span>
@@ -112,11 +89,11 @@ export default function Plays() {
       selector: row => row.draw,
       sortable: true,
       cell: row => (
-        <span style={{ display: 'block', minWidth: 150 /* ajusta el valor segun tu necesidad */, maxWidth: 220, whiteSpace: 'normal', overflow: 'auto' }} onClick={() => viewTicket(row.serial)}>
+        <span style={{ display: 'block', minWidth: 150 /* ajusta el valor segun tu necesidad */, maxWidth: 220, whiteSpace: 'normal', overflow: 'auto' }} onClick={() => showTicket(row.serial)}>
           {row.draw.map((draw, idx) => (
             <span
               key={draw + idx}
-              className="inline-block bg-blue-100 text-blue-800 text-xs font-semibold rounded-full px-2 mr-1 mb-1"
+              className="inline-flex items-center bg-sky-50 text-sky-700 border border-sky-200/80 text-xs font-semibold rounded-full px-2.5 py-0.5 mr-1 mb-1 shadow-sm"
             >
               {draw}
             </span>
@@ -150,7 +127,7 @@ export default function Plays() {
       }
     },
     { name: t('Hour Bet'), selector: row => row.hour_bet, sortable: true },
-    { name: t('Serial'), selector: row => row.serial, sortable: true, cell: row => <span className="text-blue-700 font-semibold hover:underline cursor-pointer" onClick={() => viewTicket(row.serial)}><FontAwesomeIcon icon="ticket" /> {row.serial}</span> },
+    { name: t('Serial'), selector: row => row.serial, sortable: true, cell: row => <span className="text-blue-700 font-semibold hover:underline cursor-pointer" onClick={() => showTicket(row.serial)}><FontAwesomeIcon icon="ticket" /> {row.serial}</span> },
     {
       name: t('Winning Ticket'),
       selector: row => row.prize,
@@ -169,64 +146,25 @@ export default function Plays() {
   ];
   const statusTicket = (prize) => {
     return (
-      <span className={prize === 1 ? "text-green-700 font-semibold" : "text-red-600 font-semibold"}>
+      <span className={prize === 1
+        ? "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/80 shadow-sm"
+        : "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200/80 shadow-sm"}>
+        <span className={`w-1.5 h-1.5 rounded-full ${prize === 1 ? 'bg-emerald-500' : 'bg-rose-500'}`}></span>
         {prize === 1 ? t('Winning Ticket') : t('Not a winner')}
       </span>
     );
   };
   const ticketPaid = (paid) => {
     return (
-      <span className={paid === 1 ? "text-green-700 font-semibold" : "text-red-600 font-semibold"}>
+      <span className={paid === 1
+        ? "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-cyan-50 text-cyan-700 border border-cyan-200/80 shadow-sm"
+        : "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200/80 shadow-sm"}>
+        <span className={`w-1.5 h-1.5 rounded-full ${paid === 1 ? 'bg-cyan-500' : 'bg-amber-500'}`}></span>
         {paid === 1 ? t('Paid') : t('Unpaid')}
       </span>
     );
   };
-  const viewTicket = async (serial) => {
-    const apiUrl = '/roullete/view-ticket';
-    try {
-      const response = await axios.get(apiUrl, { params: { serial } });
-      const responseData = response?.data;
-      if (responseData?.success === true) {
-        setModalTicketData(responseData?.ticket);
-        setTicketCurrent(serial);
-        setIsModalTicketOpen(true);
-      } else {
-        console.log(responseData?.message);
-      }
-    } catch (error) {
-      console.log(error);
-    }
-  };
 
-  const selectWinner = (ticket) => {
-    if (typeof ticket !== "string" || ticket == null) {
-      // Si no es string, retorna vacío o null según prefieras
-      return null;
-    }
-    const parts = [];
-    let lastIndex = 0;
-    const regex = /\[\*([^\]]+)\*\]/g;
-    let match;
-    let key = 0;
-    while ((match = regex.exec(ticket)) !== null) {
-      // Texto antes del match
-      if (match.index > lastIndex) {
-        parts.push(ticket.slice(lastIndex, match.index));
-      }
-      // Resaltado del ganador (match[1] es el número o texto del ganador)
-      parts.push(
-        <span key={key++} className="text-green-900 font-bold bg-green-200">
-          {match[1]}&nbsp;&nbsp;&nbsp;&nbsp;
-        </span>
-      );
-      lastIndex = regex.lastIndex;
-    }
-    // Resto del texto después del último match
-    if (typeof ticket === "string" && lastIndex < ticket.length) {
-      parts.push(ticket.slice(lastIndex));
-    }
-    return parts;
-  };
   const filteredItems = data.filter(item =>
     (item.lottery && String(item.lottery).toLowerCase().includes(filterText.toLowerCase())) ||
     (item.draw && String(item.draw).toLowerCase().includes(filterText.toLowerCase())) ||
@@ -255,50 +193,14 @@ export default function Plays() {
     <AuthenticatedLayout
       header={
         <h2 className="text-xl font-semibold leading-tight text-gray-800">
-          <FontAwesomeIcon icon="clock-rotate-left" /> {t("My plays")}
+          <FontAwesomeIcon icon="clock-rotate-left" /> {t("Plays")}
         </h2>
       }
+      bgImage='banner_selva_right_animals'
     >
       <Head title={t("My plays")} />
 
-      <ModalCustom
-        open={isModalTicketOpen}
-        titleModal={t('Ticket')}
-        iconTitle="ticket"
-        onClose={() => setIsModalTicketOpen(false)}
-        maxWidth="md"
-        showBtnClose={true}
-        dialogClassName="sm:!px-4 !px-0"
-        titleClassName="!px-4"
-        className="!p-2 !m-0"
-      >
-        <button className='float-end w-auto h-[20px] text-green-700' onClick={() => capture()}><FontAwesomeIcon icon="download" className='me-2' />{t('Download')}</button>
-        <br />
-        <div className="modal-overlay">
-          <div className="modal-content" style={{ overflowY: 'auto', maxHeight: '500px' }}>
-
-            {/* LA REF DEBE IR AQUÍ, EN EL CONTENIDO REAL */}
-            <div ref={captureRef} className="clase-de-tu-ticket" style={{ background: 'white' }}>
-              <pre
-                className="text-black whitespace-pre p-2"
-                style={{
-                  fontSize: '12px',
-                  fontFamily: 'monospace',
-                  tabSize: 4,
-                  maxHeight: '500px',
-                  overflowY: 'auto',
-                  minWidth: '320px',
-                  maxWidth: '400px',
-                }}
-              >
-                {selectWinner(modalTicketData)}
-              </pre>
-            </div>
-
-          </div>
-        </div>
-
-      </ModalCustom>
+      <ViewTicket ticket={myTicket} typePlay={typeTicket} />
 
       <div className="py-6">
         <div className="mx-auto max-w-full sm:px-6 lg:px-8">

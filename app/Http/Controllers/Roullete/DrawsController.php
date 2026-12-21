@@ -37,6 +37,7 @@ class DrawsController extends Controller
         $lotteryFolder = $lists->first()->folder ?? null;
         $winner = [];
         foreach ($lists as $key => $value) {
+            $value->is_blocked = 0;
             $winner = WinningNumber::where('lotto_id', $type_lotto)
                 ->where('draw_id', $value->number_draws)
                 ->where('date_draw', $today)
@@ -55,8 +56,74 @@ class DrawsController extends Controller
         }
 
         if($lists && count($lists) > 0) {
+            // Consultar la tabla lotteries_activations para saber si algún draw está desactivado para el usuario
+            $user_id = auth()->id();
+            if (!$user_id) {
+                $user_id = $request->input('user_id');
+            }
+
+            // Obtenemos todas las desactivaciones del usuario para estos draws y lotería
+            $drawIds = $lists->pluck('id')->toArray();
+
+            $deactivatedDraws = \DB::table('lotteries_activations')
+                ->where('user_id', $user_id)
+                ->where('lotto_id', $type_lotto)
+                ->whereIn('draw_id', $drawIds)
+                ->whereNull('animal_id')
+                ->get(['draw_id']);
+
+            $deactivatedDrawsLookup = [];
+            foreach ($deactivatedDraws as $entry) {
+                $deactivatedDrawsLookup[$entry->draw_id] = true;
+            }
+            foreach ($lists as $draw) {
+                if (isset($deactivatedDrawsLookup[$draw->id])) {
+                    $draw->is_blocked = 1;
+                } else {
+                    // Solo se mantiene como 1 si no estaba previamente deshabilitado por hora
+                    if ($draw->is_blocked != 1) {
+                        $draw->is_blocked = 0;
+                    }
+                }
+            }
+
             return response()->json([$lists, 'success' => true, 'total' => count($lists)]);
         }
         return response()->json(['success' => false, 'message' => 'There are no draws available for this agency']);
+    }
+
+    public function listActiveDraws(Request $request): JsonResponse
+    {
+        $lotto_id = $request->input('idLotteryBet');
+        $this->listActiveDrawsInt($lotto_id);
+    }
+
+    public function listActiveDrawsInt($lotto_id, $limit = null, $order = 'ASC'): JsonResponse
+    {
+
+        // Obtener solo los sorteos activos
+        $activeDraws = Draw::where('draws.lotto_id', $lotto_id)
+            ->where('draws.active', 1)
+            ->when($limit, function ($query) use ($limit) {
+                return $query->limit($limit);
+            })
+            ->orderBy('id', $order)
+            ->get();
+
+        // Ordenar los sorteos activos por el id de forma ascendente, por si acaso la consulta previa no lo garantiza
+        $activeDraws = $activeDraws->sortBy('id')->values();
+
+        if ($activeDraws && count($activeDraws) > 0) {
+            return response()->json([
+                'success' => true,
+                'draws' => $activeDraws,
+                'total' => count($activeDraws)
+            ]);
+        }
+
+        return response()->json([
+            'success' => false,
+            'message' => 'No hay sorteos activos para esta lotería.'
+        ]);
     }
 }

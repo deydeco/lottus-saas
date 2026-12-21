@@ -17,5 +17,6 @@ class BetsTemp extends Model
         'date_bet',
         'hour_bet',
         'user_id',
+        'operator_id',
     ];
 }

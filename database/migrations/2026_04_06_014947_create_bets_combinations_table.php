@@ -27,6 +27,7 @@ return new class extends Migration
             $table->integer('paid')->default(0);
             $table->decimal('award', 12, 2)->default(0.00);
             $table->integer('prize')->default(0);
+            $table->decimal('base_amount_factor', 12, 2)->default(0.25);
             $table->index(['lotto_id', 'user_id']);
             $table->timestamps();
             $table->engine = 'InnoDB';

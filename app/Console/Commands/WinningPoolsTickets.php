@@ -6,6 +6,7 @@ use Illuminate\Console\Command;
 use App\Models\BetsCombination;
 use App\Models\WinningNumber;
 use App\Models\WinnerBetsCombination;
+use App\Models\ConfigurationBetsCombination;
 use Carbon\Carbon;
 use App\Traits\UtilsTrait;
 
@@ -36,9 +37,13 @@ class WinningPoolsTickets extends Command
         $dateGet = Carbon::now('America/Caracas');
         $dateNow = $dateGet->format('Y-m-d');
         $dateCurrent = $date != null ? $date : $dateNow;
+        $awardByLottery = [];
 
         // Obtener las combinaciones de tickets del día
-        $bets = BetsCombination::where('date_bet', $dateCurrent)->orderBy('lotto_id', 'ASC')->get();
+        $bets = BetsCombination::where('date_bet', $dateCurrent)
+            ->where('prize', 0)
+            ->orderBy('lotto_id', 'ASC')
+            ->get();
 
         // Obtener todos los números ganadores de la fecha indicada
         $winners = WinningNumber::where('date_draw', $dateCurrent)
@@ -72,6 +77,7 @@ class WinningPoolsTickets extends Command
         }
         $myTicket = [];
         $myTicketComb = [];
+        $myTicketLotto = []; // Ensure variable defined
         $ticketPlays=0;
         $contGlobal=0;
         $contGlobalWin=0;
@@ -82,7 +88,7 @@ class WinningPoolsTickets extends Command
             $userId = $value2->user_id;
 
             $winCount = 0;
-            $combWin = [];
+            $winComb = [];
             if (!is_array($combination)) {
                 continue;
             }
@@ -103,11 +109,11 @@ class WinningPoolsTickets extends Command
                 $contGlobal++;
             }
 
-            if ($winCount > 0) {
+            // if ($winCount > 0) {
                 $myTicket[$userId][$serial] = $winCount;
                 $myTicketLotto[$userId][$serial] = $lottoId;
                 $myTicketComb[$userId][$serial] = $winComb;
-            }
+            // }
         }
 
         $dataToProcess = [];
@@ -117,19 +123,27 @@ class WinningPoolsTickets extends Command
         $win4 = 0;
         $win5 = 0;
         $win6 = 0;
+
         foreach ($myTicket as $userId => $tickets) {
             foreach ($tickets as $serial => $total_combinations) {
                 if ($total_combinations >= 5) {
-                    $dataToProcess[] = [
+                    // Remove 'lotto_id' from the insert if WinnerBetsCombination table/Model DOES NOT HAVE 'lotto_id'
+                    $insertData = [
                         'serial'             => $serial,
                         'user_id'            => $userId,
-                        'lotto_id'            => $myTicketLotto[$userId][$serial],
+                        // 'lotto_id'            => $myTicketLotto[$userId][$serial], // Remove this line if column doesn't exist
                         'total_combinations' => $total_combinations,
                         'date_bet'           => $dateCurrent,
                         'correct'            => json_encode($myTicketComb[$userId][$serial]),
                         'created_at'         => now(),
                         'updated_at'         => now(),
                     ];
+                    // Only include lotto_id if WinnerBetsCombination actually has that column!
+                    if (in_array('lotto_id', \Schema::getColumnListing((new WinnerBetsCombination)->getTable()))) {
+                        $insertData['lotto_id'] = $myTicketLotto[$userId][$serial];
+                    }
+
+                    $dataToProcess[] = $insertData;
 
                     if ($total_combinations == 5) $win5++;
                     if ($total_combinations == 6) $win6++;
@@ -146,10 +160,24 @@ class WinningPoolsTickets extends Command
         $chunks = array_chunk($dataToProcess, 500);
 
         foreach ($chunks as $chunk) {
+            // Remove 'lotto_id' from the unique/update columns if not present
+            $uniqueBy = ['serial'];
+            $updateColumns = ['user_id', 'total_combinations', 'correct', 'updated_at'];
+
+            if (isset($chunk[0]) && array_key_exists('lotto_id', $chunk[0])) {
+                // Include lotto_id only if present
+                if (!in_array('lotto_id', $uniqueBy)) $uniqueBy[] = 'lotto_id';
+                if (!in_array('lotto_id', $updateColumns)) $updateColumns[] = 'lotto_id';
+            } else {
+                // Make sure it's NOT in the arrays
+                $uniqueBy = array_diff($uniqueBy, ['lotto_id']);
+                $updateColumns = array_diff($updateColumns, ['lotto_id']);
+            }
+
             WinnerBetsCombination::upsert(
                 $chunk,
-                ['serial'], // Columna única para identificar el registro
-                ['user_id', 'total_combinations', 'correct', 'updated_at'] // Qué actualizar
+                $uniqueBy,
+                $updateColumns
             );
         }
         $this->info('Total de tickets generados ' . $ticketPlays);
@@ -166,15 +194,36 @@ class WinningPoolsTickets extends Command
                 }
             }
         }
-        // $this->info('Ticket Ganadores por loteria: ' . dd($ticketsByLottery));
-        $infoLottery = BetsCombination::select('lotto_id')->distinct()->whereIn('serial', $ticketsByLottery)->get();
 
+
+
+        $infoLottery = BetsCombination::select('lotto_id')->distinct()->whereIn('serial', $ticketsByLottery)->get();
         foreach ($infoLottery as $key => $value) {
             $this->info('|----------------'.$value->lotto_id.'---------------|');
-            $awardByLottery[$value->lotto_id] =  (float)$this->reportAward($dateCurrent, $value->lotto_id);
+            $awardByLottery[$value->lotto_id] =  $this->reportAward($dateCurrent, $value->lotto_id);
         }
 
+        foreach ($myTicket as $serial => $value) { // $serial equivale a $key antes
 
+            foreach ($value as $k => $val) {
+                $lotto = BetsCombination::select('lotto_id')->where('serial', $k)->first();
+                if ($val >= 5) {
+                    $awards = $val == 5 ? $awardByLottery[$lotto->lotto_id]['awardPerWin5'] : $awardByLottery[$lotto->lotto_id]['awardPerWin6'];
+                    $ticketsByLottery[] = $k;
+                    BetsCombination::where('serial', $k)
+                        ->update([
+                            'award' => $awards,
+                            'prize' => 1,
+                        ]);
+
+                } else {
+                    BetsCombination::where('serial', $k)
+                        ->update([
+                            'prize' => 3,
+                        ]);
+                }
+            }
+        }
     }
 
     function reportAward($dateCurrent, $lottoId) {
@@ -199,15 +248,26 @@ class WinningPoolsTickets extends Command
         $this->info('Premio Base: ' . $awardCombination);
 
         /* Generar monto de apuesta */
-        $win6 = WinnerBetsCombination::where('date_bet', $dateCurrent)
-            ->where('lotto_id', $lottoId)
-            ->where('total_combinations', 6)
-            ->count();
-
-        $win5 = WinnerBetsCombination::where('date_bet', $dateCurrent)
-            ->where('lotto_id', $lottoId)
-            ->where('total_combinations', 5)
-            ->count();
+        $win6 = 0;
+        $win5 = 0;
+        // WinnerBetsCombination likely does NOT have lotto_id, so avoid filtering by it if not present
+        if (in_array('lotto_id', \Schema::getColumnListing((new WinnerBetsCombination)->getTable()))) {
+            $win6 = WinnerBetsCombination::where('date_bet', $dateCurrent)
+                ->where('lotto_id', $lottoId)
+                ->where('total_combinations', 6)
+                ->count();
+            $win5 = WinnerBetsCombination::where('date_bet', $dateCurrent)
+                ->where('lotto_id', $lottoId)
+                ->where('total_combinations', 5)
+                ->count();
+        } else {
+            $win6 = WinnerBetsCombination::where('date_bet', $dateCurrent)
+                ->where('total_combinations', 6)
+                ->count();
+            $win5 = WinnerBetsCombination::where('date_bet', $dateCurrent)
+                ->where('total_combinations', 5)
+                ->count();
+        }
 
         $ticketBetwinner = [
             'win6' => $win6,
@@ -219,9 +279,10 @@ class WinningPoolsTickets extends Command
         $this->info('Monto jugado: ' .  $betAccumulated);
 
         // Distribuciones originales
-        $ark     = $totalToDistribute * 0.20;
-        $prize6  = $totalToDistribute * 0.60;
-        $prize5  = $totalToDistribute * 0.20;
+        $cbc = ConfigurationBetsCombination::where('lotto_id', $lottoId)->first();
+        $ark     = $totalToDistribute * ($cbc->percentage_home / 100);
+        $prize6  = $totalToDistribute * ($cbc->percentage6 / 100);
+        $prize5  = $totalToDistribute * ($cbc->percentage5 / 100);
 
         $winners6 = $ticketBetwinner['win6'];
         $winners5 = $ticketBetwinner['win5'];
@@ -235,13 +296,13 @@ class WinningPoolsTickets extends Command
             [
                 'winners' => $winners6,
                 'pool'    => &$pool6,
-                'percent' => 0.60,
+                'percent' => ($cbc->percentage6 / 100),
                 'name'    => '6',
             ],
             [
                 'winners' => $winners5,
                 'pool'    => &$pool5,
-                'percent' => 0.20,
+                'percent' => ($cbc->percentage5 / 100),
                 'name'    => '5',
             ],
         ];
@@ -266,7 +327,7 @@ class WinningPoolsTickets extends Command
         if ($totalWinners == 1) {
             foreach ($levels as &$level) {
                 if ($level['winners'] > 0) {
-                    $totalPrize = $totalToDistribute * 0.80;
+                    $totalPrize = $totalToDistribute * (($cbc->percentage5 / 100)+($cbc->percentage6 / 100));
                     $level['pool'] = $totalPrize;
                 } else {
                     $level['pool'] = 0;
@@ -282,7 +343,7 @@ class WinningPoolsTickets extends Command
         $this->info('Premio para cada ganador con 6 aciertos: ' . $awardPerWin6 . ' - Nº de ganadores: ' . $winners6);
         $this->info('Premio para cada ganador con 5 aciertos: ' . $awardPerWin5 . ' - Nº de ganadores: ' . $winners5);
         $this->info('Premio 100%: ' . $totalToDistribute);
-        $this->info('Premio 20% ARCA: ' . $ark);
+        $this->info('Premio 10% ARCA: ' . $ark);
         $this->info('Premio 5 aciertos: ' . $pool5);
         $this->info('Premio 6 aciertos: ' . $pool6);
 

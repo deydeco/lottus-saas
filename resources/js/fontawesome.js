@@ -54,6 +54,7 @@ import {
   faExchangeAlt,
   faHistory,
   faEye,
+  faEyeSlash,
   faMobile,
   faList,
   faChevronUp,
@@ -76,11 +77,19 @@ import {
   faCommentSlash,
   faComment,
   faPrint,
+  faBarChart,
+  faShieldDog,
+  faGears,
+  faRetweet,
+  faCogs,
+  faSave,
+  faChain
 } from '@fortawesome/free-solid-svg-icons';
 import { faTwitter, faGithub } from '@fortawesome/free-brands-svg-icons';
 
 // 3. Añadir los iconos a la librería global (¡ESTO FALTABA!)
 library.add(
+  faGears,
   faBank,
   faHouse,
   faCoffee,
@@ -133,6 +142,7 @@ library.add(
   faExchangeAlt,
   faHistory,
   faEye,
+  faEyeSlash,
   faMobile,
   faList,
   faChevronUp,
@@ -153,7 +163,13 @@ library.add(
   faUnlockKeyhole,
   faCommentSlash,
   faComment,
-  faPrint
+  faPrint,
+  faBarChart,
+  faShieldDog,
+  faRetweet,
+  faCogs,
+  faSave,
+  faChain
 );
 
 export default library;
