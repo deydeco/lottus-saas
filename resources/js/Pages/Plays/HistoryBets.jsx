@@ -239,8 +239,7 @@ export default function HistoryBets({ type = '', nreg = 7}) {
           </div>
         </div>
       </div>
-    </div>
-  );
+    );
 }
 
 HistoryBets.propTypes = {
