@@ -1,4 +1,12 @@
 {
-  "buildCommand": "npm run build",
-  "outputDirectory": "public/build"
+  "rewrites": [
+    {
+      "source": "/build/(.*)",
+      "destination": "/public/build/$1"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "https://lottus-saas-3.onrender.com/$1"
+    }
+  ]
 }
