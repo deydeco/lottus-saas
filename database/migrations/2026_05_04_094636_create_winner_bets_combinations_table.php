@@ -16,10 +16,8 @@ return new class extends Migration
             $table->foreignId('user_id')
                 ->constrained('users')
                 ->onDelete('cascade');
-            $table->unsignedInteger('lotto_id');
-            $table->foreign('lotto_id')
-                ->references('id')
-                ->on('lotteries')
+            $table->foreignId('lotto_id')
+                ->constrained('lotteries')
                 ->onDelete('cascade');
             $table->string('serial')->index()->unique();
             $table->integer('total_combinations');
