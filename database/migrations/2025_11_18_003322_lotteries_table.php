@@ -12,18 +12,17 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('lotteries', function (Blueprint $table) {
-            $table->id('id');
-            $table->string('name', 40);
-            $table->decimal('awards', 12, 2);
-            $table->integer('draw');
-            $table->decimal('minimum_bet', 12, 2);
-            $table->decimal('maximum_bet', 12, 2);
-            $table->string('image', 40);
-            $table->integer('active')->default(0);
-            $table->string('folder', 255)->nullable();
-            $table->timestamps();
-            $table->primary(['id', 'name']);
-        });
+    $table->id();
+    $table->string('name', 40)->unique();
+    $table->decimal('awards', 12, 2);
+    $table->integer('draw');
+    $table->decimal('minimum_bet', 12, 2);
+    $table->decimal('maximum_bet', 12, 2);
+    $table->string('image', 40);
+    $table->integer('active')->default(0);
+    $table->string('folder', 255)->nullable();
+    $table->timestamps();
+});
     }
 
     /**
