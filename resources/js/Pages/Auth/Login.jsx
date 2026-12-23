@@ -27,6 +27,7 @@ export default function Login({ status, canResetPassword }) {
   let APP_URL = import.meta.env.VITE_ASSET_URL
     || import.meta.env.APP_URL
     || (typeof window !== "undefined" && window.APP_URL)
+    || 'https://lottus-saas-3.onrender.com'
     || 'http://localhost:8000';
 
   const GOOGLE_AUTH_URL = `${APP_URL}/auth/google/redirect`;
