@@ -18,7 +18,11 @@ WORKDIR /var/www/html
 COPY . .
 
 RUN composer install --no-dev --optimize-autoloader --no-interaction \
-    && chown -R www-data:www-data storage bootstrap/cache
+    && chown -R www-data:www-data storage bootstrap/cache \
+    && apk add --no-cache nodejs npm \
+    && npm ci --no-audit --no-fund \
+    && npm run build \
+    && rm -rf node_modules
 
 EXPOSE 10000
 
